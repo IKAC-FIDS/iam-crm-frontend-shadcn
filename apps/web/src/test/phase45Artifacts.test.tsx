@@ -27,6 +27,17 @@ it("renders provider metadata and permission-gated artifact actions", async () =
   expect(screen.getByRole("button", { name: "حذف آرتیفکت" })).toBeInTheDocument()
 })
 
+it("hides unlink action for uploaded files", async () => {
+  const fileArtifact = { ...artifact, id: "a2", type: "FILE", provider: "LOCAL", name: "evidence.txt", externalUrl: undefined, mimeType: "text/plain", originalFileName: "evidence.txt", sizeBytes: 1024 }
+  vi.mocked(api.get).mockResolvedValueOnce(
+    response({ data: [fileArtifact], meta: { total: 1, page: 1, limit: 10, totalPages: 1, hasNext: false, hasPrevious: false } })
+  )
+  render(<ArtifactPanel entityType="TASK" entityId="00000000-0000-4000-8000-000000000001" />, { wrapper })
+  expect(await screen.findByText("evidence.txt")).toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "حذف ارتباط" })).not.toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "حذف آرتیفکت" })).toBeInTheDocument()
+})
+
 it("scopes collaboration artifacts to the selected channel", async () => {
   vi.mocked(api.get).mockResolvedValueOnce(
     response({
