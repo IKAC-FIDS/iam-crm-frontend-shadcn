@@ -128,6 +128,27 @@ it("renders one responsive mobile summary from the same rows and actions", async
   expect(action).toHaveBeenCalledOnce()
 })
 
+it("groups rows under a shared day label", () => {
+  render(
+    <DataTableShell
+      rows={[
+        { id: "1", name: "مورد اول", day: "day-1" },
+        { id: "2", name: "مورد دوم", day: "day-1" },
+        { id: "3", name: "مورد سوم", day: "day-2" },
+      ]}
+      columns={[{ id: "name", header: "نام", cell: (row) => row.name }]}
+      getRowKey={(row) => row.id}
+      groupBy={(row) => ({
+        key: row.day,
+        label: row.day === "day-1" ? "روز اول" : "روز دوم",
+      })}
+    />
+  )
+  expect(screen.getByText("روز اول")).toBeInTheDocument()
+  expect(screen.getByText("روز دوم")).toBeInTheDocument()
+  expect(screen.getByText("مورد سوم")).toBeInTheDocument()
+})
+
 it("keeps subtitle, status and actions optional in mobile cards", () => {
   render(
     <DataTableShell

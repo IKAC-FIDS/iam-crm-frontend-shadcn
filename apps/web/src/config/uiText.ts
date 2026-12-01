@@ -47,6 +47,7 @@
     openCloseMainMenu: "باز و بسته کردن منوی اصلی",
     underDevelopment: "در حال توسعه",
     notAvailable: "-",
+    relativeDays: { today: "امروز", tomorrow: "فردا", yesterday: "دیروز" },
     fallbackUserInitial: "U",
     retry: "تلاش دوباره",
     confirm: "تأیید",
@@ -1131,7 +1132,6 @@ tasks: {
       CANCELLED: "لغوشده",
     },
     modes: { IN_PERSON: "حضوری", ONLINE: "آنلاین", HYBRID: "ترکیبی" },
-    relativeDays: { today: "امروز", tomorrow: "فردا", yesterday: "دیروز" },
     fields: {
       search: "جستجوی جلسه، شرکت یا فرصت",
       company: "شرکت",

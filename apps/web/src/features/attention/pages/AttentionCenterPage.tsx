@@ -28,6 +28,8 @@ import { ErrorState } from "@/components/shared/ErrorState"
 import { PaginationControls } from "@/components/shared/PaginationControls"
 import { PersianDateTimePicker } from "@/components/shared/PersianDateTimePicker"
 import { StatusBadge, type StatusTone } from "@/components/shared/StatusBadge"
+import { uiText } from "@/config/uiText"
+import { localDayKey, localDayLabel } from "@/lib/date/jalali"
 import { getApiErrorMessage } from "@/lib/apiResponse"
 import { useAuthStore } from "@/store/authStore"
 import { Button } from "@workspace/ui/components/button"
@@ -659,6 +661,36 @@ function NotificationList({
 
   const [detail, setDetail] = useState<Notification | null>(null)
   const rows = query.data?.data ?? []
+  const chronological = sortBy === "createdAt"
+  const dayGroups = chronological
+    ? rows.reduce<Array<{ key: string; label: string; items: Notification[] }>>(
+        (groups, item) => {
+          const key = localDayKey(item.createdAt)
+          const last = groups[groups.length - 1]
+          if (last && last.key === key) last.items.push(item)
+          else
+            groups.push({
+              key,
+              label: localDayLabel(item.createdAt, uiText.common.relativeDays),
+              items: [item],
+            })
+          return groups
+        },
+        []
+      )
+    : null
+  const renderNotificationCard = (notification: Notification) => (
+    <NotificationEntityCard
+      key={notification.id}
+      notification={notification}
+      canManage={canManage}
+      onView={() => void openNotification(notification)}
+      onDetails={() => { if (!notification.readAt) void markRead.mutateAsync(notification.id); setDetail(notification) }}
+      onToggleRead={() => notification.readAt ? markUnread.mutateAsync(notification.id) : markRead.mutateAsync(notification.id)}
+      onToggleArchive={() => notification.archivedAt ? unarchive.mutateAsync(notification.id) : archive.mutateAsync(notification.id)}
+      onDelete={() => remove.mutateAsync(notification.id)}
+    />
+  )
   const hasActiveFilters = Boolean(
     search || quick !== "all" || typeGroup || priority || dateFrom || dateTo || sort !== "createdAt:desc"
   )
@@ -750,24 +782,24 @@ function NotificationList({
             {query.data?.meta.total.toLocaleString("fa-IR") ?? "۰"} نتیجه
           </p>
           {rows.length ? (
-            view === "cards" ? <div className="rounded-[var(--app-radius-card)] border border-[var(--app-divider)] bg-[var(--app-surface)]/55 p-2 shadow-[var(--app-shadow-card)] lg:min-h-0 lg:flex-1 lg:overflow-hidden">
-              <div className="ui-contained-scroll overflow-visible ps-2 pe-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--app-primary)] lg:h-full lg:overflow-y-auto lg:overscroll-contain" aria-label="فهرست اعلان‌ها" tabIndex={0}>
-                <div className="grid gap-2.5">
-                  {rows.map((notification) => (
-                    <NotificationEntityCard
-                      key={notification.id}
-                      notification={notification}
-                      canManage={canManage}
-                      onView={() => void openNotification(notification)}
-                      onDetails={() => { if (!notification.readAt) void markRead.mutateAsync(notification.id); setDetail(notification) }}
-                      onToggleRead={() => notification.readAt ? markUnread.mutateAsync(notification.id) : markRead.mutateAsync(notification.id)}
-                      onToggleArchive={() => notification.archivedAt ? unarchive.mutateAsync(notification.id) : archive.mutateAsync(notification.id)}
-                      onDelete={() => remove.mutateAsync(notification.id)}
-                    />
-                  ))}
+            view === "cards" ? (
+              <div className="rounded-[var(--app-radius-card)] border border-[var(--app-divider)] bg-[var(--app-surface)]/55 p-2 shadow-[var(--app-shadow-card)] lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+                <div className="ui-contained-scroll overflow-visible ps-2 pe-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--app-primary)] lg:h-full lg:overflow-y-auto lg:overscroll-contain" aria-label="فهرست اعلان‌ها" tabIndex={0}>
+                  {dayGroups ? (
+                    <div className="grid gap-5">
+                      {dayGroups.map((group) => (
+                        <section key={group.key} className="grid min-w-0 gap-2.5">
+                          <NotificationDayHeading label={group.label} />
+                          <div className="grid gap-2.5">{group.items.map(renderNotificationCard)}</div>
+                        </section>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="grid gap-2.5">{rows.map(renderNotificationCard)}</div>
+                  )}
                 </div>
               </div>
-            </div> : <DataTableShell rows={rows} columns={columns} getRowKey={(item) => item.id} onRowClick={(item) => void openNotification(item)} renderRowActions={(item) => <EntityRowActions actions={actionsFor(item)} />} caption="فهرست اعلان‌ها" mobile={{ title: (item) => item.title, subtitle: (item) => item.body || "بدون توضیحات", avatar: (item) => <NotificationTypeIcon notification={item} compact />, status: (item) => <StatusBadge size="xs" tone={!item.readAt ? "primary" : "neutral"}>{notificationInboxState(item)}</StatusBadge>, fields: [{ id: "type", label: "نوع", render: (item) => notificationTypeLabel(item.type) }, { id: "priority", label: "اولویت", render: (item) => notificationPriorityLabel(item.priority) }, { id: "date", label: "زمان", render: (item) => dt(item.createdAt) }] }} />
+            ) : <DataTableShell rows={rows} columns={columns} getRowKey={(item) => item.id} onRowClick={(item) => void openNotification(item)} renderRowActions={(item) => <EntityRowActions actions={actionsFor(item)} />} caption="فهرست اعلان‌ها" groupBy={chronological ? (item) => ({ key: localDayKey(item.createdAt), label: localDayLabel(item.createdAt, uiText.common.relativeDays) }) : undefined} mobile={{ title: (item) => item.title, subtitle: (item) => item.body || "بدون توضیحات", avatar: (item) => <NotificationTypeIcon notification={item} compact />, status: (item) => <StatusBadge size="xs" tone={!item.readAt ? "primary" : "neutral"}>{notificationInboxState(item)}</StatusBadge>, fields: [{ id: "type", label: "نوع", render: (item) => notificationTypeLabel(item.type) }, { id: "priority", label: "اولویت", render: (item) => notificationPriorityLabel(item.priority) }, { id: "date", label: "زمان", render: (item) => dt(item.createdAt) }] }} />
           ) : (
             <EmptyState
               icon={Bell}
@@ -780,6 +812,17 @@ function NotificationList({
           </div>
         </div>
       </QueryContent>
+    </div>
+  )
+}
+
+function NotificationDayHeading({ label }: { label: string }) {
+  return (
+    <div className="mb-1 flex items-center gap-3">
+      <h2 className="shrink-0 text-sm font-bold text-[var(--app-heading)]">
+        {label}
+      </h2>
+      <div className="h-px min-w-0 flex-1 bg-[var(--app-divider)]" />
     </div>
   )
 }

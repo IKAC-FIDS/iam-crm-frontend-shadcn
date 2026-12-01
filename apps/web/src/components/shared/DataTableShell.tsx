@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react"
+import { Fragment, type ComponentProps, type ReactNode } from "react"
 import { uiText } from "@/config/uiText"
 import { PaginationControls } from "./PaginationControls"
 import { LoadingState } from "./LoadingState"
@@ -22,6 +22,11 @@ type DataTableColumn<Row> = {
   headerClassName?: string
 }
 
+type DataTableGroup = {
+  key: string
+  label: ReactNode
+}
+
 export function DataTableShell<Row>({
   rows,
   columns,
@@ -34,6 +39,7 @@ export function DataTableShell<Row>({
   pagination,
   loading = false,
   mobile,
+  groupBy,
 }: {
   rows: Row[]
   columns: DataTableColumn<Row>[]
@@ -46,6 +52,7 @@ export function DataTableShell<Row>({
   pagination?: ComponentProps<typeof PaginationControls>
   loading?: boolean
   mobile?: MobileEntityConfig<Row>
+  groupBy?: (row: Row) => DataTableGroup
 }) {
   const tableColumns = renderRowActions
     ? [
@@ -59,6 +66,62 @@ export function DataTableShell<Row>({
       ]
     : columns
   if (loading) return <LoadingState />
+
+  const groups = groupBy
+    ? rows.reduce<Array<DataTableGroup & { rows: Row[] }>>((acc, row) => {
+        const group = groupBy(row)
+        const last = acc[acc.length - 1]
+        if (last && last.key === group.key) last.rows.push(row)
+        else acc.push({ key: group.key, label: group.label, rows: [row] })
+        return acc
+      }, [])
+    : null
+
+  const renderRow = (row: Row) => (
+    <TableRow
+      key={getRowKey(row)}
+      className={[
+        "border-[var(--app-divider)] hover:bg-[var(--app-background)]/55",
+        entityRows ? "h-[var(--app-table-row-height)]" : "h-12",
+        onRowClick ? "cursor-pointer" : "",
+      ].join(" ")}
+      onClick={() => onRowClick?.(row)}
+      tabIndex={onRowClick ? 0 : undefined}
+      onKeyDown={(event) => {
+        if (
+          event.target === event.currentTarget &&
+          onRowClick &&
+          (event.key === "Enter" || event.key === " ")
+        ) {
+          event.preventDefault()
+          onRowClick(row)
+        }
+      }}
+    >
+      {tableColumns.map((column) => (
+        <TableCell
+          key={column.id}
+          className={[
+            "px-[var(--app-table-cell-padding)] py-3 text-sm text-[var(--app-heading)]",
+            entityRows ? "leading-5 whitespace-nowrap" : "",
+            column.className ?? "",
+          ].join(" ")}
+        >
+          {column.cell(row)}
+        </TableCell>
+      ))}
+    </TableRow>
+  )
+
+  const renderMobileCard = (row: Row) => (
+    <MobileEntityCard
+      key={getRowKey(row)}
+      row={row}
+      config={mobile as MobileEntityConfig<Row>}
+      onClick={onRowClick ? () => onRowClick(row) : undefined}
+      actions={renderRowActions?.(row) ?? tableColumns.find((column) => column.id === "actions")?.cell(row)}
+    />
+  )
 
   return (
     <div className="grid min-w-0 gap-3">
@@ -91,59 +154,47 @@ export function DataTableShell<Row>({
             </TableHeader>
 
             <TableBody>
-              {rows.map((row) => (
-                <TableRow
-                  key={getRowKey(row)}
-                  className={[
-                    "border-[var(--app-divider)] hover:bg-[var(--app-background)]/55",
-                    entityRows ? "h-[var(--app-table-row-height)]" : "h-12",
-                    onRowClick ? "cursor-pointer" : "",
-                  ].join(" ")}
-                  onClick={() => onRowClick?.(row)}
-                  tabIndex={onRowClick ? 0 : undefined}
-                  onKeyDown={(event) => {
-                    if (
-                      event.target === event.currentTarget &&
-                      onRowClick &&
-                      (event.key === "Enter" || event.key === " ")
-                    ) {
-                      event.preventDefault()
-                      onRowClick(row)
-                    }
-                  }}
-                >
-                  {tableColumns.map((column) => (
-                    <TableCell
-                      key={column.id}
-                      className={[
-                        "px-[var(--app-table-cell-padding)] py-3 text-sm text-[var(--app-heading)]",
-                        entityRows ? "leading-5 whitespace-nowrap" : "",
-                        column.className ?? "",
-                      ].join(" ")}
-                    >
-                      {column.cell(row)}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
+              {groups
+                ? groups.map((group) => (
+                    <Fragment key={group.key}>
+                      <TableRow className="hover:bg-transparent">
+                        <TableCell
+                          colSpan={tableColumns.length}
+                          className="bg-[var(--app-background)]/70 px-[var(--app-table-cell-padding)] py-2"
+                        >
+                          <GroupLabel label={group.label} />
+                        </TableCell>
+                      </TableRow>
+                      {group.rows.map(renderRow)}
+                    </Fragment>
+                  ))
+                : rows.map(renderRow)}
             </TableBody>
           </Table>
         )}
       </div>
       {mobile ? (
         <div className="grid min-w-0 gap-3 md:hidden">
-          {!rows.length ? (emptyState ?? <EmptyState title={uiText.common.table.noResults} description={uiText.common.table.noResultsDescription} />) : rows.map((row) => (
-            <MobileEntityCard
-              key={getRowKey(row)}
-              row={row}
-              config={mobile}
-              onClick={onRowClick ? () => onRowClick(row) : undefined}
-              actions={renderRowActions?.(row) ?? tableColumns.find((column) => column.id === "actions")?.cell(row)}
-            />
-          ))}
+          {!rows.length ? (emptyState ?? <EmptyState title={uiText.common.table.noResults} description={uiText.common.table.noResultsDescription} />) : groups ? groups.map((group) => (
+            <Fragment key={group.key}>
+              <GroupLabel label={group.label} className="pt-1" />
+              {group.rows.map(renderMobileCard)}
+            </Fragment>
+          )) : rows.map(renderMobileCard)}
         </div>
       ) : null}
       {pagination ? <PaginationControls {...pagination} /> : null}
+    </div>
+  )
+}
+
+function GroupLabel({ label, className }: { label: ReactNode; className?: string }) {
+  return (
+    <div className={`flex items-center gap-3 ${className ?? ""}`}>
+      <span className="shrink-0 text-xs font-bold text-[var(--app-heading)]">
+        {label}
+      </span>
+      <span className="h-px min-w-0 flex-1 bg-[var(--app-divider)]" />
     </div>
   )
 }

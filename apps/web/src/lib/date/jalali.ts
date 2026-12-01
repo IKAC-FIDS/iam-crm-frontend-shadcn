@@ -77,6 +77,44 @@ export function startOfLocalDay(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate())
 }
 
+export type RelativeDayLabels = {
+  today: string
+  tomorrow: string
+  yesterday: string
+}
+
+export function localDayKey(value: Date | string) {
+  const date = typeof value === "string" ? new Date(value) : value
+  const day = startOfLocalDay(date)
+  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`
+}
+
+export function localDayLabel(
+  value: Date | string,
+  relative?: RelativeDayLabels
+) {
+  const date = typeof value === "string" ? new Date(value) : value
+  const today = startOfLocalDay(new Date())
+  const tomorrow = new Date(today)
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  const yesterday = new Date(today)
+  yesterday.setDate(yesterday.getDate() - 1)
+  const relativeLabel = relative
+    ? isSameLocalDate(date, today)
+      ? relative.today
+      : isSameLocalDate(date, tomorrow)
+        ? relative.tomorrow
+        : isSameLocalDate(date, yesterday)
+          ? relative.yesterday
+          : ""
+    : ""
+  const weekday = new Intl.DateTimeFormat("fa-IR", {
+    weekday: "long",
+  }).format(date)
+  const full = `${weekday} ${formatJalaliDate(date)}`
+  return relativeLabel ? `${relativeLabel} · ${full}` : full
+}
+
 export function formatJalaliDate(date?: Date | string | null): string {
   if (!date) return ""
 

@@ -1,10 +1,5 @@
 import { uiText } from "@/config/uiText"
-import {
-  format24Hour,
-  formatJalaliDate,
-  isSameLocalDate,
-  startOfLocalDay,
-} from "@/lib/date/jalali"
+import { format24Hour, localDayKey, localDayLabel, startOfLocalDay } from "@/lib/date/jalali"
 
 import type {
   Meeting,
@@ -44,30 +39,11 @@ export function meetingStatusTone(status: MeetingStatus) {
 }
 
 export function meetingDayKey(value: string) {
-  const date = new Date(value)
-  const day = startOfLocalDay(date)
-  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`
+  return localDayKey(value)
 }
 
 export function meetingDayLabel(value: string) {
-  const date = new Date(value)
-  const today = startOfLocalDay(new Date())
-  const tomorrow = new Date(today)
-  tomorrow.setDate(tomorrow.getDate() + 1)
-  const yesterday = new Date(today)
-  yesterday.setDate(yesterday.getDate() - 1)
-  const relative = isSameLocalDate(date, today)
-    ? uiText.meetings.relativeDays.today
-    : isSameLocalDate(date, tomorrow)
-      ? uiText.meetings.relativeDays.tomorrow
-      : isSameLocalDate(date, yesterday)
-        ? uiText.meetings.relativeDays.yesterday
-        : ""
-  const weekday = new Intl.DateTimeFormat("fa-IR", { weekday: "long" }).format(
-    date
-  )
-  const full = `${weekday} ${formatJalaliDate(date)}`
-  return relative ? `${relative} · ${full}` : full
+  return localDayLabel(value, uiText.common.relativeDays)
 }
 
 export function localDayRange(date = new Date()) {
