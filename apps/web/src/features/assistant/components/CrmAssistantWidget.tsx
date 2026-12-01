@@ -194,19 +194,19 @@ export function CrmAssistantWidget() {
 
   return (
     <>
-      <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-5 z-50 isolate sm:bottom-6 sm:left-6">
-        <span aria-hidden="true" className="absolute -inset-1 rounded-full bg-[conic-gradient(from_0deg,#2563eb,#22d3ee,#a855f7,#f43f5e,#f59e0b,#22c55e,#2563eb)] opacity-80 blur-md animate-[spin_3s_linear_infinite] motion-reduce:animate-none" />
+      <div className="fixed bottom-[max(6.5rem,calc(env(safe-area-inset-bottom)+6.5rem))] left-5 z-50 isolate sm:bottom-28 sm:left-6">
+        <span aria-hidden="true" className="absolute -inset-1 rounded-full bg-[conic-gradient(from_0deg,#2563eb,#22d3ee,#a855f7,#f43f5e,#f59e0b,#22c55e,#2563eb)] opacity-80 blur-sm animate-[spin_3s_linear_infinite] motion-reduce:animate-none" />
         <span aria-hidden="true" className="absolute -inset-[2px] rounded-full bg-[conic-gradient(from_0deg,#2563eb,#22d3ee,#a855f7,#f43f5e,#f59e0b,#22c55e,#2563eb)] animate-[spin_3s_linear_infinite] motion-reduce:animate-none" />
         <Button
           type="button"
           size="icon"
-          className="relative size-14 rounded-full border-2 border-background bg-primary text-primary-foreground shadow-2xl transition-transform hover:scale-105 focus-visible:ring-4 focus-visible:ring-primary/30 sm:size-16"
+          className="relative size-7 rounded-full border-2 border-background bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105 focus-visible:ring-4 focus-visible:ring-primary/30 sm:size-8"
           onClick={() => setOpen(true)}
           aria-label="باز کردن دستیار هوشمند CRM"
           aria-haspopup="dialog"
         >
-          <Bot className="size-7 sm:size-8" strokeWidth={2.2} aria-hidden="true" />
-          {history.length > 0 ? <span className="absolute -end-1 -top-1 size-3 rounded-full bg-emerald-400 ring-2 ring-background" aria-hidden="true" /> : null}
+          <Bot className="size-3.5 sm:size-4" strokeWidth={2.4} aria-hidden="true" />
+          {history.length > 0 ? <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-emerald-400 ring-2 ring-background" aria-hidden="true" /> : null}
         </Button>
       </div>
 
