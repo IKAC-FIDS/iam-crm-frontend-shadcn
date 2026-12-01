@@ -1162,7 +1162,7 @@ tasks: {
       context: "زمینه جلسه",
       contextDescription: "شرکت و فرصت مرتبط با جلسه را مشخص کنید.",
       meeting: "اطلاعات جلسه",
-      meetingDescription: "عنوان، دستور و توضیحات جلسه را ثبت کنید.",
+      meetingDescription: "عنوان و توضیحات جلسه را ثبت کنید.",
       schedule: "زمان‌بندی و یادآوری",
       scheduleDescription: "زمان شروع، پایان و یادآوری را تنظیم کنید.",
       delivery: "شیوه برگزاری",

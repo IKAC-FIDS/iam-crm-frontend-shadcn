@@ -175,8 +175,6 @@ export function MeetingFormDialog({
     setValue("opportunity", value, { shouldDirty: true, shouldValidate: true })
   const setTitle = (value: FormValues["title"]) =>
     setValue("title", value, { shouldDirty: true, shouldValidate: true })
-  const setAgenda = (value: FormValues["agenda"]) =>
-    setValue("agenda", value, { shouldDirty: true, shouldValidate: true })
   const setDescription = (value: FormValues["description"]) =>
     setValue("description", value, { shouldDirty: true, shouldValidate: true })
   const setMode = (value: FormValues["mode"]) =>
@@ -501,34 +499,19 @@ export function MeetingFormDialog({
                       ))}
                     </select>
                   </Field>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field
-                      label={text.fields.agenda}
-                      error={errors.agenda?.message}
-                    >
-                      <textarea
-                        {...register("agenda")}
-                        aria-invalid={Boolean(errors.agenda)}
-                        rows={3}
-                        value={agenda}
-                        onChange={(event) => setAgenda(event.target.value)}
-                        className="w-full rounded-xl border border-input bg-transparent p-3 text-sm"
-                      />
-                    </Field>
-                    <Field
-                      label={text.fields.description}
-                      error={errors.description?.message}
-                    >
-                      <textarea
-                        {...register("description")}
-                        aria-invalid={Boolean(errors.description)}
-                        rows={3}
-                        value={description}
-                        onChange={(event) => setDescription(event.target.value)}
-                        className="w-full rounded-xl border border-input bg-transparent p-3 text-sm"
-                      />
-                    </Field>
-                  </div>
+                  <Field
+                    label={text.fields.description}
+                    error={errors.description?.message}
+                  >
+                    <textarea
+                      {...register("description")}
+                      aria-invalid={Boolean(errors.description)}
+                      rows={4}
+                      value={description}
+                      onChange={(event) => setDescription(event.target.value)}
+                      className="w-full rounded-xl border border-input bg-transparent p-3 text-sm"
+                    />
+                  </Field>
                 </div>
               </FormSection>
 

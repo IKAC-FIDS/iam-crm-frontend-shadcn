@@ -255,12 +255,6 @@ export function MeetingDetailPage() {
           <ScheduleCard meeting={meeting} />
           <NarrativeCard
             icon={<FileText className="size-4" />}
-            title={detailText.sections.agenda}
-            value={meeting.agenda}
-            empty={detailText.empty.agenda}
-          />
-          <NarrativeCard
-            icon={<FileText className="size-4" />}
             title={detailText.sections.description}
             value={meeting.description}
             empty={detailText.empty.description}
