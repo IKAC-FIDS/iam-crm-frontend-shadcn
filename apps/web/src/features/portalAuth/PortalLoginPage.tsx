@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import { getApiErrorMessage } from "@/lib/apiResponse"
+import { getPortalAuthErrorMessage as getApiErrorMessage } from "./portalAuthError"
 import { loginPortal } from "./portalAuth.api"
 
 export function PortalLoginPage() {

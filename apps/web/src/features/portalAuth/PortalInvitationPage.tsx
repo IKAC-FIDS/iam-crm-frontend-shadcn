@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import { getApiErrorMessage } from "@/lib/apiResponse"
+import { getPortalAuthErrorMessage as getApiErrorMessage } from "./portalAuthError"
 import { acceptPortalInvitation } from "./portalAuth.api"
 export function PortalInvitationPage() {
  const {token=""}=useParams(), navigate=useNavigate(), [fullName,setFullName]=useState(""),[password,setPassword]=useState(""),[error,setError]=useState<string|null>(null),[pending,setPending]=useState(false)
