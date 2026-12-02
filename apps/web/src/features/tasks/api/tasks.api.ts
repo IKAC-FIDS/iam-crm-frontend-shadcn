@@ -107,6 +107,11 @@ export async function deleteTask(id: string) {
   await api.delete(`/tasks/${id}`)
 }
 
+export async function setTaskPinned(id: string, isPinned: boolean) {
+  const response = await api.patch(`/tasks/${id}/pin`, { isPinned })
+  return unwrapApiResponse<{ taskId: string; isPinned: boolean }>(response.data)
+}
+
 export async function getTaskAssignees(search: string, page: number, teamId?: string) {
   const response = await api.get("/users/assignee-options", {
     params: {

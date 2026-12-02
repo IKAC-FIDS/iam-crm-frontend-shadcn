@@ -26,6 +26,7 @@ import {
   useTaskAssignees,
   useTaskTeams,
   useTaskOpportunityOptions,
+  useSetTaskPinned,
   useTasks,
 } from "../hooks/useTasks"
 import type {
@@ -119,7 +120,9 @@ export function TasksPage() {
     awaitingMyReview: quickQuery.awaitingMyReview,
   }
 
-  const tasks = useTasks(query, canView && search === debouncedSearch)
+  const tasks = useTasks({ ...query, excludePinned: true }, canView && search === debouncedSearch)
+  const pinnedTasks = useTasks({ ...query, page: 1, limit: 100, pinnedOnly: true }, canView && search === debouncedSearch)
+  const setPinned = useSetTaskPinned()
 
   const assignees = useTaskAssignees(assigneeSearch, advancedOpen && canView)
   const reviewers = useTaskAssignees(reviewerSearch, advancedOpen && canView)
@@ -494,12 +497,24 @@ export function TasksPage() {
           ))}
       />
 
-      <QueryContent query={tasks} errorTitle={text.errors.listTitle}>
-        <div className="flex flex-col gap-3 lg:min-h-0 lg:overflow-hidden" aria-busy={tasks.isFetching || undefined}>
+      <QueryContent
+        query={{
+          isLoading: tasks.isLoading || pinnedTasks.isLoading,
+          isError: tasks.isError || pinnedTasks.isError,
+          error: tasks.error ?? pinnedTasks.error,
+          refetch: () => {
+            void tasks.refetch()
+            void pinnedTasks.refetch()
+          },
+        }}
+        errorTitle={text.errors.listTitle}
+      >
+        <div className="flex flex-col gap-3 lg:min-h-0 lg:overflow-hidden" aria-busy={tasks.isFetching || pinnedTasks.isFetching || undefined}>
           <div className="rounded-[var(--app-radius-card)] border border-[var(--app-divider)] bg-[var(--app-surface)]/55 p-2 shadow-[var(--app-shadow-card)] lg:min-h-0 lg:flex-1 lg:overflow-hidden">
             <div className="ui-contained-scroll overflow-visible ps-2 pe-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--app-primary)] lg:h-full lg:overflow-y-auto lg:overscroll-contain" aria-label="فهرست کارها" tabIndex={0}>
               <TaskList
                 tasks={tasks.data?.data ?? []}
+                pinnedTasks={pinnedTasks.data?.data ?? []}
                 canCreate={canCreate}
                 canUpdate={canUpdate}
                 canAssign={canAssign}
@@ -507,6 +522,7 @@ export function TasksPage() {
                 onCreate={() => setCreateOpen(true)}
                 onEdit={setEditTask}
                 onAction={openAction}
+                onTogglePin={(task) => setPinned.mutate({ id: task.id, isPinned: !task.isPinned })}
               />
             </div>
           </div>

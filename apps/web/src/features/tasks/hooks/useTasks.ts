@@ -21,6 +21,7 @@ import {
   getTaskPeople,
   getTasks,
   rescheduleTask,
+  setTaskPinned,
   updateTask,
   reassignTask,
   createSubtask,
@@ -193,6 +194,15 @@ export function useRescheduleTask() {
       reminderAt?: string
     }) => rescheduleTask(id, dueAt, reminderAt),
     onSuccess: (task) => invalidate(task),
+  })
+}
+
+export function useSetTaskPinned() {
+  const invalidate = useInvalidateTaskDomain()
+  return useMutation({
+    mutationFn: ({ id, isPinned }: { id: string; isPinned: boolean }) =>
+      setTaskPinned(id, isPinned),
+    onSuccess: () => invalidate(),
   })
 }
 

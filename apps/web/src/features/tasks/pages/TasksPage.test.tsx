@@ -27,7 +27,7 @@ vi.mock("@/store/authStore", () => ({
 
 vi.mock("../hooks/useTasks", () => ({
   useTasks: (query: TaskListQuery) => {
-    receivedQuery = query
+    if (!query.pinnedOnly) receivedQuery = query
     return {
       data: {
         data: [],
@@ -43,6 +43,7 @@ vi.mock("../hooks/useTasks", () => ({
   useTaskAssignees: () => emptyInfiniteQuery,
   useTaskTeams: () => emptyInfiniteQuery,
   useTaskOpportunityOptions: () => emptyInfiniteQuery,
+  useSetTaskPinned: () => ({ mutate: vi.fn() }),
 }))
 
 vi.mock("../components/TaskList", () => ({
