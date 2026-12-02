@@ -1,6 +1,19 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, Trophy } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Banknote,
+  CalendarDays,
+  ChevronLeft,
+  Crown,
+  HandCoins,
+  Sparkles,
+  Target,
+  Trophy,
+  UserCheck,
+  Users,
+} from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@workspace/ui/components/dialog'
 import { IdentityAvatar } from '@/components/shared/IdentityAvatar'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
@@ -14,6 +27,26 @@ const cell = 'border-b border-[var(--app-divider)] px-3 py-3 text-start'
 const salesKeys = ['wonValue', 'wonCount', 'customerCount', 'newCustomers', 'opportunitiesCreated', 'winRate']
 const mainLeaderKeys = ['wonValue', 'wonCount', 'newCustomers']
 const salesDetailKeys = ['wonCount', 'wonValue', 'averageSale', 'customerCount', 'newCustomers']
+
+const MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند']
+const summaryIcons: Record<string, typeof Target> = {
+  wonValue: Banknote,
+  wonCount: HandCoins,
+  customerCount: Users,
+  newCustomers: UserCheck,
+  activities: Target,
+  default: Sparkles,
+}
+const deltaClass = (change: number | null) => change == null || change === 0
+  ? 'text-[var(--app-text-secondary)]'
+  : change > 0 ? 'text-[var(--success)]' : 'text-[var(--destructive)]'
+const Delta = ({ change }: { change: number | null }) => {
+  const Arrow = change == null || change === 0 ? null : change > 0 ? ArrowUp : ArrowDown
+  return <span className={`inline-flex items-center gap-1 ${deltaClass(change)}`}>
+    {Arrow ? <Arrow aria-hidden="true" className="size-3.5" /> : null}
+    {change == null ? 'بدون مبنای مقایسه' : `${percent(Math.abs(change))}`}
+  </span>
+}
 
 function Customers({ member, onlyNew = false }: { member: MonthlyMember; onlyNew?: boolean }) {
   const customers = member.customers.filter((c) => !onlyNew || c.isNew)
@@ -84,8 +117,11 @@ export function MonthlyPerformanceReport({ data }: { data: MonthlyReport }) {
   }
 
   function leaderCard(leader: MonthlyReport['leaders'][number]) {
-    return <SurfaceCard key={leader.key} className="flex flex-col gap-3 p-4">
-      <div className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)]"><Trophy aria-hidden="true" className="size-4 text-[var(--app-primary)]" />
+    const single = leader.userIds.length === 1
+    return <SurfaceCard key={leader.key} className="relative flex flex-col gap-3 overflow-hidden p-4">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-[var(--app-primary)] to-[var(--app-primary)]/40" />
+      <div className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)]">
+        <Trophy aria-hidden="true" className="size-4 text-[var(--app-primary)]" />
         <h3>{['wonCount', 'wonValue'].includes(leader.key) ? 'برترین فروشنده ·' : 'برترین ·'} {leader.label}</h3>
       </div>
       <strong className="text-base leading-7" title={exact(leader.key, leader.value)}>{value(leader.key, leader.value)}</strong>
@@ -93,7 +129,10 @@ export function MonthlyPerformanceReport({ data }: { data: MonthlyReport }) {
         const winner = data.members.find((m) => m.user.id === id)
         if (!winner) return null
         return <button key={id} type="button" className="flex items-center gap-2 rounded-lg p-1 text-start transition hover:bg-[var(--app-primary-soft)]" onClick={() => openMember(id, leader.key)} aria-label={`جزئیات ${leader.label} ${winner.user.fullName}`}>
-          <IdentityAvatar name={winner.user.fullName} mediaPath={`/users/${id}/avatar`} hasMedia={Boolean(winner.user.avatarObjectKey)} mediaVersion={winner.user.avatarObjectKey} className="size-8" />
+          <span className="relative">
+            <IdentityAvatar name={winner.user.fullName} mediaPath={`/users/${id}/avatar`} hasMedia={Boolean(winner.user.avatarObjectKey)} mediaVersion={winner.user.avatarObjectKey} className="size-8" />
+            {single ? <Crown aria-hidden="true" className="absolute -top-2 -end-1 size-4 -rotate-12 text-[var(--warning)]" /> : null}
+          </span>
           <span className="min-w-0 flex-1 text-xs font-semibold">{winner.user.fullName}{leader.userIds.length > 1 ? <span className="ms-1 font-normal text-[var(--app-text-secondary)]">· رتبه مشترک</span> : null}</span>
           <ChevronLeft aria-hidden="true" className="size-3.5 text-[var(--app-text-secondary)]" />
         </button>
@@ -101,14 +140,40 @@ export function MonthlyPerformanceReport({ data }: { data: MonthlyReport }) {
     </SurfaceCard>
   }
 
+  const heroMonth = data.period.year.toLocaleString('fa-IR', { useGrouping: false })
   return <div className="grid gap-5">
+    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[var(--app-primary)] via-[var(--app-primary)] to-[var(--app-primary)]/60 p-5 text-white sm:p-6">
+      <div aria-hidden="true" className="pointer-events-none absolute -start-10 -top-10 size-44 rounded-full bg-white/10 blur-2xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-14 end-6 size-40 rounded-full bg-white/10 blur-2xl" />
+      <div className="relative flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="grid size-11 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25"><CalendarDays aria-hidden="true" className="size-5" /></span>
+          <div>
+            <p className="text-sm font-bold">{MONTHS[data.period.month - 1]} {heroMonth}</p>
+            <p className="mt-0.5 text-xs text-white/80">
+              {data.period.partial ? 'ماه جاری · تا امروز' : 'ماه کامل'} · {data.period.timezone}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs ring-1 ring-white/25">
+          <Sparkles aria-hidden="true" className="size-4" />
+          {format(data.members.length)} عضو فعال
+        </div>
+      </div>
+    </div>
+
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{summaryMetrics.map((m) => {
       const change = data.summary.comparisons[m.key]?.previous.percent
-      return <SurfaceCard key={m.key} className="space-y-3 p-4">
-        <h2 className="text-xs text-[var(--app-text-secondary)]">{m.label}</h2>
+      const Icon = summaryIcons[m.key] ?? summaryIcons.default
+      return <SurfaceCard key={m.key} className="group relative space-y-3 overflow-hidden p-4">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-0 w-1 bg-gradient-to-b from-[var(--app-primary)] to-[var(--app-primary)]/30" />
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xs text-[var(--app-text-secondary)]">{m.label}</h2>
+          <span className="grid size-8 place-items-center rounded-lg bg-[var(--app-primary-soft)] text-[var(--app-primary)]"><Icon aria-hidden="true" className="size-4" /></span>
+        </div>
         <strong className="block text-lg leading-8" title={exact(m.key, data.summary.values[m.key])}>{value(m.key, data.summary.values[m.key])}</strong>
-        <p className="text-[11px] text-[var(--app-text-secondary)]" title={`ماه قبل: ${value(m.key, data.summary.previous[m.key])}؛ میانگین گذشته: ${value(m.key, data.summary.average[m.key])}`}>
-          {change == null ? 'بدون مبنای مقایسه' : `${change > 0 ? '↑' : change < 0 ? '↓' : '—'} ${percent(Math.abs(change))} نسبت به ماه قبل`}
+        <p className="text-[11px]" title={`ماه قبل: ${value(m.key, data.summary.previous[m.key])} · میانگین گذشته: ${value(m.key, data.summary.average[m.key])}`}>
+          <Delta change={change} /> <span className="text-[var(--app-text-secondary)]">نسبت به ماه قبل</span>
         </p>
       </SurfaceCard>
     })}</div>
@@ -146,14 +211,14 @@ export function MonthlyPerformanceReport({ data }: { data: MonthlyReport }) {
           {columns.map((m) => <th key={m.key} className={`${cell} min-w-24`} aria-sort={sort.key === m.key ? sort.desc ? 'descending' : 'ascending' : 'none'}>
             <button type="button" onClick={() => setSort({ key: m.key, desc: sort.key === m.key ? !sort.desc : true })}>{m.label} {sort.key === m.key ? sort.desc ? '↓' : '↑' : ''}</button>
           </th>)}
-        </tr></thead><tbody>{sorted.map((m) => <tr key={m.user.id}>
+        </tr></thead><tbody>{sorted.map((m) => <tr key={m.user.id} className="transition-colors odd:bg-[var(--app-background)]/40 hover:bg-[var(--app-primary-soft)]/40">
           <th className={`${cell} sticky start-0 bg-[var(--app-surface)] whitespace-nowrap`}><button type="button" className="text-[var(--app-primary)]" onClick={() => openMember(m.user.id, 'wonCount')}>{m.user.fullName}</button></th>
           {columns.map((c) => { const max = Math.max(0, ...data.members.map((row) => row.values[c.key] ?? 0)); return <td key={c.key} className={`${cell} ${max > 0 && m.values[c.key] === max ? 'font-bold text-[var(--app-primary)]' : ''}`} title={exact(c.key, m.values[c.key])}>
             <button type="button" className="min-w-12 text-start text-xs leading-6" onClick={() => openMember(m.user.id, c.key)}>{value(c.key, m.values[c.key])}</button>
           </td> })}
         </tr>)}</tbody><tfoot><tr><th className={`${cell} sticky start-0 bg-[var(--app-surface)] whitespace-nowrap`}>کل تیم</th>{columns.map((c) => <td key={c.key} className={`${cell} text-xs leading-6`} title={exact(c.key, data.summary.values[c.key])}>{value(c.key, data.summary.values[c.key])}</td>)}</tr></tfoot></table></div>
       </> : <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr>{['کارشناس', 'این ماه', data.period.partial ? 'ماه قبل تا همین مدت' : 'ماه قبل', 'تغییر', 'میانگین گذشته', 'تغییر با میانگین'].map((h) => <th key={h} className={`${cell} whitespace-nowrap`}>{h}</th>)}</tr></thead>
-        <tbody>{sorted.map((m) => <tr key={m.user.id}>
+        <tbody>{sorted.map((m) => <tr key={m.user.id} className="transition-colors odd:bg-[var(--app-background)]/40 hover:bg-[var(--app-primary-soft)]/40">
           <th className={`${cell} whitespace-nowrap`}><button type="button" onClick={() => openMember(m.user.id, comparisonMetric)} className="text-[var(--app-primary)]">{m.user.fullName}</button></th>
           <td className={cell} title={exact(comparisonMetric, m.values[comparisonMetric])}>{value(comparisonMetric, m.values[comparisonMetric])}</td>
           <td className={cell} title={exact(comparisonMetric, m.previous[comparisonMetric])}>{value(comparisonMetric, m.previous[comparisonMetric])}</td>
@@ -165,13 +230,26 @@ export function MonthlyPerformanceReport({ data }: { data: MonthlyReport }) {
       <p className="mt-3 text-[11px] text-[var(--app-text-secondary)]">برای دیدن جزئیات روی نام یا عدد کلیک کنید. مبالغ به تومان هستند؛ مقدار دقیق با مکث روی مبلغ نمایش داده می‌شود.</p>
     </SurfaceCard>
 
-    <details className="rounded-xl border border-[var(--app-divider)] p-4 text-sm"><summary className="cursor-pointer font-bold">روند ماهانه</summary>
-      <div className="mt-3 flex flex-wrap gap-2">{data.trend.map((p) => <div key={`${p.year}-${p.month}`} className="rounded-lg bg-[var(--app-surface)] p-3 text-xs"><div>{p.year.toLocaleString('fa-IR', { useGrouping: false })}/{format(p.month)}</div><strong className="mt-1 block leading-6" title={exact(comparisonMetric, p.values[comparisonMetric])}>{value(comparisonMetric, p.values[comparisonMetric])}</strong></div>)}</div>
-      <p className="mt-2 text-xs text-[var(--app-text-secondary)]">شاخص: {metrics.get(comparisonMetric)?.label}؛ قابل تغییر در نمای «مقایسه با گذشته».</p>
+    <details className="rounded-xl border border-[var(--app-divider)] p-4 text-sm" open>
+      <summary className="cursor-pointer font-bold">روند ماهانه · {metrics.get(comparisonMetric)?.label}</summary>
+      {(() => {
+        const max = Math.max(1, ...data.trend.map((p) => Math.max(0, p.values[comparisonMetric] ?? 0)))
+        return <div className="mt-4 flex h-40 items-end gap-2">{data.trend.map((p) => {
+          const v = Math.max(0, p.values[comparisonMetric] ?? 0)
+          return <div key={`${p.year}-${p.month}`} className="flex min-w-0 flex-1 flex-col items-center gap-2" title={exact(comparisonMetric, p.values[comparisonMetric])}>
+            <span className="text-[10px] font-semibold text-[var(--app-heading)]">{value(comparisonMetric, p.values[comparisonMetric])}</span>
+            <div className="flex h-full w-full items-end rounded-t-lg bg-[var(--app-background)]">
+              <div className="w-full rounded-t-lg bg-gradient-to-t from-[var(--app-primary)] to-[var(--app-primary)]/50 transition-all" style={{ height: `${Math.max(v > 0 ? 4 : 0, (v / max) * 100)}%` }} />
+            </div>
+            <span className="whitespace-nowrap text-[10px] text-[var(--app-text-secondary)]">{MONTHS[p.month - 1]}</span>
+          </div>
+        })}</div>
+      })()}
+      <p className="mt-3 text-xs text-[var(--app-text-secondary)]">شاخص قابل تغییر در نمای «مقایسه با گذشته» است.</p>
     </details>
 
     <details className="text-xs text-[var(--app-text-secondary)]"><summary className="cursor-pointer">روش محاسبه و واحد مبلغ</summary><p className="mt-2 leading-7">
-      مبلغ‌ها در سامانه ریال‌اند و فقط برای نمایش بر ۱۰ تقسیم می‌شوند. «حدود» یعنی نمایش خلاصه؛ مقدار دقیق در عنوان مبلغ و خروجی CSV به تومان موجود است.
+      مبلغ‌ها در سامانه ریال‌اند و فقط برای نمایش بر ۱۰ تقسیم می‌شوند؛ مقدار خلاصه به نزدیک‌ترین واحد رند شده و مقدار دقیق در عنوان مبلغ و خروجی CSV موجود است.
       مبنا: مالک فرصت و مبلغ فرصت موفق در ماه موفق‌شدن. مشتری جدید، اولین خرید موفق شرکت در سازمان است.
       {data.period.partial ? ' ماه جاری تا امروز است؛ مقایسه ماه قبل برای بازه هم‌طول انجام می‌شود.' : ' مقایسه با ماه کامل قبل انجام می‌شود.'}
       {' '}میانگین شامل ماه‌های کامل گذشته و ماه‌های بدون فعالیت است. «—» یعنی مبنای مقایسه موجود نیست.

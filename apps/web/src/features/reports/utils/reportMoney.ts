@@ -7,22 +7,51 @@ export function exactReportMoney(rials: number | null | undefined) {
   return `${digits.format(rials / 10)} تومان (${digits.format(rials)} ریال)`
 }
 
+/**
+ * Rounds to the two most significant units so the value stays readable without
+ * an "approximately" prefix. The dropped remainder is rounded into the second
+ * unit, so the printed figure is the nearest value in that unit.
+ */
 export function formatReportMoney(rials: number | null | undefined) {
   if (rials == null || !Number.isFinite(rials)) return '—'
+  const sign = rials < 0 ? 'منفی ' : ''
   const tomans = Math.abs(rials / 10)
-  if (tomans < 1000) return `${digits.format(rials / 10)} تومان`
+  if (tomans < 1000) return `${sign}${digits.format(rials / 10)} تومان`
 
   const scales: Array<[number, string]> = [
-    [1e12, 'هزار میلیارد'], [1e9, 'میلیارد'], [1e6, 'میلیون'], [1e3, 'هزار'], [1, ''],
+    [1e12, 'هزار میلیارد'],
+    [1e9, 'میلیارد'],
+    [1e6, 'میلیون'],
+    [1e3, 'هزار'],
+    [1, ''],
   ]
-  const parts: string[] = []
-  let remainder = tomans
-  for (const [scale, label] of scales) {
-    const count = Math.floor(remainder / scale)
-    if (!count) continue
-    parts.push(`${integer.format(count)}${label ? ` ${label}` : ''}`)
-    remainder -= count * scale
-    if (parts.length === 2) break
+
+  let rest = tomans
+  const counts = scales.map(([scale]) => {
+    const count = Math.floor(rest / scale)
+    rest -= count * scale
+    return count
+  })
+
+  const first = Math.max(0, counts.findIndex((count) => count > 0))
+  const units: Array<[number, string]> = [[counts[first], scales[first][1]]]
+
+  if (first + 1 < scales.length) {
+    let second = counts[first + 1]
+    const remainder =
+      tomans -
+      counts[first] * scales[first][0] -
+      second * scales[first + 1][0]
+    if (remainder >= scales[first + 1][0] / 2) second += 1
+
+    if (second >= 1000) {
+      units[0] = [units[0][0] + 1, units[0][1]]
+    } else if (second > 0) {
+      units.push([second, scales[first + 1][1]])
+    }
   }
-  return `${remainder >= 0.0005 ? 'حدود ' : ''}${rials < 0 ? 'منفی ' : ''}${parts.join(' و ')} تومان`
+
+  return `${sign}${units
+    .map(([count, label]) => `${integer.format(count)}${label ? ` ${label}` : ''}`)
+    .join(' و ')} تومان`
 }
