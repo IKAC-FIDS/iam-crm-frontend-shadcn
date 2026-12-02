@@ -19,6 +19,17 @@ function setup() {
 describe("portal login submission", () => {
   beforeEach(() => vi.resetAllMocks())
 
+  it("toggles password visibility without submitting the form", async () => {
+    const user = setup()
+    const password = screen.getByLabelText("رمز عبور")
+    expect(password).toHaveAttribute("type", "password")
+    await user.click(screen.getByRole("button", { name: "نمایش رمز عبور" }))
+    expect(password).toHaveAttribute("type", "text")
+    await user.click(screen.getByRole("button", { name: "پنهان کردن رمز عبور" }))
+    expect(password).toHaveAttribute("type", "password")
+    expect(loginPortal).not.toHaveBeenCalled()
+  })
+
   it("submits credentials on button click and navigates to the portal", async () => {
     vi.mocked(loginPortal).mockResolvedValue({} as Awaited<ReturnType<typeof loginPortal>>)
     const user = setup()
