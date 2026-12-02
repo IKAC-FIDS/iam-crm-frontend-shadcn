@@ -118,23 +118,28 @@ export function MonthlyPerformanceReport({ data }: { data: MonthlyReport }) {
 
   function leaderCard(leader: MonthlyReport['leaders'][number]) {
     const single = leader.userIds.length === 1
-    return <SurfaceCard key={leader.key} className="relative flex flex-col gap-3 overflow-hidden p-4">
+    return <SurfaceCard key={leader.key} className="relative flex flex-col gap-4 overflow-hidden p-4">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-[var(--app-primary)] to-[var(--app-primary)]/40" />
       <div className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)]">
         <Trophy aria-hidden="true" className="size-4 text-[var(--app-primary)]" />
         <h3>{['wonCount', 'wonValue'].includes(leader.key) ? 'برترین فروشنده ·' : 'برترین ·'} {leader.label}</h3>
       </div>
-      <strong className="text-base leading-7" title={exact(leader.key, leader.value)}>{value(leader.key, leader.value)}</strong>
-      <div className="grid gap-2">{leader.userIds.map((id) => {
+      <div className="grid gap-3">{leader.userIds.map((id) => {
         const winner = data.members.find((m) => m.user.id === id)
         if (!winner) return null
-        return <button key={id} type="button" className="flex items-center gap-2 rounded-lg p-1 text-start transition hover:bg-[var(--app-primary-soft)]" onClick={() => openMember(id, leader.key)} aria-label={`جزئیات ${leader.label} ${winner.user.fullName}`}>
-          <span className="relative">
-            <IdentityAvatar name={winner.user.fullName} mediaPath={`/users/${id}/avatar`} hasMedia={Boolean(winner.user.avatarObjectKey)} mediaVersion={winner.user.avatarObjectKey} className="size-8" />
-            {single ? <Crown aria-hidden="true" className="absolute -top-2 -end-1 size-4 -rotate-12 text-[var(--warning)]" /> : null}
+        return <button key={id} type="button" className="flex items-center gap-3 rounded-xl border border-[var(--app-divider)] bg-[var(--app-background)] p-3 text-start transition hover:border-[var(--app-primary)]/40 hover:bg-[var(--app-primary-soft)]/40" onClick={() => openMember(id, leader.key)} aria-label={`جزئیات ${leader.label} ${winner.user.fullName}`}>
+          <span className="relative shrink-0">
+            <IdentityAvatar name={winner.user.fullName} mediaPath={`/users/${id}/avatar`} hasMedia={Boolean(winner.user.avatarObjectKey)} mediaVersion={winner.user.avatarObjectKey} className="size-12" />
+            {single ? <Crown aria-hidden="true" className="absolute -top-2 -end-1 size-5 -rotate-12 text-[var(--warning)]" /> : null}
           </span>
-          <span className="min-w-0 flex-1 text-xs font-semibold">{winner.user.fullName}{leader.userIds.length > 1 ? <span className="ms-1 font-normal text-[var(--app-text-secondary)]">· رتبه مشترک</span> : null}</span>
-          <ChevronLeft aria-hidden="true" className="size-3.5 text-[var(--app-text-secondary)]" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-bold text-[var(--app-heading)]">{winner.user.fullName}</span>
+            {leader.userIds.length > 1 ? <span className="text-[11px] text-[var(--app-text-secondary)]">رتبه مشترک</span> : <span className="text-[11px] text-[var(--app-text-secondary)]">نفر برتر</span>}
+          </span>
+          <span className="flex shrink-0 flex-col items-end gap-0.5">
+            <strong className="text-base font-black leading-6 text-[var(--app-primary)]" title={exact(leader.key, leader.value)}>{value(leader.key, leader.value)}</strong>
+            <ChevronLeft aria-hidden="true" className="size-4 text-[var(--app-text-secondary)]" />
+          </span>
         </button>
       })}</div>
     </SurfaceCard>
