@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from "vitest"
 
 import type { Task } from "../types/task.types"
 import { TaskList } from "./TaskList"
+import { uiText } from "@/config/uiText"
+import { localDayLabel } from "@/lib/date/jalali"
 
 const task = {
   id: "task-1",
@@ -48,6 +50,41 @@ describe("TaskList", () => {
     await user.click(screen.getByRole("button", { name: /تغییر مسئول/ }))
     expect(onEdit).toHaveBeenCalledWith(task)
     expect(onAction).toHaveBeenCalledWith(task, "assign")
+  })
+
+  it("groups tasks by creation day", () => {
+    const firstDay = "2020-01-01T08:00:00.000Z"
+    const secondDay = "2020-01-03T08:00:00.000Z"
+    render(
+      <MemoryRouter>
+        <TaskList
+          tasks={[
+            { ...task, id: "task-a", title: "کار الف", createdAt: firstDay },
+            { ...task, id: "task-b", title: "کار ب", createdAt: firstDay },
+            { ...task, id: "task-c", title: "کار ج", createdAt: secondDay },
+          ]}
+          canCreate={false}
+          canUpdate={false}
+          canAssign={false}
+          canDelete={false}
+          onCreate={vi.fn()}
+          onEdit={vi.fn()}
+          onAction={vi.fn()}
+        />
+      </MemoryRouter>
+    )
+
+    expect(
+      screen.getByRole("heading", {
+        name: localDayLabel(firstDay, uiText.common.relativeDays),
+      })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", {
+        name: localDayLabel(secondDay, uiText.common.relativeDays),
+      })
+    ).toBeInTheDocument()
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(2)
   })
 
   it("labels an unfinished overdue task without relying on color alone", () => {
