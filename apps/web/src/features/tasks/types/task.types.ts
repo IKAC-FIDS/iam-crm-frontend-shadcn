@@ -55,6 +55,7 @@ export interface Task {
   reviewRounds?: TaskReviewRound[]
   createdById?: string | null
   createdBy?: TaskUser | null
+  mentionedUsers?: TaskUser[]
   completedAt?: string | null
   completedById?: string | null
   completedBy?: TaskUser | null
