@@ -1,4 +1,4 @@
-import { Bell, Building2, CalendarClock, Eye, ListChecks, ListTree, Pencil, RefreshCcw, Trash2, UserRoundCog } from "lucide-react"
+import { Bell, Building2, CalendarClock, Eye, ListChecks, ListTree, Pencil, Pin, PinOff, RefreshCcw, Trash2, UserRoundCog } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 
 import { EmptyState } from "@/components/shared/EmptyState"
@@ -13,8 +13,9 @@ import type { Task, TaskUser } from "../types/task.types"
 import { isTaskOverdue, taskContextLabel, taskPriorityLabel, taskPriorityTone, taskReviewStatusLabel, taskReviewStatusTone, taskStatusLabel, taskStatusTone } from "../utils/taskFormatters"
 import type { TaskDialogAction } from "./TaskActionsMenu"
 
-export function TaskList({ tasks, canCreate, canUpdate, canAssign, canDelete, onCreate, onEdit, onAction }: {
+export function TaskList({ tasks, pinnedTasks = [], canCreate, canUpdate, canAssign, canDelete, onCreate, onEdit, onAction, onTogglePin }: {
   tasks: Task[]
+  pinnedTasks?: Task[]
   canCreate: boolean
   canUpdate: boolean
   canAssign: boolean
@@ -22,11 +23,12 @@ export function TaskList({ tasks, canCreate, canUpdate, canAssign, canDelete, on
   onCreate: () => void
   onEdit: (task: Task) => void
   onAction: (task: Task, action: TaskDialogAction) => void
+  onTogglePin?: (task: Task) => void
 }) {
   const text = uiText.tasks
   const navigate = useNavigate()
 
-  if (!tasks.length) {
+  if (!tasks.length && !pinnedTasks.length) {
     return <EmptyState icon={ListChecks} title={text.empty.title} description={text.empty.description} action={canCreate ? <Button className="rounded-xl" onClick={onCreate}>{text.actions.create}</Button> : undefined} />
   }
 
@@ -85,6 +87,7 @@ export function TaskList({ tasks, canCreate, canUpdate, canAssign, canDelete, on
     }
     const actions: EntityAction[] = [
       { id: "view", label: uiText.common.view, accessibleLabel: `مشاهده ${task.title}`, icon: Eye, onClick: () => navigate(`/tasks/${task.id}`) },
+      { id: "pin", label: task.isPinned ? "برداشتن پین" : "پین کردن", accessibleLabel: `${task.isPinned ? "برداشتن پین" : "پین کردن"} ${task.title}`, icon: task.isPinned ? PinOff : Pin, onClick: () => onTogglePin?.(task), visible: Boolean(onTogglePin) },
       { id: "edit", label: text.actions.edit, icon: Pencil, onClick: () => onEdit(task), visible: canUpdate },
       { id: "assign", label: text.actions.assign, icon: UserRoundCog, onClick: () => onAction(task, "assign"), visible: canAssign },
       { id: "status", label: text.actions.changeStatus, icon: RefreshCcw, onClick: () => onAction(task, "status"), visible: canUpdate },
@@ -116,6 +119,21 @@ export function TaskList({ tasks, canCreate, canUpdate, canAssign, canDelete, on
 
   return (
     <div className="grid min-w-0 gap-7">
+      {pinnedTasks.length ? (
+        <section className="min-w-0">
+          <div className="mb-3 flex items-center gap-3">
+            <h2 className="flex shrink-0 items-center gap-1.5 text-sm font-bold text-[var(--app-heading)]">
+              <Pin aria-hidden="true" className="size-3.5" />
+              پر اهمیت‌ها
+            </h2>
+            <span className="shrink-0 rounded-full bg-[var(--app-primary-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--app-primary)]">
+              {pinnedTasks.length.toLocaleString("fa-IR")}
+            </span>
+            <div className="h-px min-w-0 flex-1 bg-[var(--app-divider)]" />
+          </div>
+          <div className="grid gap-2.5">{pinnedTasks.map(renderTask)}</div>
+        </section>
+      ) : null}
       {orderedGroups.map(([key, group]) => (
         <section key={key} className="min-w-0">
           <div className="mb-3 flex items-center gap-3">

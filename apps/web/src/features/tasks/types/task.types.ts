@@ -56,6 +56,7 @@ export interface Task {
   createdById?: string | null
   createdBy?: TaskUser | null
   mentionedUsers?: TaskUser[]
+  isPinned?: boolean
   completedAt?: string | null
   completedById?: string | null
   completedBy?: TaskUser | null
@@ -96,6 +97,8 @@ export interface TaskListQuery {
   awaitingMyReview?: boolean
   sortBy?: "createdAt" | "updatedAt" | "dueAt" | "priority"
   sortOrder?: "asc" | "desc"
+  pinnedOnly?: boolean
+  excludePinned?: boolean
 }
 
 export interface TaskPayload {
