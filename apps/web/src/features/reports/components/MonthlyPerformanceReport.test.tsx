@@ -23,14 +23,18 @@ const data: MonthlyReport = {
   leaders: [{ key: 'wonValue', label: 'مبلغ فروش', value: 100, userIds: ['0', '1'] }], trend: [],
 }
 describe('monthly comparison report', () => {
-  it('shows tied winners and each winner’s own customer logo, amount and opportunity link', () => {
+  it('keeps customer lists collapsed and opens each tied winner’s own details', () => {
     render(<MemoryRouter><MonthlyPerformanceReport data={data} /></MemoryRouter>)
     const leaders = screen.getByRole('region', { name: 'برترین‌های ماه' })
     expect(within(leaders).getAllByText(/رتبه مشترک/)).toHaveLength(2)
-    expect(within(leaders).getByLabelText('تصویر مشتری الف')).toBeInTheDocument()
-    expect(within(leaders).getByLabelText('تصویر مشتری ب')).toBeInTheDocument()
-    expect(within(leaders).getByRole('link', { name: 'فروش الف' })).toHaveAttribute('href', '/opportunities/opp-0')
-    expect(within(leaders).getAllByText(/ریال/).length).toBeGreaterThan(1)
+    expect(screen.queryByLabelText('تصویر مشتری الف')).not.toBeInTheDocument()
+    fireEvent.click(within(leaders).getByRole('button', { name: 'جزئیات مبلغ فروش الف' }))
+    const dialog = screen.getByRole('dialog', { name: 'جزئیات الف' })
+    expect(within(dialog).getByLabelText('تصویر مشتری الف')).toBeInTheDocument()
+    expect(within(dialog).queryByLabelText('تصویر مشتری ب')).not.toBeInTheDocument()
+    fireEvent.click(within(dialog).getByText('مشاهده فرصت‌های فروش'))
+    expect(within(dialog).getByRole('link', { name: 'فروش الف' })).toHaveAttribute('href', '/opportunities/opp-0')
+    expect(within(dialog).getAllByText(/تومان/).length).toBeGreaterThan(0)
   })
   it('sorts the comparison table and opens per-member details', () => {
     render(<MemoryRouter><MonthlyPerformanceReport data={data} /></MemoryRouter>)
@@ -38,6 +42,16 @@ describe('monthly comparison report', () => {
     fireEvent.click(within(table).getByRole('button', { name: /مبلغ فروش/ }))
     expect(within(table).getByRole('columnheader', { name: /مبلغ فروش/ })).toHaveAttribute('aria-sort', 'descending')
     fireEvent.click(within(table).getByRole('button', { name: 'الف' }))
-    expect(screen.getByRole('region', { name: 'جزئیات الف' })).toBeVisible()
+    expect(screen.getByRole('dialog', { name: 'جزئیات الف' })).toBeVisible()
+  })
+  it('does not show zero-only rankings or all activity columns by default', () => {
+    const empty = { ...data, leaders: [...data.leaders, { key: 'activity:CUSTOM', label: 'فعالیت اختصاصی', value: 0, userIds: [] }],
+      metrics: [...data.metrics, { key: 'activity:CUSTOM', label: 'فعالیت اختصاصی', financial: false }] }
+    render(<MemoryRouter><MonthlyPerformanceReport data={empty} /></MemoryRouter>)
+    expect(screen.queryByRole('heading', { name: /فعالیت اختصاصی/ })).not.toBeInTheDocument()
+    const table = screen.getByRole('table', { name: /عملکرد ماهانه کارشناسان/ })
+    expect(within(table).queryByRole('columnheader', { name: 'فعالیت اختصاصی' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'همه شاخص‌ها' }))
+    expect(within(table).getByRole('columnheader', { name: 'فعالیت اختصاصی' })).toBeInTheDocument()
   })
 })
