@@ -45,6 +45,9 @@ export function TaskList({ tasks, canCreate, canUpdate, canAssign, canDelete, on
     if (right === "unknown") return -1
     return right.localeCompare(left)
   })
+  orderedGroups.forEach(([, group]) => {
+    group.items.sort((a, b) => createdAtTime(b) - createdAtTime(a))
+  })
 
   function renderTask(task: Task) {
     const companyName = task.company?.brandName || task.company?.legalName || taskContextLabel(task)
@@ -124,6 +127,11 @@ export function TaskList({ tasks, canCreate, canUpdate, canAssign, canDelete, on
       ))}
     </div>
   )
+}
+
+function createdAtTime(task: Task) {
+  const value = new Date(task.createdAt).getTime()
+  return Number.isNaN(value) ? 0 : value
 }
 
 function assignmentDescription(task: Task) {
