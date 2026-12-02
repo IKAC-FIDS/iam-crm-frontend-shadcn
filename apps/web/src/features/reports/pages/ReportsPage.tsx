@@ -12,6 +12,7 @@ import {
   UsersRound,
 } from "lucide-react"
 import { useMemo, useState } from "react"
+import { useSearchParams } from 'react-router-dom'
 
 import { MetricCard } from "@/components/shared/MetricCard"
 import {
@@ -23,15 +24,15 @@ import { ContentSection } from "@/components/shared/ContentSection"
 import { EntityListPage } from "@/components/shared/EntityListPage"
 import { PageHero } from "@/components/shared/PageHero"
 import { QueryContent } from "@/components/shared/QueryContent"
-import { PersianDateRangePicker } from "@/components/shared/date"
-import type { DateRangeValue } from "@/lib/date/jalali"
+import { MonthlyReportToolbar } from '../components/MonthlyReportToolbar'
+import { MonthlyPerformanceReport } from '../components/MonthlyPerformanceReport'
+import { useMonthlyReport, type MonthlyFilters } from '../api/monthlyReports'
 import type {
   ComparisonMetric,
   ConversionHealth,
   ReportFilters,
 } from "../api/reportsApi"
 import { useReportsAnalytics } from "../hooks/useReportsAnalytics"
-import { UserPerformanceReport } from "../components/UserPerformanceReport"
 import { useAuthStore } from "@/store/authStore"
 import { canViewFinancials } from "@/lib/permissions"
 
@@ -49,26 +50,6 @@ function monthLabel(value: string) {
     year: "2-digit",
     month: "short",
   }).format(new Date(Date.UTC(year, month - 1, 1)))
-}
-
-function normalizeText(value: string) {
-  return value.replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\s+/g, " ").trim()
-}
-
-function findMilestoneRate(
-  milestones: ConversionHealth["milestones"],
-  matchers: string[]
-) {
-  const hit = milestones.find((item) => {
-    const label = normalizeText(item.label).toLowerCase()
-    const key = item.key.toLowerCase()
-    return matchers.some((matcher) => {
-      const needle = normalizeText(matcher).toLowerCase()
-      return label.includes(needle) || key.includes(needle)
-    })
-  })
-
-  return hit?.reachRate ?? 0
 }
 
 function MetricDelta({
@@ -306,69 +287,10 @@ function TrendChart({ data }: { data: ConversionHealth["trend"] }) {
 function FunnelChart({ data }: { data: ConversionHealth }) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null)
 
-  const proposalRate =
-    findMilestoneRate(data.milestones, ["تجاری"]) ||
-    findMilestoneRate(data.milestones, ["پیش‌فاکتور"]) ||
-    findMilestoneRate(data.milestones, ["پایلوت"])
-
-  const finalizeRate =
-    findMilestoneRate(data.milestones, ["تحویل"]) ||
-    findMilestoneRate(data.milestones, ["پذیرش"])
-
-  const phases = [
-    {
-      key: "lead",
-      label: "سرنخ",
-      rate: 100,
-      stages: ["سرنخ"],
-      helper: "شروع مسیر فروش",
-    },
-    {
-      key: "engagement",
-      label: "تعامل",
-      rate: findMilestoneRate(data.milestones, ["تعامل"]),
-      stages: ["تماس گرفته شده", "علاقه‌مند"],
-      helper: "برقراری ارتباط و شکل‌گیری علاقه",
-    },
-    {
-      key: "assessment",
-      label: "ارزیابی",
-      rate: findMilestoneRate(data.milestones, ["ارزیابی"]),
-      stages: ["واجد شرایط", "نیازسنجی"],
-      helper: "بررسی تناسب مشتری و نیاز واقعی",
-    },
-    {
-      key: "proposal",
-      label: "پیشنهاد",
-      rate: proposalRate,
-      stages: [
-        "در انتظار تأیید پیش‌فاکتور",
-        "پایلوت زمان‌بندی شده",
-        "پایلوت در حال اجرا",
-        "در انتظار تأیید پایلوت",
-      ],
-      helper: "ارائه پیشنهاد و در صورت نیاز اجرای پایلوت",
-    },
-    {
-      key: "finalize",
-      label: "نهایی‌سازی",
-      rate: finalizeRate,
-      stages: [
-        "در انتظار تأیید فاکتور پرداخت",
-        "نصب زمان‌بندی شده",
-        "نصب در حال اجرا",
-        "در انتظار پذیرش مشتری",
-      ],
-      helper: "تکمیل خرید، اجرا و پذیرش",
-    },
-    {
-      key: "won",
-      label: "برنده",
-      rate: data.summary.leadToCustomer.current,
-      stages: ["انجام شده"],
-      helper: "تبدیل نهایی به مشتری",
-    },
-  ]
+  const phases = data.milestones.map((stage) => ({
+    key: stage.key, label: stage.label, rate: stage.reachRate,
+    stages: [stage.label], helper: `${fa(stage.reached)} فرصت به این مرحله رسیده‌اند`,
+  }))
 
   const totalLeads = Math.max(0, data.summary.totalLeads)
   const hovered = phases.find((phase) => phase.key === hoveredKey) ?? null
@@ -908,20 +830,37 @@ export function ReportsPage() {
   const financialVisible = canViewFinancials(
     useAuthStore((state) => state.user?.permissions)
   )
-  const [dateRange, setDateRange] = useState<DateRangeValue>({})
+  const [searchParams, setSearchParams] = useSearchParams()
+  const monthlyFilters = useMemo<MonthlyFilters>(() => ({
+    year: searchParams.has('year') ? Number(searchParams.get('year')) : undefined,
+    month: searchParams.has('month') ? Number(searchParams.get('month')) : undefined,
+    teamId: searchParams.get('teamId') || undefined,
+  }), [searchParams])
+  const setMonthlyFilters = (filters: MonthlyFilters) => {
+    const next = new URLSearchParams(searchParams)
+    for (const key of ['year', 'month', 'teamId'] as const) {
+      if (filters[key] === undefined) next.delete(key)
+      else next.set(key, String(filters[key]))
+    }
+    setSearchParams(next, { replace: true })
+  }
   const [scope, setScope] = useState<"all" | "mine">("all")
-  const [view, setView] = useState<"sales" | "users">("sales")
+  const [view, setView] = useState<"sales" | "users">("users")
+  const monthly = useMonthlyReport(monthlyFilters)
 
   const filters = useMemo<ReportFilters>(
     () => ({
-      startDate: dateRange?.from?.toISOString(),
-      endDate: dateRange?.to?.toISOString(),
+      startDate: monthly.data?.period.start,
+      endDate: monthly.data ? new Date(new Date(monthly.data.period.cutoff).getTime() - 1).toISOString() : undefined,
+      teamId: monthlyFilters.teamId,
+      year: monthly.data?.period.year,
+      month: monthly.data?.period.month,
       ownershipScope: scope,
     }),
-    [dateRange, scope]
+    [monthly.data, monthlyFilters.teamId, scope]
   )
 
-  const query = useReportsAnalytics(filters, view === "sales")
+  const query = useReportsAnalytics(filters, view === "sales" && Boolean(monthly.data))
   const data = query.data
 
   return (
@@ -939,19 +878,15 @@ export function ReportsPage() {
         onViewChange={(nextView) => setView(nextView as "sales" | "users")}
       />
 
+      <MonthlyReportToolbar filters={monthlyFilters} period={monthly.data?.period} onChange={setMonthlyFilters} />
+      {monthly.isError && view === 'sales' ? <QueryContent query={monthly} errorTitle="دریافت گزارش ماهانه انجام نشد">{null}</QueryContent> : null}
       {view === "sales" ? (
         <>
           <DashboardToolbar
             title="فیلتر گزارش سلامت فروش"
-            description="بازه زمانی و دامنه مالکیت را برای تحلیل انتخاب کنید."
+            description="تحلیل گروه فرصت‌های ایجادشده در ماه انتخابی؛ این نما با فروش محقق‌شده ماه متفاوت است."
             icon={CalendarRange}
           >
-            <div className="min-w-0 flex-1 lg:min-w-80">
-              <PersianDateRangePicker
-                value={dateRange}
-                onChange={setDateRange}
-              />
-            </div>
             <div className="flex rounded-xl border border-[var(--app-divider)] bg-[var(--app-background)] p-1">
               {(["all", "mine"] as const).map((value) => (
                 <button
@@ -1021,7 +956,7 @@ export function ReportsPage() {
 
                 <ContentSection
                   title="روند جذب تا تبدیل"
-                  description="مقایسه تعداد سرنخ‌های ایجادشده با تعداد مشتری‌شده در طول بازه زمانی"
+                  description="فرصت‌های ایجادشده و موفق‌شده از همین گروه؛ کل فروش ماه در نمای عملکرد کاربران است."
                   icon={BarChart3}
                 >
                   <TrendChart data={data.trend} />
@@ -1038,7 +973,7 @@ export function ReportsPage() {
 
                   <ContentSection
                     title="پیشرفت در مسیر فروش"
-                    description="نمایش فازهای فانل و استیج‌های هر فاز بر اساس مسیر توافق‌شده"
+                  description="مراحل از تنظیمات سامانه خوانده می‌شوند؛ ترتیب مراحل لزوماً به معنی مسیر اجباری نیست."
                     icon={Target}
                   >
                     <FunnelChart data={data} />
@@ -1047,8 +982,8 @@ export function ReportsPage() {
 
                 {financialVisible ? (
                   <ContentSection
-                    title="عملکرد تیم فروش"
-                    description="مقایسه ارزش فرصت‌ها و نرخ تبدیل هر کارشناس"
+                    title="مالکان فرصت‌های ایجادشده در ماه"
+                    description="ارزش فرصت‌های این گروه و نرخ تبدیل فعلی آن‌ها؛ متفاوت از مبلغ فروش ماه"
                     icon={UsersRound}
                   >
                     <OwnerScatter data={data.owners} />
@@ -1061,7 +996,9 @@ export function ReportsPage() {
           </QueryContent>
         </>
       ) : (
-        <UserPerformanceReport />
+        <QueryContent query={monthly} errorTitle="دریافت عملکرد ماهانه انجام نشد">
+          {monthly.data ? <MonthlyPerformanceReport data={monthly.data} /> : null}
+        </QueryContent>
       )}
     </EntityListPage>
   )

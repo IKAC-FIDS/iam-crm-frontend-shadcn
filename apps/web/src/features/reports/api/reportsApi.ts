@@ -2,6 +2,9 @@
 import { unwrapApiResponse } from "@/lib/apiResponse"
 
 export type ReportFilters = {
+  year?: number
+  month?: number
+  teamId?: string
   startDate?: string
   endDate?: string
   ownershipScope?: "all" | "mine" | "team" | "unassigned"
@@ -138,8 +141,11 @@ export type ConversionHealth = {
 
 function params(filters: ReportFilters) {
   const value: Record<string, string> = {}
+  if (filters.year) value.year = String(filters.year)
+  if (filters.month) value.month = String(filters.month)
   if (filters.startDate) value.startDate = filters.startDate
   if (filters.endDate) value.endDate = filters.endDate
+  if (filters.teamId) value.teams = filters.teamId
   if (filters.ownershipScope && filters.ownershipScope !== "all") {
     value.ownershipScope = filters.ownershipScope
   }
