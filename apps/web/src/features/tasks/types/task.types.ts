@@ -93,6 +93,8 @@ export interface TaskListQuery {
   reviewStatus?: TaskReviewStatus
   reviewerId?: string
   awaitingMyReview?: boolean
+  sortBy?: "createdAt" | "updatedAt" | "dueAt" | "priority"
+  sortOrder?: "asc" | "desc"
 }
 
 export interface TaskPayload {
