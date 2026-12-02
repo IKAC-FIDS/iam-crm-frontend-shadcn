@@ -5,6 +5,7 @@ import { PortalCompanySelectionPage } from "@/features/portalAuth/PortalCompanyS
 import { PortalHomePage } from "@/features/portalAuth/PortalHomePage"
 import { PortalInvitationPage } from "@/features/portalAuth/PortalInvitationPage"
 import { PortalLoginPage } from "@/features/portalAuth/PortalLoginPage"
+import { PortalResetPasswordPage } from "@/features/portalAuth/PortalResetPasswordPage"
 import { PortalProtectedRoute } from "@/features/portalAuth/PortalProtectedRoute"
 import { PortalSessionBoundary } from "@/features/portalAuth/PortalSessionBoundary"
 import {
@@ -22,6 +23,7 @@ export const portalRoutes: RouteObject[] = [
     ),
     children: [
       { path: "/portal/login", element: <PortalLoginPage /> },
+      { path: "/portal/reset-password/:token", element: <PortalResetPasswordPage /> },
       { path: "/portal/invitation/:token", element: <PortalInvitationPage /> },
       {
         path: "/portal/select-company",

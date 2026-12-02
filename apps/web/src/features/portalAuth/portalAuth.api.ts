@@ -36,6 +36,7 @@ portalApi.interceptors.response.use((response) => {
 })
 
 function apply(session: PortalSession) { usePortalAuthStore.getState().setSession(session); return session }
+export async function resetPortalPassword(token: string, password: string) { await raw.post("/portal/auth/reset-password", { token, password }); usePortalAuthStore.getState().clear() }
 export async function loginPortal(email: string, password: string) {
   const data = unwrapApiResponse<PortalSession | PortalSelection>((await raw.post("/portal/auth/login", { email, password })).data)
   if ("requiresCompanySelection" in data) usePortalAuthStore.getState().requireSelection(data.companies, data.selectionToken); else apply(data)

@@ -10,11 +10,20 @@ import { ResponsiveModal } from "@/components/shared/ResponsiveModal"
 import { EmptyState } from "@/components/shared/EmptyState"
 import { StatusBadge } from "@/components/shared/StatusBadge"
 import { getApiErrorMessage } from "@/lib/apiResponse"
+import { sendCustomerPasswordRecovery } from "./customerAccess.api"
 import { getCompanyPortalAccess, inviteCustomer, resendCustomerInvitation, revokeCustomerInvitation, setCompanyPortalAccess, updateCustomerMembership, type CustomerRole, type MembershipStatus } from "./customerAccess.api"
 
 export function CompanyCustomerAccessSection({ companyId, canManage }: { companyId: string; canManage: boolean }) {
   const client = useQueryClient(), [open, setOpen] = useState(false), [email, setEmail] = useState(""), [role, setRole] = useState<CustomerRole>("CUSTOMER_USER")
   const [invitePending, setInvitePending] = useState(false)
+  const [recoveryPending, setRecoveryPending] = useState<string | null>(null)
+  async function sendRecovery(membershipId: string) {
+    if (recoveryPending) return
+    setRecoveryPending(membershipId)
+    try { await sendCustomerPasswordRecovery(companyId, membershipId); toast.success("لینک بازیابی رمز به ایمیل کاربر ارسال شد؛ اعتبار لینک ۳۰ دقیقه است") }
+    catch (error) { toast.error(getApiErrorMessage(error, "ارسال لینک بازیابی انجام نشد")) }
+    finally { setRecoveryPending(null) }
+  }
   const key = ["company-portal-access", companyId] as const
   const query = useQuery({ queryKey: key, queryFn: () => getCompanyPortalAccess(companyId) })
   const run = (action: () => Promise<unknown>, message: string) => action().then(() => { toast.success(message); return client.invalidateQueries({ queryKey: key }) }).catch(error => toast.error(getApiErrorMessage(error, "عملیات انجام نشد")))
@@ -47,6 +56,15 @@ export function CompanyCustomerAccessSection({ companyId, canManage }: { company
         </div>
       </div>
       <div className="grid gap-5 p-5">
+        {canManage && data.memberships.length > 0 ? <section className="rounded-xl border p-4">
+          <h3 className="text-sm font-semibold">بازیابی حساب کاربران</h3>
+          <p className="mt-1 text-xs leading-6 text-muted-foreground">ایمیل ورود هر کاربر در فهرست اعضا نمایش داده می‌شود. در صورت فراموشی رمز، لینک تعیین رمز جدید به همان ایمیل ارسال می‌شود. پس از تغییر رمز، نشست‌های قبلی پرتال باطل می‌شوند.</p>
+          <div className="mt-3 grid gap-2">{data.memberships.map(member => <div key={member.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 p-3">
+            <div className="min-w-0"><p className="text-sm font-medium">{member.user.fullName}</p><p dir="ltr" className="break-all text-xs text-muted-foreground">{member.user.email}</p></div>
+            <Button size="sm" variant="outline" disabled={Boolean(recoveryPending) || !data.portalEnabled || member.status !== "ACTIVE" || !member.user.isActive} onClick={() => void sendRecovery(member.id)}><Send className="size-4" />{recoveryPending === member.id ? "در حال ارسال…" : "ارسال لینک بازیابی رمز"}</Button>
+          </div>)}</div>
+        </section> : null}
+        {data.invitations.some(invitation => new Date(invitation.expiresAt).getTime() <= query.dataUpdatedAt) ? <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-6">برخی دعوت‌نامه‌ها منقضی شده‌اند؛ با «ارسال مجدد» لینک جدید صادر می‌شود و لینک قبلی دیگر معتبر نخواهد بود.<ul className="mt-2">{data.invitations.filter(invitation => new Date(invitation.expiresAt).getTime() <= query.dataUpdatedAt).map(invitation => <li key={invitation.id}><span dir="ltr">{invitation.normalizedEmail}</span> — منقضی‌شده</li>)}</ul></div> : null}
         <section><h3 className="mb-3 text-sm font-semibold">اعضای پرتال</h3>{data.memberships.length ? <div className="grid gap-2">{data.memberships.map(m => <div key={m.id} className="flex flex-wrap items-center gap-3 rounded-xl border p-3"><div><div className="font-medium">{m.user.fullName}</div><div dir="ltr" className="text-xs text-muted-foreground">{m.user.email}</div></div><StatusBadge className="me-auto" tone={m.status === "ACTIVE" ? "success" : m.status === "SUSPENDED" ? "warning" : "neutral"}>{m.status === "ACTIVE" ? "فعال" : m.status === "SUSPENDED" ? "تعلیق‌شده" : "لغوشده"}</StatusBadge>{canManage && <><select aria-label="نقش کاربر پرتال" className="h-9 rounded-lg border bg-background px-2 text-sm" value={m.role} onChange={e => void run(() => updateCustomerMembership(companyId, m.id, { role: e.target.value as CustomerRole }), "نقش به‌روزرسانی شد")}><option value="CUSTOMER_ADMIN">مدیر پرتال</option><option value="CUSTOMER_USER">کاربر پرتال</option></select><select aria-label="وضعیت کاربر پرتال" className="h-9 rounded-lg border bg-background px-2 text-sm" value={m.status} onChange={e => void run(() => updateCustomerMembership(companyId, m.id, { status: e.target.value as MembershipStatus }), "وضعیت به‌روزرسانی شد")}><option value="ACTIVE">فعال</option><option value="SUSPENDED">تعلیق</option><option value="REVOKED">لغو</option></select></>}</div>)}</div> : <EmptyState title="هنوز کاربری عضو پرتال نیست" description="پس از فعال‌سازی پرتال، نخستین مدیر مشتری را دعوت کنید." />}</section>
         {data.invitations.length > 0 && <section><h3 className="mb-3 text-sm font-semibold">دعوت‌های در انتظار</h3><div className="grid gap-2">{data.invitations.map(i => <div key={i.id} className="flex flex-wrap items-center gap-2 rounded-xl border p-3"><span dir="ltr" className="text-sm">{i.normalizedEmail}</span><StatusBadge className="me-auto" tone="info">{i.role === "CUSTOMER_ADMIN" ? "مدیر پرتال" : "کاربر پرتال"}</StatusBadge>{canManage && <><Button size="sm" variant="outline" onClick={() => void run(() => resendCustomerInvitation(companyId, i.id), "دعوت‌نامه دوباره ارسال شد")}><RefreshCw className="size-4" />ارسال مجدد</Button><Button size="sm" variant="ghost" onClick={() => void run(() => revokeCustomerInvitation(companyId, i.id), "دعوت لغو شد")}>لغو دعوت</Button></>}</div>)}</div></section>}
       </div>
