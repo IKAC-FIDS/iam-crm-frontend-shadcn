@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { IdentityAvatar } from '@/components/shared/IdentityAvatar'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import type { MonthlyMember, MonthlyReport } from '../api/monthlyReports'
-import { exactReportMoney, formatReportMoney } from '../utils/reportMoney'
+import { compactReportMoney, exactReportMoney, formatReportMoney } from '../utils/reportMoney'
 
 const number = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 })
 const format = (v: number | null | undefined) => v == null ? '—' : number.format(v)
@@ -235,31 +235,46 @@ export function MonthlyPerformanceReport({ data }: { data: MonthlyReport }) {
       <p className="mt-3 text-[11px] text-[var(--app-text-secondary)]">برای دیدن جزئیات روی نام یا عدد کلیک کنید. مبالغ به تومان هستند؛ مقدار دقیق با مکث روی مبلغ نمایش داده می‌شود.</p>
     </SurfaceCard>
 
-    <details className="rounded-xl border border-[var(--app-divider)] p-4 text-sm" open>
-      <summary className="cursor-pointer font-bold">روند ماهانه · {metrics.get(comparisonMetric)?.label}</summary>
-      {(() => {
-        const max = Math.max(1, ...data.trend.map((p) => Math.max(0, p.values[comparisonMetric] ?? 0)))
-        return <div className="mt-4 flex h-40 items-end gap-2">{data.trend.map((p) => {
-          const v = Math.max(0, p.values[comparisonMetric] ?? 0)
-          return <div key={`${p.year}-${p.month}`} className="flex min-w-0 flex-1 flex-col items-center gap-2" title={exact(comparisonMetric, p.values[comparisonMetric])}>
-            <span className="text-[10px] font-semibold text-[var(--app-heading)]">{value(comparisonMetric, p.values[comparisonMetric])}</span>
-            <div className="flex h-full w-full items-end rounded-t-lg bg-[var(--app-background)]">
-              <div className="w-full rounded-t-lg bg-gradient-to-t from-[var(--app-primary)] to-[var(--app-primary)]/50 transition-all" style={{ height: `${Math.max(v > 0 ? 4 : 0, (v / max) * 100)}%` }} />
-            </div>
-            <span className="whitespace-nowrap text-[10px] text-[var(--app-text-secondary)]">{MONTHS[p.month - 1]}</span>
-          </div>
-        })}</div>
-      })()}
-      <p className="mt-3 text-xs text-[var(--app-text-secondary)]">شاخص قابل تغییر در نمای «مقایسه با گذشته» است.</p>
-    </details>
-
-    <details className="text-xs text-[var(--app-text-secondary)]"><summary className="cursor-pointer">روش محاسبه و واحد مبلغ</summary><p className="mt-2 leading-7">
-      مبلغ‌ها در سامانه ریال‌اند و فقط برای نمایش بر ۱۰ تقسیم می‌شوند؛ مقدار خلاصه به نزدیک‌ترین واحد رند شده و مقدار دقیق در عنوان مبلغ و خروجی CSV موجود است.
-      مبنا: مالک فرصت و مبلغ فرصت موفق در ماه موفق‌شدن. مشتری جدید، اولین خرید موفق شرکت در سازمان است.
-      {data.period.partial ? ' ماه جاری تا امروز است؛ مقایسه ماه قبل برای بازه هم‌طول انجام می‌شود.' : ' مقایسه با ماه کامل قبل انجام می‌شود.'}
-      {' '}میانگین شامل ماه‌های کامل گذشته و ماه‌های بدون فعالیت است. «—» یعنی مبنای مقایسه موجود نیست.
-      {' '}فعال‌ها وضعیت فعلی فرصت‌های ایجادشده در ماه‌اند، نه تصویر تاریخی پایان ماه. تعداد مشتریان کل تیم یکتا است و لزوماً جمع افراد نیست.
-    </p></details>
+    <SurfaceCard className="min-w-0 overflow-hidden p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="font-bold">روند فروش</h2>
+          <p className="mt-0.5 text-xs text-[var(--app-text-secondary)]">{metrics.get(comparisonMetric)?.label} در {format(data.trend.length)} ماه گذشته</p>
+        </div>
+        <span className="rounded-full bg-[var(--app-primary-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--app-primary)]">آخرین دوره: {MONTHS[data.period.month - 1]}</span>
+      </div>
+      {data.trend.length ? (() => {
+        const width = 760, height = 240, padX = 30, padTop = 34, padBottom = 38
+        const innerW = width - padX * 2, innerH = height - padTop - padBottom
+        const values = data.trend.map((p) => Math.max(0, p.values[comparisonMetric] ?? 0))
+        const max = Math.max(1, ...values)
+        const step = data.trend.length > 1 ? innerW / (data.trend.length - 1) : 0
+        const points = values.map((v, i) => ({ x: padX + step * i, y: padTop + innerH - (v / max) * innerH, v, period: data.trend[i] }))
+        const line = points.map((point, i) => `${i === 0 ? 'M' : 'L'}${point.x},${point.y}`).join(' ')
+        const area = `${line} L${points[points.length - 1].x},${padTop + innerH} L${points[0].x},${padTop + innerH} Z`
+        return <svg viewBox={`0 0 ${width} ${height}`} className="mt-4 h-auto w-full" role="img" aria-label={`نمودار روند ${metrics.get(comparisonMetric)?.label}`}>
+          <defs>
+            <linearGradient id="report-trend-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--app-primary)" stopOpacity="0.38" />
+              <stop offset="100%" stopColor="var(--app-primary)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {[0, 0.25, 0.5, 0.75, 1].map((ratio) => (
+            <line key={ratio} x1={padX} x2={width - padX} y1={padTop + innerH * ratio} y2={padTop + innerH * ratio} stroke="var(--app-divider)" strokeDasharray="4 6" />
+          ))}
+          <path d={area} fill="url(#report-trend-area)" />
+          <path d={line} fill="none" stroke="var(--app-primary)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          {points.map((point) => (
+            <g key={`${point.period.year}-${point.period.month}`}>
+              <title>{`${MONTHS[point.period.month - 1]} ${point.period.year}: ${value(comparisonMetric, point.v)}`}</title>
+              <circle cx={point.x} cy={point.y} r="5.5" fill="var(--app-surface)" stroke="var(--app-primary)" strokeWidth="3" />
+              <text x={point.x} y={point.y - 13} textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--app-heading)">{isFinancial(comparisonMetric) ? compactReportMoney(point.v) : value(comparisonMetric, point.v)}</text>
+              <text x={point.x} y={height - 12} textAnchor="middle" fontSize="10" fill="var(--app-text-secondary)">{MONTHS[point.period.month - 1]}</text>
+            </g>
+          ))}
+        </svg>
+      })() : <p className="mt-4 text-sm text-[var(--app-text-secondary)]">داده‌ای برای نمایش روند وجود ندارد.</p>}
+    </SurfaceCard>
 
     <Dialog open={Boolean(member)} onOpenChange={(open) => { if (!open) setSelection(undefined) }}>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl" dir="rtl">

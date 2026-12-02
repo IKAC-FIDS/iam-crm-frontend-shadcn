@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exactReportMoney, formatReportMoney } from './reportMoney'
+import { compactReportMoney, exactReportMoney, formatReportMoney } from './reportMoney'
 
 describe('report money presentation', () => {
   it('converts rials to tomans and expresses large amounts in named groups', () => {
@@ -12,6 +12,12 @@ describe('report money presentation', () => {
     expect(formatReportMoney(43_750_000_000)).toBe('۴ میلیارد و ۳۷۵ میلیون تومان')
     expect(exactReportMoney(43_740_660_000)).toContain('۴٬۳۷۴٬۰۶۶٬۰۰۰ تومان')
     expect(exactReportMoney(43_740_660_000)).toContain('۴۳٬۷۴۰٬۶۶۰٬۰۰۰ ریال')
+  })
+  it('keeps chart labels short by using one unit', () => {
+    expect(compactReportMoney(43_740_660_000)).toBe('۴٫۴ میلیارد')
+    expect(compactReportMoney(450_000_000)).toBe('۴۵ میلیون')
+    expect(compactReportMoney(45_000)).toBe('۴٫۵ هزار')
+    expect(compactReportMoney(null)).toBe('—')
   })
   it('preserves zero, negative amounts, fractions and missing permissions', () => {
     expect(formatReportMoney(0)).toBe('۰ تومان')
