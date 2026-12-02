@@ -116,13 +116,40 @@ export function MonthlyPerformanceReport({ data }: { data: MonthlyReport }) {
     const a = document.createElement('a'); a.href = url; a.download = `performance-${data.period.year}-${data.period.month}.csv`; a.click(); URL.revokeObjectURL(url)
   }
 
+  function leaderTitle(leader: MonthlyReport['leaders'][number]) {
+    const sellerLabels: Record<string, string> = {
+      wonValue: 'مبلغ فروش',
+      wonCount: 'تعداد فروش',
+      customerCount: 'خریدار یکتا',
+      newCustomers: 'جذب مشتری جدید',
+      winRate: 'نرخ موفقیت',
+      averageSale: 'میانگین مبلغ فروش',
+      opportunitiesCreated: 'فرصت ایجادشده',
+      activeCreatedValue: 'ارزش فعال‌های ایجادشده',
+    }
+    if (sellerLabels[leader.key]) return `برترین فروشنده - ${sellerLabels[leader.key]}`
+    const userLabels: Record<string, string> = {
+      activities: 'ثبت فعالیت',
+      tasksCreated: 'ثبت کار',
+      tasksCompleted: 'انجام کار',
+      meetings: 'برگزاری جلسه',
+      onTimeRate: 'انجام به‌موقع کارها',
+    }
+    return `برترین کاربر - ${userLabels[leader.key] ?? leader.label}`
+  }
+
   function leaderCard(leader: MonthlyReport['leaders'][number]) {
     const single = leader.userIds.length === 1
     return <SurfaceCard key={leader.key} className="relative flex flex-col gap-4 overflow-hidden p-4">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-[var(--app-primary)] to-[var(--app-primary)]/40" />
-      <div className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)]">
-        <Trophy aria-hidden="true" className="size-4 text-[var(--app-primary)]" />
-        <h3>{['wonCount', 'wonValue'].includes(leader.key) ? 'برترین فروشنده ·' : 'برترین ·'} {leader.label}</h3>
+      <div className="flex items-start gap-2.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--app-primary-soft)] text-[var(--app-primary)]">
+          <Trophy aria-hidden="true" className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold leading-6 text-[var(--app-heading)]">{leaderTitle(leader)}</h3>
+          <p className="text-[11px] text-[var(--app-text-secondary)]">نفر برتر {MONTHS[data.period.month - 1]}</p>
+        </div>
       </div>
       <div className="grid gap-3">{leader.userIds.map((id) => {
         const winner = data.members.find((m) => m.user.id === id)
@@ -185,7 +212,7 @@ export function MonthlyPerformanceReport({ data }: { data: MonthlyReport }) {
 
     <section aria-label="برترین‌های ماه" className="grid gap-3 md:grid-cols-3">{primaryLeaders.map(leaderCard)}</section>
     {otherLeaders.length ? <details className="rounded-xl border border-[var(--app-divider)] p-3 text-xs">
-      <summary className="cursor-pointer font-semibold">برترین‌های فعالیت و سایر شاخص‌ها ({format(otherLeaders.length)})</summary>
+      <summary className="cursor-pointer font-semibold">سایر برترین‌های ماه ({format(otherLeaders.length)})</summary>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{otherLeaders.map(leaderCard)}</div>
     </details> : null}
 
