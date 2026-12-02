@@ -74,6 +74,7 @@ export function OpportunityCommercialSection({
   const financialVisible = canViewFinancials(permissions)
   const canViewItems = permissions.includes("opportunity-line-item:view")
   const canManageItems =
+    opportunity.stage.terminalType !== "WON" &&
     financialVisible && permissions.includes("opportunity-line-item:manage") &&
     !opportunity.archivedAt
   const canViewDocuments = permissions.includes("commercial-document:view")
@@ -264,6 +265,10 @@ export function OpportunityCommercialSection({
                       </p>
                       <p className="mt-1 text-xs text-[var(--app-text-secondary)]">
                         {text.salesChannels[item.salesChannel]}
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--app-text-secondary)]">
+                        {item.stockDelivered ? "کالا تحویل شده؛ خروج انبار حفظ شده است" : item.reserveStock ? Number(item.stockDeducted ?? 0) > 0 ? "رزرو فعال" : "درخواست رزرو؛ فعلاً آزادشده" : "بدون رزرو"}
+                        {Number(item.stockDeducted ?? 0) > 0 ? ` — کسرشده از انبار: ${Number(item.stockDeducted).toLocaleString("fa-IR")}` : ""}
                       </p>
                       {item.description ? (
                         <p className="mt-1 max-w-xs truncate text-xs text-[var(--app-text-secondary)]">

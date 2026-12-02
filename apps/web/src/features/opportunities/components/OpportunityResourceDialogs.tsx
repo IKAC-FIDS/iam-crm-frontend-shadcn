@@ -153,6 +153,8 @@ export function LineItemDialog({
   const [channel, setChannel] =
     useState<Exclude<SalesChannel, "LEGACY_UNKNOWN">>("IN_PERSON")
   const [quantity, setQuantity] = useState("1")
+  const [reserveStock, setReserveStock] = useState(false)
+  const [inventoryRequestId, setInventoryRequestId] = useState(() => crypto.randomUUID())
   const [unitPrice, setUnitPrice] = useState("")
   const [discount, setDiscount] = useState("0")
   const [tax, setTax] = useState("0")
@@ -171,6 +173,8 @@ export function LineItemDialog({
             : "IN_PERSON"
       )
       setQuantity(String(item?.quantity ?? 1))
+      setReserveStock(item?.reserveStock ?? false)
+      setInventoryRequestId(crypto.randomUUID())
       setUnitPrice(item?.unitPrice == null ? "" : String(item.unitPrice))
       setDiscount(String(item?.discountAmount ?? 0))
       setTax(String(item?.taxAmount ?? 0))
@@ -210,8 +214,12 @@ export function LineItemDialog({
       onOpenChange={onOpenChange}
       title={item ? text.dialogs.lineItemEdit : text.dialogs.lineItemCreate}
       pending={pending}
-      onSave={() =>
+      onSave={() => {
+        if (!productId) { toast.error("انتخاب محصول از کتابخانه الزامی است"); return }
+        if (!Number.isFinite(Number(quantity)) || Number(quantity) <= 0) { toast.error("تعداد باید بیشتر از صفر باشد"); return }
         onSubmit({
+          inventoryRequestId: item ? undefined : inventoryRequestId,
+          reserveStock,
           productId: productId || null,
           description: description.trim() || undefined,
           salesChannel: productId ? channel : "OTHER",
@@ -220,7 +228,7 @@ export function LineItemDialog({
           discountAmount: Number(discount) || 0,
           taxAmount: Number(tax) || 0,
         })
-      }
+      }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={text.fields.product}>
@@ -229,13 +237,16 @@ export function LineItemDialog({
             value={productId}
             onChange={(event) => selectProduct(event.target.value)}
           >
-            <option value="">{text.fields.customItem}</option>
+            <option value="">انتخاب محصول از کتابخانه</option>
             {options.map((product) => (
               <option key={product.id} value={product.id}>
                 {product.name}
               </option>
             ))}
           </select>
+          <p className="mt-2 text-xs text-muted-foreground">
+            موجودی قابل تخصیص: {Number(options.find((product) => product.id === productId)?.availableStock ?? 0).toLocaleString("fa-IR")}
+          </p>
         </Field>
         <Field label={text.fields.salesChannel}>
           <select
@@ -263,6 +274,10 @@ export function LineItemDialog({
             className="h-11 rounded-xl"
           />
         </Field>
+        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+          <input type="checkbox" checked={reserveStock} onChange={(event) => setReserveStock(event.target.checked)} />
+          رزرو از موجودی انبار (بدون رزرو، هنگام موفق‌شدن فرصت کسر می‌شود)
+        </label>
         <Field label={text.fields.unitPrice}>
           <CurrencyInput value={unitPrice} onValueChange={setUnitPrice} />
         </Field>

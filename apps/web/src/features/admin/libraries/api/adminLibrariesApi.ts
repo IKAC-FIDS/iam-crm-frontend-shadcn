@@ -48,6 +48,7 @@ export type LibraryPayload = {
 }
 export type ProductType = "HARDWARE" | "SOFTWARE"
 export type Product = {
+  availableStock?: number | string
   type: ProductType
   id: string
   code: string

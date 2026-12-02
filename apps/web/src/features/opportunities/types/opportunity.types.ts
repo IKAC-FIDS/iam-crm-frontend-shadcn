@@ -126,6 +126,7 @@ export interface OpportunityActivity {
 
 export type SalesChannel = "LEGACY_UNKNOWN" | "IN_PERSON" | "DIGIKALA" | "OTHER"
 export interface ProductCatalogOption {
+  availableStock?: number | string
   id: string
   code: string
   name: string
@@ -138,6 +139,9 @@ export interface ProductCatalogOption {
   isActive?: boolean
 }
 export interface OpportunityLineItem {
+  reserveStock?: boolean
+  stockDeducted?: number | string
+  stockDelivered?: boolean
   id: string
   opportunityId: string
   productId?: string | null
@@ -156,6 +160,8 @@ export interface OpportunityLineItem {
   updatedAt?: string
 }
 export interface OpportunityLineItemPayload {
+  inventoryRequestId?: string
+  reserveStock?: boolean
   productId?: string | null
   salesChannel?: Exclude<SalesChannel, "LEGACY_UNKNOWN">
   description?: string

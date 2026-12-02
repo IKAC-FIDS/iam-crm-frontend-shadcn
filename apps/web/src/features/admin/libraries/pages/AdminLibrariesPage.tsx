@@ -7,6 +7,7 @@ import type { EntityAction } from "@/components/shared/EntityRowActions"
 import { EntityListPage } from "@/components/shared/EntityListPage"
 import { EmptyState } from "@/components/shared/EmptyState"
 import { useSaveProduct, useToggleProduct } from "../hooks/useLibraries"
+import { ProductInventory } from "./ProductInventory"
 import { DataTableToolbar } from "@/components/shared/DataTableToolbar"
 import { useDebouncedValue } from "@/lib/useDebouncedValue"
 import { useForm, useWatch } from "react-hook-form"
@@ -843,8 +844,8 @@ export function AdminLibrariesPage() {
                   <div className="ui-contained-scroll overflow-visible ps-2 pe-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--app-primary)] lg:h-full lg:overflow-y-auto lg:overscroll-contain" tabIndex={0}>
                     <div className="grid auto-rows-max content-start gap-2.5">
                       {(products.data?.data ?? []).map((product) => (
+                        <div key={product.id} className="grid gap-2">
                         <ProductEntityCard
-                          key={product.id}
                           product={product}
                           canManage={canManage}
                           canEdit={canManageCurrent}
@@ -856,6 +857,8 @@ export function AdminLibrariesPage() {
                             toast.success("وضعیت محصول به‌روزرسانی شد.")
                           }}
                         />
+                        <ProductInventory product={product} canManage={permissions.includes("inventory:manage")} />
+                        </div>
                       ))}
                       {!products.data?.data.length ? <Empty /> : null}
                     </div>

@@ -95,10 +95,12 @@ export async function updateOpportunity(
 export async function changeOpportunityStage(
   id: string,
   stageId: string,
-  note?: string
+  note?: string,
+  inventory?: { stockReturned?: boolean; dropInsufficientReservations?: boolean }
 ) {
   const response = await api.patch(`/opportunities/${id}/stage`, {
     stageId,
+    ...inventory,
     note: note?.trim() || undefined,
   })
   return unwrapApiResponse<Opportunity>(response.data)

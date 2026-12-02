@@ -240,8 +240,28 @@ type StageContext = {
 export function useChangeOpportunityStage() {
   const queryClient = useQueryClient()
   return useMutation<Opportunity, Error, StageMutation, StageContext>({
-    mutationFn: ({ opportunity, stageId, note }) =>
-      changeOpportunityStage(opportunity.id, stageId, note),
+    mutationFn: async ({ opportunity, stageId, note }) => {
+      const options: { stockReturned?: boolean; dropInsufficientReservations?: boolean } = {}
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try { return await changeOpportunityStage(opportunity.id, stageId, note, options) }
+        catch (error) {
+          const body = (error as { response?: { data?: { error?: { code?: string; message?: string; details?: { canDropReservations?: boolean } } } } }).response?.data
+          const data = body?.error
+          if (data?.code === "STOCK_RETURN_CONFIRMATION_REQUIRED" && options.stockReturned === undefined) {
+            const { inventoryConfirmation } = await import("../components/inventoryConfirmation")
+            const answer = await inventoryConfirmation("آیا کالاهای این فرصت به انبار برگشته‌اند؟", [{ value: "returned", label: "بله، برگشته‌اند" }, { value: "delivered", label: "خیر، کالاها تحویل شده‌اند" }])
+            if (answer === null) throw new Error("تغییر وضعیت لغو شد", { cause: error })
+            options.stockReturned = answer === "returned"
+          } else if (data?.code === "INSUFFICIENT_STOCK" && data.details?.canDropReservations && !options.dropInsufficientReservations) {
+            const { inventoryConfirmation } = await import("../components/inventoryConfirmation")
+            const answer = await inventoryConfirmation(data.message ?? "موجودی کافی نیست", [{ value: "drop", label: "حذف رزرو اقلام دارای کسری و ادامه" }])
+            if (answer === null) throw new Error("تغییر وضعیت لغو شد", { cause: error })
+            options.dropInsufficientReservations = true
+          } else throw error
+        }
+      }
+      throw new Error("وضعیت تغییر نکرد؛ دوباره تلاش کنید")
+    },
     onMutate: async ({ opportunity, stageId, optimistic = true }) => {
       await queryClient.cancelQueries({
         queryKey: opportunityQueryKeys.workspace(),
@@ -308,6 +328,10 @@ export function useChangeOpportunityStage() {
     },
     onSettled: async (_data, _error, variables) => {
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: opportunityQueryKeys.products }),
+        queryClient.invalidateQueries({ queryKey: opportunityQueryKeys.lineItems(variables.opportunity.id) }),
+        queryClient.invalidateQueries({ queryKey: ["product-inventory"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-products"] }),
         queryClient.invalidateQueries({
           queryKey: opportunityQueryKeys.workspace(),
         }),
@@ -352,6 +376,9 @@ function useDetailResourceInvalidation(
   const queryClient = useQueryClient()
   return async () =>
     Promise.all([
+      queryClient.invalidateQueries({ queryKey: opportunityQueryKeys.products }),
+      queryClient.invalidateQueries({ queryKey: ["product-inventory"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-products"] }),
       queryClient.invalidateQueries({
         queryKey: opportunityQueryKeys.detail(id),
         exact: true,
@@ -372,7 +399,7 @@ export function useProductCatalogOptions(enabled = true) {
     queryKey: opportunityQueryKeys.products,
     queryFn: getProductCatalogOptions,
     enabled,
-    staleTime: 5 * 60_000,
+    staleTime: 0,
   })
 }
 export function useCreateOpportunityLineItem(id: string) {
