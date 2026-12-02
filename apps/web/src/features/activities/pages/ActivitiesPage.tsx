@@ -3,9 +3,11 @@ import { uiText } from "@/config/uiText"
 import { DataTableToolbar } from "@/components/shared/DataTableToolbar"
 import { useListQueryState, enumParam } from "@/lib/listQuery"
 import { useDebouncedValue as useDebounced } from "@/lib/useDebouncedValue"
+import { localDayKey, localDayLabel } from "@/lib/date/jalali"
 import { QueryContent } from "@/components/shared/QueryContent"
 import {
   Activity as ActivityIcon,
+  CalendarDays,
   Filter,
   Plus,
   SlidersHorizontal,
@@ -257,6 +259,23 @@ export function ActivitiesPage() {
   const stages = usePipelineStages(canView)
   const stageItems = useMemo(() => stages.data ?? [], [stages.data])
 
+  const groupedActivities = useMemo(() => {
+    const groups = new Map<string, { label: string; items: Activity[] }>()
+    for (const item of activities.data?.data ?? []) {
+      const raw = item.activityDate || item.occurredAt
+      const key = raw ? localDayKey(raw) : "unknown"
+      const label = raw ? localDayLabel(raw, uiText.common.relativeDays) : "بدون تاریخ"
+      const group = groups.get(key)
+      if (group) group.items.push(item)
+      else groups.set(key, { label, items: [item] })
+    }
+    return [...groups.entries()].sort(([left], [right]) => {
+      if (left === "unknown") return 1
+      if (right === "unknown") return -1
+      return right.localeCompare(left)
+    })
+  }, [activities.data])
+
   const activeAdvanced = [
     companyId,
     person?.id,
@@ -492,26 +511,42 @@ export function ActivitiesPage() {
                   aria-label="فهرست فعالیت‌ها"
                   tabIndex={0}
                 >
-                  <div className="grid gap-2.5">
-                    {activities.data.data.map((item) => {
-                      const companyId = item.companyId || item.company?.id
-                      return (
-                        <ActivityEntityCard
-                          key={item.id}
-                          activity={item}
-                          title={activityTitle(item, stageItems, typeOptions)}
-                          subtitle={activitySubtitle(item, stageItems)}
-                          typeLabel={activityTypeLabel(item.type, typeOptions)}
-                          dateLabel={formatDate(item.activityDate || item.occurredAt)}
-                          canUpdate={canUpdate}
-                          onView={() => setDetailActivity(item)}
-                          onEdit={() => setEditActivity(item)}
-                          onViewCompany={() => {
-                            if (companyId) navigate(`/companies/${companyId}`)
-                          }}
-                        />
-                      )
-                    })}
+                  <div className="grid gap-7">
+                    {groupedActivities.map(([key, group]) => (
+                      <section key={key} className="min-w-0">
+                        <div className="mb-3 flex items-center gap-3">
+                          <h2 className="flex shrink-0 items-center gap-1.5 text-sm font-bold text-[var(--app-heading)]">
+                            <CalendarDays aria-hidden="true" className="size-3.5" />
+                            {group.label}
+                          </h2>
+                          <span className="shrink-0 rounded-full bg-[var(--app-primary-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--app-primary)]">
+                            {group.items.length.toLocaleString("fa-IR")}
+                          </span>
+                          <div className="h-px min-w-0 flex-1 bg-[var(--app-divider)]" />
+                        </div>
+                        <div className="grid gap-2.5">
+                          {group.items.map((item) => {
+                            const companyId = item.companyId || item.company?.id
+                            return (
+                              <ActivityEntityCard
+                                key={item.id}
+                                activity={item}
+                                title={activityTitle(item, stageItems, typeOptions)}
+                                subtitle={activitySubtitle(item, stageItems)}
+                                typeLabel={activityTypeLabel(item.type, typeOptions)}
+                                dateLabel={formatDate(item.activityDate || item.occurredAt)}
+                                canUpdate={canUpdate}
+                                onView={() => setDetailActivity(item)}
+                                onEdit={() => setEditActivity(item)}
+                                onViewCompany={() => {
+                                  if (companyId) navigate(`/companies/${companyId}`)
+                                }}
+                              />
+                            )
+                          })}
+                        </div>
+                      </section>
+                    ))}
                   </div>
                 </div>
               </div>
