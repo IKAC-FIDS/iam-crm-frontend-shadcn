@@ -26,6 +26,13 @@ export type EntityOwnerDescriptor = {
   fallback?: ReactNode
 }
 
+export type EntityPersonDescriptor = {
+  id: string
+  name: string
+  roles: ReactNode
+  avatar?: ReactNode
+}
+
 export type EntityMetadataDescriptor = {
   id: string
   label: ReactNode
@@ -44,6 +51,7 @@ export type EntityCardProps = {
   badges?: readonly EntityBadgeDescriptor[]
   badgeContent?: ReactNode
   owner?: EntityOwnerDescriptor | null
+  people?: readonly EntityPersonDescriptor[]
   ownerFallback?: ReactNode
   showOwner?: boolean
   metadata?: readonly EntityMetadataDescriptor[]
@@ -71,6 +79,7 @@ export function EntityCard({
   badges = [],
   badgeContent,
   owner,
+  people = [],
   ownerFallback,
   showOwner = true,
   metadata = [],
@@ -150,7 +159,9 @@ export function EntityCard({
       <div className={cn(
         "relative z-[1] grid min-w-0 gap-4 p-3.5 sm:p-4 xl:items-center",
         showOwner
-          ? "xl:grid-cols-[minmax(14rem,1.1fr)_minmax(20rem,1.35fr)_minmax(10rem,.75fr)_minmax(9rem,.65fr)_minmax(12rem,max-content)]"
+          ? people.length
+            ? "xl:grid-cols-[minmax(12rem,1fr)_minmax(14rem,.9fr)_minmax(22rem,1.6fr)_minmax(9rem,.6fr)_minmax(11rem,max-content)]"
+            : "xl:grid-cols-[minmax(14rem,1.1fr)_minmax(20rem,1.35fr)_minmax(10rem,.75fr)_minmax(9rem,.65fr)_minmax(12rem,max-content)]"
           : "xl:grid-cols-[minmax(14rem,1.05fr)_minmax(12rem,.8fr)_minmax(20rem,1.45fr)_minmax(12rem,max-content)]",
       )} dir="rtl">
         <div className="flex min-w-0 items-center gap-3">
@@ -179,7 +190,19 @@ export function EntityCard({
         </div>
 
         {showOwner ? <div className="min-w-0 xl:border-s xl:border-[var(--app-divider)] xl:ps-4">
-          {owner ? (
+          {people.length ? (
+            <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
+              {people.map((person) => (
+                <div key={person.id} className="flex w-14 min-w-0 flex-col items-center gap-1 text-center" title={`${person.roles}: ${person.name}`}>
+                  <div className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--app-primary-soft)] text-xs font-bold text-[var(--app-primary)] ring-1 ring-[var(--app-primary)]/10">
+                    {person.avatar || person.name.trim().slice(0, 1)}
+                  </div>
+                  <div className="w-full truncate text-[10px] font-bold leading-4 text-[var(--app-heading)]">{person.roles}</div>
+                  <div className="w-full truncate text-[9px] leading-3 text-[var(--app-text-secondary)]">{person.name}</div>
+                </div>
+              ))}
+            </div>
+          ) : owner ? (
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--app-primary-soft)] text-xs font-bold text-[var(--app-primary)]">
                 {owner.avatar || owner.fallback || owner.name.trim().slice(0, 1)}

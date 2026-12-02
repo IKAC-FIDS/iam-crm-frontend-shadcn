@@ -2,14 +2,14 @@ import { Bell, Building2, CalendarClock, Eye, ListChecks, ListTree, Pencil, Refr
 import { useNavigate } from "react-router-dom"
 
 import { EmptyState } from "@/components/shared/EmptyState"
-import { EntityCard, type EntityBadgeDescriptor, type EntityMetadataDescriptor } from "@/components/shared/EntityCard"
+import { EntityCard, type EntityBadgeDescriptor, type EntityMetadataDescriptor, type EntityPersonDescriptor } from "@/components/shared/EntityCard"
 import type { EntityAction } from "@/components/shared/EntityRowActions"
 import { IdentityAvatar } from "@/components/shared/IdentityAvatar"
 import { uiText } from "@/config/uiText"
 import { formatJalaliDateTime, localDayKey, localDayLabel } from "@/lib/date/jalali"
 import { Button } from "@workspace/ui/components/button"
 
-import type { Task } from "../types/task.types"
+import type { Task, TaskUser } from "../types/task.types"
 import { isTaskOverdue, taskContextLabel, taskPriorityLabel, taskPriorityTone, taskReviewStatusLabel, taskReviewStatusTone, taskStatusLabel, taskStatusTone } from "../utils/taskFormatters"
 import type { TaskDialogAction } from "./TaskActionsMenu"
 
@@ -52,6 +52,7 @@ export function TaskList({ tasks, canCreate, canUpdate, canAssign, canDelete, on
   function renderTask(task: Task) {
     const companyName = task.company?.brandName || task.company?.legalName || taskContextLabel(task)
     const assigneeName = task.assignedTo?.fullName || task.assignedTo?.email || text.labels.unassigned
+    const people = taskPeople(task)
     const children = task.subtasks ?? []
     const resolved = children.filter((item) => item.status === "DONE" || item.status === "CANCELLED").length
     const badges: EntityBadgeDescriptor[] = [
@@ -105,6 +106,7 @@ export function TaskList({ tasks, canCreate, canUpdate, canAssign, canDelete, on
         role: assignmentDescription(task),
         avatar: <IdentityAvatar name={assigneeName} mediaPath={`/users/${task.assignedTo.id}/avatar`} hasMedia={Boolean(task.assignedTo.avatarObjectKey)} mediaVersion={task.assignedTo.avatarObjectKey} className="size-10 rounded-full text-xs" />,
       } : null}
+      people={people}
       ownerFallback={text.labels.unassigned}
       metadata={metadata}
       actions={actions}
@@ -127,6 +129,27 @@ export function TaskList({ tasks, canCreate, canUpdate, canAssign, canDelete, on
       ))}
     </div>
   )
+}
+
+function taskPeople(task: Task): EntityPersonDescriptor[] {
+  const people: EntityPersonDescriptor[] = []
+  const add = (user: TaskUser | null | undefined, role: string) => {
+    if (!user?.id) return
+    const name = user.fullName || user.email || user.id
+    people.push({
+      id: `${role}:${user.id}`,
+      name,
+      roles: role,
+      avatar: <IdentityAvatar name={name} mediaPath={`/users/${user.id}/avatar`} hasMedia={Boolean(user.avatarObjectKey)} mediaVersion={user.avatarObjectKey} className="size-9 rounded-full text-xs" />,
+    })
+  }
+
+  add(task.createdBy, "ایجادکننده")
+  add(task.assignedTo, "مجری")
+  add(task.reviewer, "بازبین")
+  for (const user of task.mentionedUsers ?? []) add(user, "منشن")
+
+  return people
 }
 
 function createdAtTime(task: Task) {

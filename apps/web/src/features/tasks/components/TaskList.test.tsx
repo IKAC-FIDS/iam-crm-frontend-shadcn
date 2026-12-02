@@ -38,7 +38,7 @@ describe("TaskList", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument()
     expect(screen.getByText("شرکت نمونه")).toBeInTheDocument()
     expect(screen.getByText("کاربر نمونه")).toBeInTheDocument()
-    expect(screen.getByText("واگذاری مستقیم به این کاربر")).toBeInTheDocument()
+    expect(screen.getByText("مجری")).toBeInTheDocument()
     expect(screen.queryByText("شخصی")).not.toBeInTheDocument()
     expect(screen.queryByText("۰ از ۰")).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: /ویرایش/ })).toBeVisible()
