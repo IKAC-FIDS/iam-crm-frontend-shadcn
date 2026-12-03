@@ -4,7 +4,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { CompanyCustomerAccessSection } from "./CompanyCustomerAccessSection"
-import { getCompanyPortalAccess, inviteCustomer, sendCustomerPasswordRecovery, generateCustomerInvitationLink } from "./customerAccess.api"
+import { getCompanyPortalAccess, inviteCustomer, sendCustomerPasswordRecovery, generateCustomerInvitationLink, adminRevokeCustomerMembership, generateCustomerRecoveryLink } from "./customerAccess.api"
+
+const auth = vi.hoisted(() => ({ role: "REP" }))
+vi.mock("@/store/authStore", () => ({ useAuthStore: (select: (state: { user: { role: string } }) => unknown) => select({ user: { role: auth.role } }) }))
 
 vi.mock("./customerAccess.api", () => {
  const mocked = {
@@ -16,6 +19,8 @@ vi.mock("./customerAccess.api", () => {
   updateCustomerMembership: vi.fn(),
   sendCustomerPasswordRecovery: vi.fn(),
   generateCustomerInvitationLink: vi.fn(),
+  adminRevokeCustomerMembership: vi.fn(),
+  generateCustomerRecoveryLink: vi.fn(),
  }
  return { ...mocked, internalInvitations: (companyId: string) => ({
    invite: (email: string, role: string) => mocked.inviteCustomer(companyId, email, role),
@@ -29,6 +34,7 @@ const issued = { id: "new-1", normalizedEmail: "customer@example.com", email: "c
 
 describe("CompanyCustomerAccessSection", () => {
   beforeEach(() => {
+    auth.role = "REP"
     vi.clearAllMocks()
     vi.mocked(getCompanyPortalAccess).mockResolvedValue({
       portalEnabled: true,
@@ -72,6 +78,7 @@ describe("CompanyCustomerAccessSection", () => {
     render(<QueryClientProvider client={client}><CompanyCustomerAccessSection companyId="company-1" canManage /></QueryClientProvider>)
     await user.click(await screen.findByRole("button", { name: "ارسال لینک بازیابی رمز" }))
     await waitFor(() => expect(sendCustomerPasswordRecovery).toHaveBeenCalledWith("company-1", "member-1"))
+    expect(screen.queryByRole("button", { name: "دریافت لینک بازیابی بدون ایمیل" })).not.toBeInTheDocument()
   })
 
   it("requires explicit new issuance for expired invitations", async () => {
@@ -96,5 +103,38 @@ describe("CompanyCustomerAccessSection", () => {
     expect(generateCustomerInvitationLink).not.toHaveBeenCalled()
     await user.click(screen.getByRole("button", { name: "ادامه" }))
     await waitFor(() => expect(generateCustomerInvitationLink).toHaveBeenCalledWith("company-1", "pending-1"))
+  })
+
+  it("requires a reason before an internal ADMIN can revoke the sole portal administrator", async () => {
+    auth.role = "ADMIN"
+    vi.mocked(getCompanyPortalAccess).mockResolvedValue({ portalEnabled: true, portalEnabledAt: null, invitations: [], memberships: [{ id: "member-1", role: "CUSTOMER_ADMIN", status: "ACTIVE", activatedAt: null, lastAccessAt: null, user: { id: "u", fullName: "مدیر مشتری", email: "customer@example.com", isActive: true } }] })
+    const user = userEvent.setup()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><CompanyCustomerAccessSection companyId="company-1" canManage /></QueryClientProvider>)
+    await user.click(await screen.findByRole("button", { name: "حذف عضویت با ثبت دلیل" }))
+    expect(screen.getByText(/مدیر فعال پرتال نخواهد داشت/)).toBeVisible()
+    expect(screen.getByRole("button", { name: "تأیید حذف عضویت" })).toBeDisabled()
+    await user.type(screen.getByLabelText("دلیل حذف عضویت (الزامی)"), "پایان همکاری مشتری")
+    await user.click(screen.getByRole("button", { name: "تأیید حذف عضویت" }))
+    await waitFor(() => expect(adminRevokeCustomerMembership).toHaveBeenCalledWith("company-1", "member-1", "پایان همکاری مشتری"))
+  })
+
+  it("obtains a manual recovery link for the sole admin without email or revocation", async () => {
+    auth.role = "ADMIN"
+    const link = { recoveryUrl: "https://example.com/portal/reset-password/private-token", email: "customer@example.com", expiresAt: "2027-01-01T00:00:00Z" }
+    vi.mocked(generateCustomerRecoveryLink).mockResolvedValue(link)
+    vi.mocked(getCompanyPortalAccess).mockResolvedValue({ portalEnabled: true, portalEnabledAt: null, invitations: [], memberships: [{ id: "member-1", role: "CUSTOMER_ADMIN", status: "ACTIVE", activatedAt: null, lastAccessAt: null, user: { id: "u", fullName: "مدیر مشتری", email: "customer@example.com", isActive: true } }] })
+    const user = userEvent.setup()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><CompanyCustomerAccessSection companyId="company-1" canManage /></QueryClientProvider>)
+    await user.click(await screen.findByRole("button", { name: "دریافت لینک بازیابی بدون ایمیل" }))
+    expect(screen.getByRole("button", { name: "صدور لینک بازیابی" })).toBeDisabled()
+    await user.type(screen.getByLabelText("دلیل بازیابی (الزامی)"), "فراموشی رمز و نرسیدن ایمیل")
+    await user.click(screen.getByRole("button", { name: "صدور لینک بازیابی" }))
+    expect(await screen.findByRole("textbox", { name: "آدرس بازیابی رمز" })).toHaveValue(link.recoveryUrl)
+    expect(generateCustomerRecoveryLink).toHaveBeenCalledWith("company-1", "member-1", "فراموشی رمز و نرسیدن ایمیل")
+    expect(sendCustomerPasswordRecovery).not.toHaveBeenCalled()
+    expect(adminRevokeCustomerMembership).not.toHaveBeenCalled()
+    expect(JSON.stringify(client.getQueryCache().getAll().map(query => query.state.data))).not.toContain(link.recoveryUrl)
   })
 })

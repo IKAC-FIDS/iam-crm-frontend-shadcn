@@ -15,6 +15,9 @@ export interface InvitationDeliveryApi {
 export interface CompanyPortalAccess { portalEnabled:boolean;portalEnabledAt:string|null;memberships:PortalMembership[];invitations:PortalInvitation[] }
 const base=(companyId:string)=>`/companies/${companyId}/portal-access`
 export async function sendCustomerPasswordRecovery(companyId: string, membershipId: string) { return api.post(`${base(companyId)}/memberships/${membershipId}/password-recovery`) }
+export interface ManualRecoveryLink { recoveryUrl: string; email: string; expiresAt: string }
+export async function generateCustomerRecoveryLink(companyId: string, membershipId: string, reason: string) { return unwrapApiResponse<ManualRecoveryLink>((await api.post(`${base(companyId)}/memberships/${membershipId}/password-recovery/generate-link`, { reason })).data) }
+export async function adminRevokeCustomerMembership(companyId: string, membershipId: string, reason: string) { return unwrapApiResponse<CompanyPortalAccess>((await api.post(`${base(companyId)}/memberships/${membershipId}/admin-revoke`, { reason })).data) }
 export async function getCompanyPortalAccess(companyId:string){return unwrapApiResponse<CompanyPortalAccess>((await api.get(base(companyId))).data)}
 export async function setCompanyPortalAccess(companyId:string,enabled:boolean){return unwrapApiResponse<CompanyPortalAccess>((await api.patch(base(companyId),{enabled})).data)}
 export async function inviteCustomer(companyId:string,email:string,role:CustomerRole){return unwrapApiResponse<IssuedInvitation>((await api.post(`${base(companyId)}/invitations`,{email,role})).data)}
