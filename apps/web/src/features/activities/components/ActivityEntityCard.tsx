@@ -49,7 +49,7 @@ export function ActivityEntityCard({
 }: ActivityEntityCardProps) {
   const companyName = activityCompanyName(activity)
   const people: EntityPersonDescriptor[] = [
-    { id: "creator", role: "ایجادکننده", user: activity.createdBy || activity.user },
+    { id: "creator", role: "مجری فعالیت", user: activity.createdBy || activity.user },
     { id: "opportunity-owner", role: "مالک فرصت", user: activity.opportunity?.owner },
     { id: "company-owner", role: "مالک شرکت", user: activity.owner },
   ].map(({ id, role, user }: { id: string; role: string; user?: ActivityUser | null }) => ({
