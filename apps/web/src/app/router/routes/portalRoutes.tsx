@@ -13,6 +13,7 @@ import {
   PortalNewRequestPage,
   PortalRequestDetailPage,
   PortalRequestsListPage,
+  PortalRequestsHome,
 } from "@/features/customerRequests/PortalRequestPages"
 
 export const portalRoutes: RouteObject[] = [
@@ -37,6 +38,7 @@ export const portalRoutes: RouteObject[] = [
             element: <PortalShell />,
             children: [
               { path: "/portal/home", element: <PortalHomePage /> },
+              { path: "/portal/services", element: <PortalRequestsHome /> },
               { path: "/portal/users", element: <PortalUsersPage /> },
               { path: "/portal/account", element: <PortalAccountPage /> },
               { path: "/portal/requests", element: <PortalRequestsListPage /> },

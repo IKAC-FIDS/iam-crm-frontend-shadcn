@@ -1,4 +1,7 @@
 import { useState } from "react"
+import { usePortalQueryScope } from "@/features/portalAuth/portalAuth.store"
+import { PortalQueryState } from "@/features/portalAuth/PortalQueryState"
+import { getApiErrorMessage } from "@/lib/apiResponse"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
@@ -50,17 +53,19 @@ function RequestCard({ request: r }: { request: CustomerRequest }) {
   )
 }
 function SharingControls({ requestId }: { requestId: string }) {
+  const scope = usePortalQueryScope()
   const client = useQueryClient()
   const shares = useQuery({
-    queryKey: ["portal-request-shares", requestId],
+    queryKey: ["portal-request-shares", requestId, scope],
     queryFn: () => portalRequestApi.shares(requestId),
   })
   const members = useQuery({
-    queryKey: ["portal-company-members"],
+    queryKey: ["portal-company-members", scope],
     queryFn: portalRequestApi.members,
   })
   const [membershipId, setMembershipId] = useState("")
   const add = useMutation({
+    onError: error => toast.error(getApiErrorMessage(error, "اشتراک درخواست انجام نشد")),
     mutationFn: () => portalRequestApi.share(requestId, membershipId),
     onSuccess: () => {
       setMembershipId("")
@@ -70,6 +75,7 @@ function SharingControls({ requestId }: { requestId: string }) {
     },
   })
   const remove = useMutation({
+    onError: error => toast.error(getApiErrorMessage(error, "لغو اشتراک انجام نشد")),
     mutationFn: (shareId: string) =>
       portalRequestApi.revokeShare(requestId, shareId),
     onSuccess: () =>
@@ -93,6 +99,7 @@ function SharingControls({ requestId }: { requestId: string }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
+        <PortalQueryState query={shares} /><PortalQueryState query={members} />
         <div className="flex flex-wrap gap-2">
           <select
             aria-label="عضو شرکت"
@@ -114,7 +121,7 @@ function SharingControls({ requestId }: { requestId: string }) {
               ))}
           </select>
           <Button
-            disabled={!membershipId || add.isPending}
+            disabled={!membershipId || add.isPending || remove.isPending}
             onClick={() => add.mutate()}
           >
             اشتراک
@@ -131,6 +138,7 @@ function SharingControls({ requestId }: { requestId: string }) {
             <Button
               size="sm"
               variant="ghost"
+              disabled={add.isPending || remove.isPending}
               onClick={() => remove.mutate(share.id)}
             >
               لغو اشتراک
@@ -142,12 +150,13 @@ function SharingControls({ requestId }: { requestId: string }) {
   )
 }
 export function PortalRequestsHome() {
+  const scope = usePortalQueryScope()
   const types = useQuery({
-      queryKey: keys.types,
+      queryKey: [...keys.types, scope],
       queryFn: portalRequestApi.types,
     }),
     recent = useQuery({
-      queryKey: keys.list({ limit: 5 }),
+      queryKey: [...keys.list({ limit: 5 }), scope],
       queryFn: () => portalRequestApi.list({ limit: 5 }),
     })
   return (
@@ -165,6 +174,7 @@ export function PortalRequestsHome() {
           </Button>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <PortalQueryState query={types} />
           {types.data?.map((t) => (
             <Link key={t.id} to={`/portal/requests/new?type=${t.id}`}>
               <Card className="h-full transition hover:border-primary/50">
@@ -178,7 +188,7 @@ export function PortalRequestsHome() {
             </Link>
           ))}
         </div>
-        {!types.isLoading && !types.data?.length && (
+        {types.isSuccess && !types.data?.length && (
           <Empty>در حال حاضر نوع درخواست فعالی برای این شرکت وجود ندارد.</Empty>
         )}
       </section>
@@ -190,10 +200,11 @@ export function PortalRequestsHome() {
           </Button>
         </div>
         <div className="space-y-3">
+          <PortalQueryState query={recent} />
           {recent.data?.data.map((r) => (
             <RequestCard key={r.id} request={r} />
           ))}
-          {!recent.isLoading && !recent.data?.data.length && (
+          {recent.isSuccess && !recent.data?.data.length && (
             <Empty>هنوز درخواستی ثبت نشده است.</Empty>
           )}
         </div>
@@ -202,13 +213,16 @@ export function PortalRequestsHome() {
   )
 }
 export function PortalRequestsListPage() {
+  const scope = usePortalQueryScope()
   const [params, setParams] = useSearchParams(),
     status = params.get("status") || "",
     search = params.get("search") || ""
+  const page = Math.max(1, Number(params.get("page")) || 1)
   const query = useQuery({
-    queryKey: keys.list({ status, search }),
+    queryKey: [...keys.list({ status, search, page }), scope],
     queryFn: () =>
       portalRequestApi.list({
+        page, limit: 20,
         ...(status && { status }),
         ...(search && { search }),
       }),
@@ -225,9 +239,10 @@ export function PortalRequestsListPage() {
         <Input
           aria-label="جست‌وجوی درخواست"
           placeholder="شماره پیگیری یا عنوان"
-          defaultValue={search}
+          value={search}
           onChange={(e) => {
             const p = new URLSearchParams(params)
+            p.delete("page")
             if (e.target.value) p.set("search", e.target.value)
             else p.delete("search")
             setParams(p, { replace: true })
@@ -239,6 +254,7 @@ export function PortalRequestsListPage() {
           value={status}
           onChange={(e) => {
             const p = new URLSearchParams(params)
+            p.delete("page")
             if (e.target.value) p.set("status", e.target.value)
             else p.delete("status")
             setParams(p)
@@ -253,21 +269,24 @@ export function PortalRequestsListPage() {
         </select>
       </div>
       <div className="space-y-3">
+        <PortalQueryState query={query} />
         {query.data?.data.map((r) => (
           <RequestCard key={r.id} request={r} />
         ))}
-        {!query.isLoading && !query.data?.data.length && (
+        {query.isSuccess && !query.data?.data.length && (
           <Empty>درخواستی مطابق فیلتر پیدا نشد.</Empty>
         )}
       </div>
+      {query.data ? <div className="flex flex-wrap items-center justify-between gap-3 text-sm"><span>صفحه {page.toLocaleString("fa-IR")} از {Math.max(1, query.data.meta.totalPages).toLocaleString("fa-IR")} — {query.data.meta.total.toLocaleString("fa-IR")} درخواست</span><div className="flex gap-2"><Button variant="outline" disabled={query.isFetching || page <= 1} onClick={() => { const next = new URLSearchParams(params); next.set("page", String(page - 1)); setParams(next) }}>قبلی</Button><Button variant="outline" disabled={query.isFetching || page >= query.data.meta.totalPages} onClick={() => { const next = new URLSearchParams(params); next.set("page", String(page + 1)); setParams(next) }}>بعدی</Button></div></div> : null}
     </section>
   )
 }
 export function PortalNewRequestPage() {
+  const scope = usePortalQueryScope()
   const [params] = useSearchParams(),
     navigate = useNavigate(),
     client = useQueryClient(),
-    types = useQuery({ queryKey: keys.types, queryFn: portalRequestApi.types }),
+    types = useQuery({ queryKey: [...keys.types, scope], queryFn: portalRequestApi.types }),
     [typeId, setTypeId] = useState(params.get("type") || ""),
     [title, setTitle] = useState(""),
     [answers, setAnswers] = useState<Record<string, unknown>>({}),
@@ -280,7 +299,7 @@ export function PortalNewRequestPage() {
       void client.invalidateQueries({ queryKey: ["portal-requests"] })
       navigate(`/portal/requests/${r.id}`)
     },
-    onError: () => toast.error("ذخیره پیش‌نویس انجام نشد."),
+    onError: error => toast.error(getApiErrorMessage(error, "ذخیره پیش‌نویس انجام نشد.")),
   })
   const save = () => {
     if (!selected?.currentPublishedVersion || !title.trim())
@@ -294,6 +313,7 @@ export function PortalNewRequestPage() {
   }
   return (
     <section className="mx-auto max-w-3xl space-y-5">
+      <PortalQueryState query={types} />
       <div>
         <h1 className="text-2xl font-bold">ثبت درخواست جدید</h1>
         <p className="text-sm text-muted-foreground">
@@ -309,6 +329,7 @@ export function PortalNewRequestPage() {
             <select
               className="h-10 w-full rounded-md border bg-background px-3"
               value={typeId}
+              disabled={create.isPending}
               onChange={(e) => {
                 setTypeId(e.target.value)
                 setAnswers({})
@@ -328,6 +349,7 @@ export function PortalNewRequestPage() {
             </label>
             <Input
               value={title}
+              disabled={create.isPending}
               maxLength={200}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="برای نمونه: مشکل فعال‌سازی مجوز"
@@ -339,6 +361,7 @@ export function PortalNewRequestPage() {
               value={answers}
               onChange={setAnswers}
               errors={errors}
+              disabled={create.isPending}
             />
           )}
           <div className="flex justify-end">
@@ -352,10 +375,12 @@ export function PortalNewRequestPage() {
   )
 }
 export function PortalRequestDetailPage() {
+  const scope = usePortalQueryScope()
+  const [editRevision, setEditRevision] = useState<number | null>(null)
   const { id = "" } = useParams(),
     client = useQueryClient(),
     query = useQuery({
-      queryKey: keys.detail(id),
+      queryKey: [...keys.detail(id), scope],
       queryFn: () => portalRequestApi.detail(id),
       enabled: !!id,
     }),
@@ -366,13 +391,16 @@ export function PortalRequestDetailPage() {
     save = useMutation({
       mutationFn: () =>
         portalRequestApi.save(id, {
+          expectedRevision: editRevision ?? query.data!.revision ?? 1,
           title: title ?? query.data!.title,
           answers: answers ?? query.data!.answers ?? {},
         }),
       onSuccess: () => {
+        setAnswers(null); setTitle(null); setEditRevision(null)
         toast.success("پیش‌نویس ذخیره شد.")
         void refresh()
       },
+      onError: error => toast.error(getApiErrorMessage(error, "ذخیره تغییرات انجام نشد")),
     }),
     submit = useMutation({
       mutationFn: () => portalRequestApi.submit(id),
@@ -380,22 +408,25 @@ export function PortalRequestDetailPage() {
         toast.success("درخواست ثبت شد.")
         void refresh()
       },
-      onError: () => toast.error("ارسال درخواست انجام نشد."),
+      onError: error => toast.error(getApiErrorMessage(error, "ارسال درخواست انجام نشد.")),
     }),
     cancel = useMutation({
+      onError: error => toast.error(getApiErrorMessage(error, "لغو درخواست انجام نشد")),
       mutationFn: () => portalRequestApi.cancel(id),
       onSuccess: () => void refresh(),
     })
-  if (query.isLoading) return <p>در حال دریافت درخواست...</p>
+  if (query.isPending || query.isError) return <PortalQueryState query={query} />
   if (!query.data) return <Empty>درخواست پیدا نشد یا دسترسی ندارید.</Empty>
   const r = query.data,
     current = answers ?? r.answers ?? {},
     schema = r.formVersion?.schema,
     doSubmit = () => {
+      if (answers !== null || title !== null) { toast.error("ابتدا تغییرات پیش‌نویس را ذخیره کنید"); return }
       const next = schema ? validateDynamicAnswers(schema, current) : {}
       setErrors(next)
       if (!Object.keys(next).length) submit.mutate()
     }
+  const busy = save.isPending || submit.isPending || cancel.isPending
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -415,12 +446,12 @@ export function PortalRequestDetailPage() {
         </div>
         <div className="flex gap-2">
           {r.allowedActions?.cancel && (
-            <Button variant="outline" onClick={() => cancel.mutate()}>
+            <Button disabled={busy} variant="outline" onClick={() => cancel.mutate()}>
               لغو درخواست
             </Button>
           )}
           {r.allowedActions?.submit && (
-            <Button onClick={doSubmit}>ارسال نهایی</Button>
+            <Button disabled={busy} onClick={doSubmit}>ارسال نهایی</Button>
           )}
         </div>
       </div>
@@ -433,20 +464,21 @@ export function PortalRequestDetailPage() {
           {r.allowedActions?.edit && (
             <Input
               value={title ?? r.title}
-              onChange={(e) => setTitle(e.target.value)}
+              disabled={busy}
+              onChange={(e) => { setEditRevision(value => value ?? r.revision ?? 1); setTitle(e.target.value) }}
             />
           )}{" "}
           {schema && (
             <DynamicRequestForm
               schema={schema}
               value={current}
-              onChange={setAnswers}
+              onChange={value => { setEditRevision(revision => revision ?? r.revision ?? 1); setAnswers(value) }}
               errors={errors}
-              disabled={!r.allowedActions?.edit}
+              disabled={busy || !r.allowedActions?.edit}
             />
           )}{" "}
           {r.allowedActions?.edit && (
-            <Button variant="outline" onClick={() => save.mutate()}>
+            <Button disabled={busy} variant="outline" onClick={() => save.mutate()}>
               ذخیره تغییرات
             </Button>
           )}

@@ -12,6 +12,7 @@ import { getCompanyPortalAccess, getPortalUsers, internalInvitations, portalInvi
 import { InvitationDeliveryPanel } from "./InvitationDeliveryPanel"
 import { ManualRecoveryLinkButton } from "./ManualRecoveryLinkButton"
 import { CustomerAccountState } from "./CustomerAccountState"
+import { usePortalQueryScope } from "@/features/portalAuth/portalAuth.store"
 import { ResponsiveModal } from "@/components/shared/ResponsiveModal"
 import { Label } from "@workspace/ui/components/label"
 import { useAuthStore } from "@/store/authStore"
@@ -19,6 +20,7 @@ import { adminRevokeCustomerMembership, type PortalMembership } from "./customer
 
 export function CompanyCustomerAccessSection({ companyId, canManage, portalMode = false }: { companyId: string; canManage: boolean; portalMode?: boolean }) {
   const client = useQueryClient()
+  const portalScope = usePortalQueryScope()
   const internalRole = useAuthStore(state => state.user?.role)
   const canAdminRevoke = !portalMode && canManage && internalRole === "ADMIN"
   const [revokeTarget, setRevokeTarget] = useState<PortalMembership | null>(null)
@@ -32,7 +34,7 @@ export function CompanyCustomerAccessSection({ companyId, canManage, portalMode 
     catch (error) { toast.error(getApiErrorMessage(error, "ارسال لینک بازیابی انجام نشد")) }
     finally { setRecoveryPending(null) }
   }
-  const key = [portalMode ? "portal-company-users" : "company-portal-access", companyId] as const
+  const key = portalMode ? ["portal-company-users", companyId, portalScope] as const : ["company-portal-access", companyId] as const
   const query = useQuery({ queryKey: key, queryFn: () => portalMode ? getPortalUsers() : getCompanyPortalAccess(companyId) })
   async function submitAdminRevoke(event: React.FormEvent) {
     event.preventDefault()

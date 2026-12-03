@@ -1,20 +1,20 @@
 // Only a random generation marker and event kind are stored. Never credentials/user data.
 export const sessionEventKey = "crm-session-event-v1"
 export type SessionEvent = { id: string; kind: "logout" | "changed" }
-let locallyPublishedId: string | undefined
+const locallyPublishedIds = new Map<string, string>()
 
-export function readSessionEvent(): SessionEvent | null {
-  const stored = localStorage.getItem(sessionEventKey)
+export function readSessionEvent(key = sessionEventKey): SessionEvent | null {
+  const stored = localStorage.getItem(key)
   let value: unknown
   try { value = JSON.parse(stored ?? "null") } catch { return null }
   if (value && typeof value === "object" && "id" in value && typeof value.id === "string" && "kind" in value && (value.kind === "logout" || value.kind === "changed")) return value as SessionEvent
   return null
 }
 
-export function publishSessionEvent(kind: SessionEvent["kind"]) {
+export function publishSessionEvent(kind: SessionEvent["kind"], key = sessionEventKey) {
   const event = { id: crypto.randomUUID(), kind }
-  localStorage.setItem(sessionEventKey, JSON.stringify(event))
-  locallyPublishedId = event.id
+  localStorage.setItem(key, JSON.stringify(event))
+  locallyPublishedIds.set(key, event.id)
   return event.id
 }
 
@@ -33,14 +33,14 @@ export async function withSessionLock<T>(work: () => Promise<T>, timeoutMs = 45_
   }
 }
 
-export function subscribeSessionEvents(onChange: (event: SessionEvent) => void) {
-  let seen = readSessionEvent()?.id
+export function subscribeSessionEvents(onChange: (event: SessionEvent) => void, key = sessionEventKey) {
+  let seen = readSessionEvent(key)?.id
   const sync = () => {
-    const current = readSessionEvent()
+    const current = readSessionEvent(key)
     // Read current storage, not the event payload: delayed events cannot roll back a session.
     if (current && current.id !== seen) {
       seen = current.id
-      if (current.id === locallyPublishedId) return
+      if (current.id === locallyPublishedIds.get(key)) return
       onChange(current)
     }
   }

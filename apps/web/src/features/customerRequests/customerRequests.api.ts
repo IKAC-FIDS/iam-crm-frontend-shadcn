@@ -32,7 +32,7 @@ export const portalRequestApi = {
   }) => unwrap<CustomerRequest>(portalApi.post("/portal/requests", input)),
   save: (
     id: string,
-    input: { title?: string; answers: Record<string, unknown> }
+    input: { title?: string; answers: Record<string, unknown>; expectedRevision: number }
   ) =>
     unwrap<CustomerRequest>(
       portalApi.patch(`/portal/requests/${id}/draft`, input)

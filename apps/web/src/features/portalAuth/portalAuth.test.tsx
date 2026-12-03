@@ -8,6 +8,26 @@ import { queryClient } from "@/lib/queryClient"
 describe("portal authentication boundary", () => {
   beforeEach(() => usePortalAuthStore.getState().clear())
 
+  it("keeps authorization revision stable during routine token refresh", () => {
+    const session = { accessToken: "first", portalSessionId: "stable-session", user: { id: "u1", fullName: "Customer", email: "customer@example.com", principalType: "CUSTOMER" as const }, activeCompany: { membershipId: "m1", organizationId: "org", companyId: "c1", legalName: "Company", brandName: null, role: "CUSTOMER_ADMIN" as const } }
+    usePortalAuthStore.getState().setSession(session)
+    const revision = usePortalAuthStore.getState().revision
+    usePortalAuthStore.getState().setSession({ ...session, accessToken: "rotated" })
+    expect(usePortalAuthStore.getState().revision).toBe(revision)
+  })
+
+  it("removes administrator-only data after a role boundary change without clearing CRM data", () => {
+    const session = { accessToken: "first", portalSessionId: "sid", user: { id: "u1", fullName: "Customer", email: "customer@example.com", principalType: "CUSTOMER" as const }, activeCompany: { membershipId: "m1", organizationId: "org", companyId: "c1", legalName: "Company", brandName: null, role: "CUSTOMER_ADMIN" as const } }
+    usePortalAuthStore.getState().setSession(session)
+    const revision = usePortalAuthStore.getState().revision
+    queryClient.setQueryData(["portal-company-users", "c1", "admin-scope"], { private: true })
+    queryClient.setQueryData(["internal-company", "unchanged"], { retained: true })
+    usePortalAuthStore.getState().setSession({ ...session, activeCompany: { ...session.activeCompany, role: "CUSTOMER_USER" } })
+    expect(usePortalAuthStore.getState().revision).toBeGreaterThan(revision)
+    expect(queryClient.getQueryData(["portal-company-users", "c1", "admin-scope"])).toBeUndefined()
+    expect(queryClient.getQueryData(["internal-company", "unchanged"])).toEqual({ retained: true })
+  })
+
   it("redirects an anonymous portal visitor to the portal login", () => {
     render(<MemoryRouter initialEntries={["/portal/home"]}><Routes><Route element={<PortalProtectedRoute />}><Route path="/portal/home" element={<div>portal home</div>} /></Route><Route path="/portal/login" element={<div>portal login</div>} /></Routes></MemoryRouter>)
     expect(screen.getByText("portal login")).toBeInTheDocument()
