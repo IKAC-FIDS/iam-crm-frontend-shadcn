@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { Building2, ClipboardList, LogOut, UserRound } from "lucide-react"
+import { Building2, ClipboardList, LogOut, UserRound, Users } from "lucide-react"
 import { Link, Outlet, useNavigate } from "react-router-dom"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -29,6 +29,7 @@ export function PortalShell() {
             پرتال مشتریان
           </Link>
           <nav className="me-auto flex items-center gap-2">
+            {company?.role === "CUSTOMER_ADMIN" ? <Link to="/portal/users" className="rounded-lg px-3 py-2 text-sm hover:bg-muted"><Users className="ms-1 inline size-4" />مدیریت کاربران</Link> : null}
             <Link
               to="/portal/home"
               className="rounded-lg px-3 py-2 text-sm hover:bg-muted"

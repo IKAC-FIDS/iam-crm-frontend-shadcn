@@ -1,4 +1,5 @@
 import { Outlet, type RouteObject } from "react-router-dom"
+import { PortalUsersPage } from "@/features/customerAccess/PortalUsersPage"
 import { PortalShell } from "@/app/layout/PortalShell"
 import { PortalAccountPage } from "@/features/portalAuth/PortalAccountPage"
 import { PortalCompanySelectionPage } from "@/features/portalAuth/PortalCompanySelectionPage"
@@ -36,6 +37,7 @@ export const portalRoutes: RouteObject[] = [
             element: <PortalShell />,
             children: [
               { path: "/portal/home", element: <PortalHomePage /> },
+              { path: "/portal/users", element: <PortalUsersPage /> },
               { path: "/portal/account", element: <PortalAccountPage /> },
               { path: "/portal/requests", element: <PortalRequestsListPage /> },
               {
