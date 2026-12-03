@@ -11,6 +11,7 @@ import { sendCustomerPasswordRecovery } from "./customerAccess.api"
 import { getCompanyPortalAccess, getPortalUsers, internalInvitations, portalInvitations, setCompanyPortalAccess, updateCustomerMembership as updateInternalMembership, updatePortalMembership, type CustomerRole, type MembershipStatus } from "./customerAccess.api"
 import { InvitationDeliveryPanel } from "./InvitationDeliveryPanel"
 import { ManualRecoveryLinkButton } from "./ManualRecoveryLinkButton"
+import { CustomerAccountState } from "./CustomerAccountState"
 import { ResponsiveModal } from "@/components/shared/ResponsiveModal"
 import { Label } from "@workspace/ui/components/label"
 import { useAuthStore } from "@/store/authStore"
@@ -77,7 +78,15 @@ export function CompanyCustomerAccessSection({ companyId, canManage, portalMode 
              {canAdminRevoke && member.status !== "REVOKED" ? <Button size="sm" variant="outline" className="text-destructive" disabled={actionPending} onClick={() => { setRevokeTarget(member); setRevokeReason("") }}>حذف عضویت با ثبت دلیل</Button> : null}
           </div>)}</div>
         </section> : null}
-        <section><h3 className="mb-3 text-sm font-semibold">اعضای پرتال</h3>{data.memberships.length ? <div className="grid gap-2">{data.memberships.map(m => <div key={m.id} className="flex flex-wrap items-center gap-3 rounded-xl border p-3"><div><div className="font-medium">{m.user.fullName}</div><div dir="ltr" className="text-xs text-muted-foreground">{m.user.email}</div></div><StatusBadge className="me-auto" tone={m.status === "ACTIVE" ? "success" : m.status === "SUSPENDED" ? "warning" : "neutral"}>{m.status === "ACTIVE" ? "فعال" : m.status === "SUSPENDED" ? "تعلیق‌شده" : "لغوشده"}</StatusBadge>{canManage && <><select aria-label="نقش کاربر پرتال" className="h-9 rounded-lg border bg-background px-2 text-sm" value={m.role} onChange={e => void run(() => updateCustomerMembership(companyId, m.id, { role: e.target.value as CustomerRole }), "نقش به‌روزرسانی شد")}><option value="CUSTOMER_ADMIN">مدیر پرتال</option><option value="CUSTOMER_USER">کاربر پرتال</option></select><select aria-label="وضعیت کاربر پرتال" className="h-9 rounded-lg border bg-background px-2 text-sm" value={m.status} onChange={e => void run(() => updateCustomerMembership(companyId, m.id, { status: e.target.value as MembershipStatus }), "وضعیت به‌روزرسانی شد")}><option value="ACTIVE">فعال</option><option value="SUSPENDED">تعلیق</option><option value="REVOKED">لغو</option></select></>}</div>)}</div> : <EmptyState title="هنوز کاربری عضو پرتال نیست" description="پس از فعال‌سازی پرتال، نخستین مدیر مشتری را دعوت کنید." />}</section>
+        <section>
+          <h3 className="mb-3 text-sm font-semibold">اعضای پرتال</h3>
+          {data.memberships.length ? <div className="grid gap-2">{data.memberships.map(m => <div key={m.id} className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
+            <div><div className="font-medium">{m.user.fullName}</div><div dir="ltr" className="text-xs text-muted-foreground">{m.user.email}</div></div>
+            <StatusBadge tone={m.status === "ACTIVE" ? "success" : m.status === "SUSPENDED" ? "warning" : "neutral"}>{m.status === "ACTIVE" ? "عضویت فعال" : m.status === "SUSPENDED" ? "عضویت تعلیق‌شده" : "عضویت لغوشده"}</StatusBadge>
+            <CustomerAccountState key={`${companyId}:${m.id}:${canAdminRevoke}`} companyId={companyId} member={m} canActivate={canAdminRevoke} onActivated={() => Promise.all([client.invalidateQueries({ queryKey: ["company-portal-access"] }), client.invalidateQueries({ queryKey: ["portal-company-users"] })])} />
+            {canManage && <><select aria-label="نقش کاربر پرتال" className="h-9 rounded-lg border bg-background px-2 text-sm" value={m.role} onChange={e => void run(() => updateCustomerMembership(companyId, m.id, { role: e.target.value as CustomerRole }), "نقش به‌روزرسانی شد")}><option value="CUSTOMER_ADMIN">مدیر پرتال</option><option value="CUSTOMER_USER">کاربر پرتال</option></select><select aria-label="وضعیت کاربر پرتال" className="h-9 rounded-lg border bg-background px-2 text-sm" value={m.status} onChange={e => void run(() => updateCustomerMembership(companyId, m.id, { status: e.target.value as MembershipStatus }), "وضعیت به‌روزرسانی شد")}><option value="ACTIVE">فعال</option><option value="SUSPENDED">تعلیق</option><option value="REVOKED">لغو</option></select></>}
+          </div>)}</div> : <EmptyState title="هنوز کاربری عضو پرتال نیست" description="پس از فعال‌سازی پرتال، نخستین مدیر مشتری را دعوت کنید." />}
+        </section>
         <InvitationDeliveryPanel key={`${portalMode}:${companyId}:${canManage}`} invitations={data.invitations} api={portalMode ? portalInvitations : internalInvitations(companyId)} canManage={canManage} enabled={data.portalEnabled} onChanged={() => client.invalidateQueries({ queryKey: key })} />
       </div>
       </fieldset>

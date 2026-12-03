@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { CompanyCustomerAccessSection } from "./CompanyCustomerAccessSection"
-import { getCompanyPortalAccess, inviteCustomer, sendCustomerPasswordRecovery, generateCustomerInvitationLink, adminRevokeCustomerMembership, generateCustomerRecoveryLink } from "./customerAccess.api"
+import { getCompanyPortalAccess, inviteCustomer, sendCustomerPasswordRecovery, generateCustomerInvitationLink, adminRevokeCustomerMembership, generateCustomerRecoveryLink, activateCustomerAccount } from "./customerAccess.api"
 
 const auth = vi.hoisted(() => ({ role: "REP" }))
 vi.mock("@/store/authStore", () => ({ useAuthStore: (select: (state: { user: { role: string } }) => unknown) => select({ user: { role: auth.role } }) }))
@@ -21,6 +21,7 @@ vi.mock("./customerAccess.api", () => {
   generateCustomerInvitationLink: vi.fn(),
   adminRevokeCustomerMembership: vi.fn(),
   generateCustomerRecoveryLink: vi.fn(),
+  activateCustomerAccount: vi.fn(),
  }
  return { ...mocked, internalInvitations: (companyId: string) => ({
    invite: (email: string, role: string) => mocked.inviteCustomer(companyId, email, role),
@@ -136,5 +137,37 @@ describe("CompanyCustomerAccessSection", () => {
     expect(sendCustomerPasswordRecovery).not.toHaveBeenCalled()
     expect(adminRevokeCustomerMembership).not.toHaveBeenCalled()
     expect(JSON.stringify(client.getQueryCache().getAll().map(query => query.state.data))).not.toContain(link.recoveryUrl)
+  })
+
+  it("distinguishes an inactive account and requires an ADMIN reason to activate it", async () => {
+    auth.role = "ADMIN"
+    const data = { portalEnabled: true, portalEnabledAt: null, invitations: [], memberships: [{ id: "member-1", role: "CUSTOMER_ADMIN" as const, status: "ACTIVE" as const, activatedAt: null, lastAccessAt: null, user: { id: "u", fullName: "مدیر مشتری", email: "customer@example.com", isActive: false } }] }
+    vi.mocked(getCompanyPortalAccess).mockResolvedValue(data)
+    vi.mocked(activateCustomerAccount).mockImplementation(async () => {
+      const active = { ...data, memberships: [{ ...data.memberships[0]!, user: { ...data.memberships[0]!.user, isActive: true } }] }
+      vi.mocked(getCompanyPortalAccess).mockResolvedValue(active)
+      return active
+    })
+    const user = userEvent.setup()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><CompanyCustomerAccessSection companyId="company-1" canManage /></QueryClientProvider>)
+    expect(await screen.findByText("حساب غیرفعال؛ ورود مسدود است")).toBeVisible()
+    expect(screen.getByText("عضویت فعال")).toBeVisible()
+    expect(screen.getByRole("button", { name: "دریافت لینک بازیابی بدون ایمیل" })).toBeDisabled()
+    await user.click(screen.getByRole("button", { name: "فعال‌سازی حساب با ثبت دلیل" }))
+    expect(screen.getByRole("button", { name: "تأیید فعال‌سازی حساب" })).toBeDisabled()
+    await user.type(screen.getByLabelText("دلیل فعال‌سازی (الزامی)"), "بررسی هویت و تأیید فعال‌سازی")
+    await user.click(screen.getByRole("button", { name: "تأیید فعال‌سازی حساب" }))
+    await waitFor(() => expect(activateCustomerAccount).toHaveBeenCalledWith("company-1", "member-1", "بررسی هویت و تأیید فعال‌سازی"))
+    expect(await screen.findByText("حساب فعال")).toBeVisible()
+    expect(screen.getByRole("button", { name: "دریافت لینک بازیابی بدون ایمیل" })).toBeEnabled()
+  })
+
+  it("does not offer account activation to a non-ADMIN manager", async () => {
+    vi.mocked(getCompanyPortalAccess).mockResolvedValue({ portalEnabled: true, portalEnabledAt: null, invitations: [], memberships: [{ id: "m", role: "CUSTOMER_USER", status: "ACTIVE", activatedAt: null, lastAccessAt: null, user: { id: "u", fullName: "مشتری", email: "c@example.com", isActive: false } }] })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><CompanyCustomerAccessSection companyId="c" canManage /></QueryClientProvider>)
+    expect(await screen.findByText("حساب غیرفعال؛ ورود مسدود است")).toBeVisible()
+    expect(screen.queryByRole("button", { name: "فعال‌سازی حساب با ثبت دلیل" })).not.toBeInTheDocument()
   })
 })
