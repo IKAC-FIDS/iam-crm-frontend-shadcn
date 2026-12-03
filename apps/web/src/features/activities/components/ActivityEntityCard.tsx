@@ -12,12 +12,13 @@ import {
   EntityCard,
   type EntityBadgeDescriptor,
   type EntityMetadataDescriptor,
+  type EntityPersonDescriptor,
 } from "@/components/shared/EntityCard"
 import type { EntityAction } from "@/components/shared/EntityRowActions"
 import { IdentityAvatar } from "@/components/shared/IdentityAvatar"
 import { uiText } from "@/config/uiText"
 
-import type { Activity } from "../types/activity.types"
+import type { Activity, ActivityUser } from "../types/activity.types"
 
 type ActivityEntityCardProps = {
   activity: Activity
@@ -47,7 +48,23 @@ export function ActivityEntityCard({
   onViewCompany,
 }: ActivityEntityCardProps) {
   const companyName = activityCompanyName(activity)
-  const owner = activity.owner || activity.createdBy || activity.user
+  const people: EntityPersonDescriptor[] = [
+    { id: "creator", role: "ایجادکننده", user: activity.createdBy || activity.user },
+    { id: "opportunity-owner", role: "مالک فرصت", user: activity.opportunity?.owner },
+    { id: "company-owner", role: "مالک شرکت", user: activity.owner },
+  ].map(({ id, role, user }: { id: string; role: string; user?: ActivityUser | null }) => ({
+    id,
+    name: user?.fullName || "ثبت نشده",
+    roles: role,
+    avatar: <IdentityAvatar
+      name={user?.fullName || "ثبت نشده"}
+      mediaPath={user?.id ? `/users/${user.id}/avatar` : null}
+      hasMedia={Boolean(user?.avatarObjectKey)}
+      mediaVersion={user?.avatarObjectKey}
+      fallbackIcon={!user ? <UserRound className="size-4" /> : undefined}
+      className="size-9 rounded-full text-xs"
+    />,
+  }))
   const completed = activity.status === "COMPLETED"
   const companyId = activity.companyId || activity.company?.id
 
@@ -124,20 +141,7 @@ export function ActivityEntityCard({
         />
       )}
       badges={badges}
-      owner={owner ? {
-        name: owner.fullName,
-        role: owner.team || (activity.owner ? "مالک شرکت" : "ایجادکننده"),
-        avatar: (
-          <IdentityAvatar
-            name={owner.fullName}
-            mediaPath={`/users/${owner.id}/avatar`}
-            hasMedia={Boolean(owner.avatarObjectKey)}
-            mediaVersion={owner.avatarObjectKey}
-            className="size-10 rounded-full text-xs"
-          />
-        ),
-      } : null}
-      ownerFallback="مالک ثبت نشده"
+      people={people}
       metadata={metadata}
       actions={actions}
       actionLabel="عملیات فعالیت"

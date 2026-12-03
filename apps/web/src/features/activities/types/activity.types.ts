@@ -52,6 +52,7 @@ export interface ActivityTaskSummary {
 export interface ActivityOpportunitySummary {
   id: string
   title: string
+  owner?: ActivityUser | null
 }
 
 export interface Activity {

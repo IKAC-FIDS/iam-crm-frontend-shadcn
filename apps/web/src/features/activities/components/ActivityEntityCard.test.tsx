@@ -14,6 +14,7 @@ const activity: Activity = {
   person: { id: "person-1", fullName: "مریم احمدی" },
   owner: { id: "owner-1", fullName: "فرزانه هاشمی", team: "فروش سازمانی" },
   createdBy: { id: "user-1", fullName: "علی رضایی", team: "فروش" },
+  opportunity: { id: "opportunity-1", title: "فرصت نمونه", owner: { id: "opportunity-owner", fullName: "مالک فرصت نمونه" } },
 }
 
 function renderCard(item: Activity = activity) {
@@ -45,6 +46,11 @@ describe("ActivityEntityCard", () => {
     expect(screen.getByText("تماس تلفنی")).toBeInTheDocument()
     expect(screen.getByText("ثبت‌شده")).toBeInTheDocument()
     expect(screen.getByText("فرزانه هاشمی")).toBeInTheDocument()
+    expect(screen.getByText("علی رضایی")).toBeInTheDocument()
+    expect(screen.getByText("مالک فرصت نمونه")).toBeInTheDocument()
+    expect(screen.getByTitle("ایجادکننده: علی رضایی")).toBeInTheDocument()
+    expect(screen.getByTitle("مالک فرصت: مالک فرصت نمونه")).toBeInTheDocument()
+    expect(screen.getByTitle("مالک شرکت: فرزانه هاشمی")).toBeInTheDocument()
     expect(screen.getByText("مریم احمدی")).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "ویرایش فعالیت" }))
@@ -56,5 +62,12 @@ describe("ActivityEntityCard", () => {
   it("does not expose edit for a system stage-change activity", () => {
     renderCard({ ...activity, type: "STAGE_CHANGE" })
     expect(screen.queryByRole("button", { name: "ویرایش فعالیت" })).not.toBeInTheDocument()
+  })
+
+  it("keeps missing owners distinct from the activity creator", () => {
+    renderCard({ ...activity, owner: null, opportunity: null })
+    expect(screen.getByTitle("مالک فرصت: ثبت نشده")).toBeInTheDocument()
+    expect(screen.getByTitle("مالک شرکت: ثبت نشده")).toBeInTheDocument()
+    expect(screen.getByTitle("ایجادکننده: علی رضایی")).toBeInTheDocument()
   })
 })
