@@ -99,7 +99,7 @@ export interface CustomerRequest {
   _count?: { crmLinks: number }
 }
 export interface RequestOperationalHistory { id: string; action: string; internalReason?: string | null; createdAt: string; actor: { id: string; fullName: string } }
-export interface RequestCrmLink { id: string; targetType: RequestCrmTargetType; purpose?: string | null; task?: { id: string; title: string } | null; technicalDocument?: { id: string; title: string } | null; opportunity?: { id: string; title: string } | null }
+export interface RequestCrmLink { id: string; targetType: RequestCrmTargetType; purpose?: string | null; task?: { id: string; title: string } | null; technicalDocument?: { id: string; title: string; status?: string; revision?: number } | null; opportunity?: { id: string; title: string; archivedAt?: string | null } | null }
 export interface CreateLinkedTaskInput {
   title: string
   description?: string

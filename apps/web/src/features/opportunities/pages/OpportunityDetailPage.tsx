@@ -1,3 +1,4 @@
+import { LinkedCustomerRequests } from "@/features/customerRequests/LinkedCustomerRequests"
 import {
   Archive,
   BriefcaseBusiness,
@@ -360,6 +361,7 @@ export function OpportunityDetailPage() {
         </p>
       ) : null}
 
+      <LinkedCustomerRequests requests={opportunity.customerRequests} />
       <section
         id={`opportunity-${tab}-panel`}
         role="tabpanel"

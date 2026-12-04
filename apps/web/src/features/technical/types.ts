@@ -156,6 +156,7 @@ export type DocumentVersion = {
   createdAt: string
 }
 export type TechnicalDocument = {
+  customerRequests?: import("@/features/customerRequests/LinkedCustomerRequests").LinkedCustomerRequest[]
   id: string
   title: string
   description?: string | null

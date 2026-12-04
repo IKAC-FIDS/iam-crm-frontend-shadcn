@@ -36,6 +36,8 @@ import { Textarea } from "@workspace/ui/components/textarea"
 import { DynamicRequestForm } from "./DynamicRequestForm"
 import { internalRequestApi } from "./customerRequests.api"
 import { deleteTask } from "@/features/tasks/api/tasks.api"
+import { archiveOpportunity } from "@/features/opportunities/api/opportunities.api"
+import { technicalApi } from "@/features/technical/api"
 import {
   requestPriorityFa,
   requestPriorityTone,
@@ -86,6 +88,7 @@ function CustomerRequestOperationsPanel({
   const [creationKeys, setCreationKeys] = useState(() => ({ TASK: crypto.randomUUID(), OPPORTUNITY: crypto.randomUUID(), TECHNICAL_DOCUMENT: crypto.randomUUID() }))
   const [unlinkTarget, setUnlinkTarget] = useState<RequestCrmLink | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<RequestCrmLink | null>(null)
+  const [archiveTarget, setArchiveTarget] = useState<RequestCrmLink | null>(null)
 
   const assignees = useQuery({
     queryKey: ["customer-request-assignees"],
@@ -117,6 +120,8 @@ function CustomerRequestOperationsPanel({
     void client.invalidateQueries({ queryKey: ["customer-requests-inbox"] })
     void client.invalidateQueries({ queryKey: ["customer-request-timeline", request.id] })
     void client.invalidateQueries({ queryKey: ["tasks"] })
+    void client.invalidateQueries({ queryKey: ["opportunities"] })
+    void client.invalidateQueries({ queryKey: ["technical-center"] })
   }
 
   const triage = useMutation({
@@ -194,6 +199,20 @@ function CustomerRequestOperationsPanel({
   })
 
   const canAssign = permissions.includes("customer-request:assign")
+  const archiveRecord = useMutation({
+    mutationFn: async (record: RequestCrmLink) => {
+      const archiveReason = `بایگانی از درخواست مشتری ${request.trackingNumber || request.title}`
+      if (record.opportunity) return archiveOpportunity(record.opportunity.id, archiveReason)
+      if (record.technicalDocument) {
+        const document = record.technicalDocument
+        if (document.revision === undefined) throw new Error("اطلاعات سند را تازه‌سازی کنید")
+        return technicalApi.documents.transition(document.id, "ARCHIVED", document.revision, archiveReason)
+      }
+      throw new Error("رکورد قابل بایگانی نیست")
+    },
+    onSuccess: () => { setArchiveTarget(null); toast.success("رکورد بایگانی شد؛ پیوند و سوابق آن حفظ شدند."); refresh() },
+    onError: error => mutationError(error, "بایگانی انجام نشد."),
+  })
   const canRoute = permissions.includes("customer-request:route")
   const canLink = permissions.includes("customer-request:link")
 
@@ -363,6 +382,8 @@ function CustomerRequestOperationsPanel({
                     </Button>
                   ) : null}
                   {item.task && permissions.includes("task:delete") ? <Button type="button" variant="destructive" size="sm" disabled={removeTask.isPending || unlink.isPending} onClick={() => setDeleteTarget(item)}>حذف کار</Button> : null}
+                  {item.opportunity && permissions.includes("opportunity:archive") ? <Button type="button" variant="outline" size="sm" disabled={archiveRecord.isPending || unlink.isPending || Boolean(item.opportunity.archivedAt)} onClick={() => setArchiveTarget(item)}>{item.opportunity.archivedAt ? "فرصت بایگانی شده" : "بایگانی فرصت"}</Button> : null}
+                  {item.technicalDocument && permissions.includes("technical-document:manage") ? <Button type="button" variant="outline" size="sm" disabled={archiveRecord.isPending || unlink.isPending || item.technicalDocument.status === "ARCHIVED"} onClick={() => setArchiveTarget(item)}>{item.technicalDocument.status === "ARCHIVED" ? "سند بایگانی شده" : "بایگانی سند فنی"}</Button> : null}
                 </ContentListItem>
               )
             })}
@@ -447,6 +468,7 @@ function CustomerRequestOperationsPanel({
       </ContentSection>
 
       <ConfirmDialog open={Boolean(deleteTarget)} onOpenChange={open => { if (!open) setDeleteTarget(null) }} title="حذف کامل کار" description={`کار «${deleteTarget?.task?.title ?? ""}» از سیستم حذف می‌شود، نه فقط پیوند آن. ارتباط آن با سایر درخواست‌ها نیز قطع می‌شود. این عملیات قابل بازگشت نیست.`} confirmLabel="حذف کامل کار" isPending={removeTask.isPending} onConfirm={() => { if (deleteTarget?.task) removeTask.mutate(deleteTarget.task.id) }} />
+      <ConfirmDialog open={Boolean(archiveTarget)} onOpenChange={open => { if (!open) setArchiveTarget(null) }} title="بایگانی رکورد مرتبط" description={`رکورد «${archiveTarget?.opportunity?.title || archiveTarget?.technicalDocument?.title || ""}» بایگانی می‌شود. رکورد حذف کامل نمی‌شود و پیوند و سوابق آن حفظ خواهند شد.`} confirmLabel="بایگانی" isPending={archiveRecord.isPending} onConfirm={() => { if (archiveTarget) archiveRecord.mutate(archiveTarget) }} />
       <ConfirmDialog
         open={Boolean(unlinkTarget)}
         onOpenChange={(open) => {

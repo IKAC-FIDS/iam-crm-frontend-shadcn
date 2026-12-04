@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { useNavigate, useParams } from "react-router-dom"
+import { LinkedCustomerRequests } from "@/features/customerRequests/LinkedCustomerRequests"
 import {
   BookOpen,
   FileText,
@@ -551,6 +552,7 @@ export function TechnicalDocumentDetailPage() {
             <Meta label="انقضا" value={faDate(item.expiresAt)} />
           </dl>
         </FormSection>
+        <LinkedCustomerRequests requests={item.customerRequests} />
         <DocumentVersions
           item={item}
           canManage={manage}

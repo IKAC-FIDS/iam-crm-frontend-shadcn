@@ -28,6 +28,7 @@ export interface OpportunityTransition {
 }
 
 export interface Opportunity {
+  customerRequests?: import("@/features/customerRequests/LinkedCustomerRequests").LinkedCustomerRequest[]
   id: string
   companyId: string
   title: string
