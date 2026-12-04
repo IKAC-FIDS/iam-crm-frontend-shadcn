@@ -112,8 +112,8 @@ export const internalRequestApi = {
   createLinkedTask: (id: string, input: CreateLinkedTaskInput) => unwrap<RequestCrmLink>(api.post(`/customer-requests/${id}/crm-links/tasks`, input)),
   createLinkedOpportunity: (id: string, input: CreateLinkedOpportunityInput) => unwrap<RequestCrmLink>(api.post(`/customer-requests/${id}/crm-links/opportunities`, input)),
   createLinkedTechnicalDocument: (id: string, input: CreateLinkedTechnicalDocumentInput) => unwrap<RequestCrmLink>(api.post(`/customer-requests/${id}/crm-links/technical-documents`, input)),
-  assignees: async () => {
-    const response = await api.get("/users/assignee-options", { params: { page: 1, limit: 100 } })
+  assignees: async (filters?: { teamId?: string; search?: string; selectedId?: string }) => {
+    const response = await api.get("/users/assignee-options", { params: { page: 1, limit: 100, ...filters } })
     return parsePaginatedResponse(response.data, z.custom<{ id: string; fullName?: string; label?: string; email?: string }>(value => !!value && typeof value === "object" && "id" in value && typeof value.id === "string")).data
   },
   status: (

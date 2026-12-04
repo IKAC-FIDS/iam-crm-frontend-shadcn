@@ -1,5 +1,7 @@
 import { useState } from "react"
 import { RequestCommunicationPanel } from "./RequestCommunicationPanel"
+import { SearchableOptionSelect } from "@/components/shared/SearchableOptionSelect"
+import { useDebouncedValue } from "@/lib/useDebouncedValue"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   Building2,
@@ -79,6 +81,9 @@ function CustomerRequestOperationsPanel({
   )
   const [assignee, setAssignee] = useState(request.assignedToId ?? "")
   const [team, setTeam] = useState(request.responsibleTeamId ?? "")
+  const [assignmentMode, setAssignmentMode] = useState<"NONE" | "SELF" | "TEAM" | "USER">(request.responsibleTeamId ? "TEAM" : request.assignedToId && request.assignedToId === user?.id ? "SELF" : request.assignedToId ? "USER" : "NONE")
+  const [assigneeSearch, setAssigneeSearch] = useState("")
+  const debouncedAssigneeSearch = useDebouncedValue(assigneeSearch, 250)
   const [routing, setRouting] = useState<RequestRoutingDestination>(
     request.routingDestination ??
       request.requestType.defaultRoutingDestination ??
@@ -91,12 +96,18 @@ function CustomerRequestOperationsPanel({
   const [archiveTarget, setArchiveTarget] = useState<RequestCrmLink | null>(null)
 
   const assignees = useQuery({
-    queryKey: ["customer-request-assignees", user?.id, user?.organizationId],
-    queryFn: internalRequestApi.assignees,
+    queryKey: ["customer-request-assignees", user?.id, user?.organizationId, team, debouncedAssigneeSearch],
+    queryFn: () => internalRequestApi.assignees({ ...(team && { teamId: team }), ...(debouncedAssigneeSearch.trim() && { search: debouncedAssigneeSearch.trim() }) }),
+    enabled: permissions.includes("customer-request:assign") && (assignmentMode === "USER" || (assignmentMode === "TEAM" && Boolean(team))),
   })
   const options = useQuery({
     queryKey: ["customer-request-triage-options"],
     queryFn: internalRequestApi.triageOptions,
+  })
+  const selectedAssignee = useQuery({
+    queryKey: ["customer-request-selected-assignee", user?.id, user?.organizationId, team, assignee],
+    enabled: Boolean(assignee),
+    queryFn: async () => (await internalRequestApi.assignees({ selectedId: assignee, ...(team && { teamId: team }) }))[0] ?? null,
   })
   const history = useQuery({
     queryKey: ["customer-request-triage-history", request.id],
@@ -226,7 +237,7 @@ function CustomerRequestOperationsPanel({
             <div className="flex justify-end">
               <Button
                 type="button"
-                disabled={triage.isPending}
+                disabled={triage.isPending || (canAssign && ((assignmentMode === "TEAM" && !team) || (assignmentMode === "USER" && !assignee)))}
                 aria-busy={triage.isPending || undefined}
                 onClick={() => triage.mutate()}
               >
@@ -274,7 +285,14 @@ function CustomerRequestOperationsPanel({
                 </NativeSelect>
               )}
             </FormField>
-            <FormField
+            <FormField label="دامنه واگذاری" disabled={!canAssign} className="sm:col-span-2">
+              {fieldProps => <NativeSelect {...fieldProps} value={assignmentMode} onChange={event => {
+                const mode = event.target.value as typeof assignmentMode
+                setAssignmentMode(mode); setTeam(""); setAssignee(mode === "SELF" ? user?.id ?? "" : ""); setAssigneeSearch("")
+              }}><option value="NONE">بدون واگذاری</option><option value="SELF">خودم</option><option value="TEAM">تیم و اعضای آن</option><option value="USER">کاربر مشخص</option></NativeSelect>}
+            </FormField>
+            {assignmentMode === "SELF" ? <p className="rounded-xl bg-muted/30 p-3 text-sm sm:col-span-2">این درخواست به خود شما واگذار می‌شود.</p> : null}
+            {assignmentMode === "TEAM" ? <FormField
               label="تیم مسئول"
               disabled={!canAssign}
               description={
@@ -287,7 +305,7 @@ function CustomerRequestOperationsPanel({
                 <NativeSelect
                   {...fieldProps}
                   value={team}
-                  onChange={(event) => setTeam(event.target.value)}
+                  onChange={(event) => { setTeam(event.target.value); setAssignee(""); setAssigneeSearch("") }}
                 >
                   <option value="">بدون تیم</option>
                   {options.data?.teams.map((item) => (
@@ -297,30 +315,28 @@ function CustomerRequestOperationsPanel({
                   ))}
                 </NativeSelect>
               )}
-            </FormField>
-            <FormField
+            </FormField> : null}
+            {assignmentMode === "TEAM" || assignmentMode === "USER" ? <FormField
               label="مسئول"
-              disabled={!canAssign || assignees.isFetching || assignees.isError}
+              disabled={!canAssign || (assignmentMode === "TEAM" && !team)}
               description={
-                !canAssign ? "مجوز تغییر مسئول برای شما فعال نیست." : assignees.isFetching ? "در حال دریافت کاربران..." : assignees.isError ? "دریافت مسئول‌ها انجام نشد." : undefined
+                !canAssign ? "مجوز تغییر مسئول برای شما فعال نیست." : team ? "فقط اعضای فعال تیم انتخاب‌شده نمایش داده می‌شوند؛ می‌توانید تیم را بدون تعیین شخص ثبت کنید." : "برای محدودکردن مسئول‌ها، ابتدا تیم را انتخاب کنید؛ بدون تیم می‌توانید مستقیم به کاربر واگذار کنید."
               }
             >
-              {(fieldProps) => (
-                <NativeSelect
-                  {...fieldProps}
-                  value={assignee}
-                  onChange={(event) => setAssignee(event.target.value)}
-                >
-                  <option value="">بدون مسئول</option>
-                  {assignees.data?.map((person) => (
-                    <option key={person.id} value={person.id}>
-                      {person.fullName || person.label || person.email}
-                    </option>
-                  ))}
-                </NativeSelect>
+              {() => (
+                <SearchableOptionSelect
+                  ariaLabel="مسئول" value={assignee || undefined}
+                  options={[...(assigneeSearch === debouncedAssigneeSearch ? assignees.data ?? [] : []), ...(selectedAssignee.data && !assignees.data?.some(person => person.id === selectedAssignee.data?.id) ? [selectedAssignee.data] : [])].map(person => ({ id: person.id, label: person.fullName || person.label || person.email || person.id, secondary: person.email }))}
+                  onChange={value => { setAssignee(value ?? ""); setAssigneeSearch("") }}
+                  search={assigneeSearch} onSearchChange={setAssigneeSearch}
+                  placeholder={assignmentMode === "TEAM" && !team ? "ابتدا تیم مسئول را انتخاب کنید" : team ? "انتخاب مسئول از اعضای تیم" : "انتخاب مسئول"}
+                  searchPlaceholder="جست‌وجوی نام یا ایمیل مسئول..."
+                  emptyText={assignees.isError ? "دریافت مسئول‌ها ناموفق بود." : "عضو فعالی با این جست‌وجو پیدا نشد."}
+                  loading={assignees.isFetching || assigneeSearch !== debouncedAssigneeSearch} disabled={!canAssign || (assignmentMode === "TEAM" && !team)}
+                />
               )}
-            </FormField>
-            {assignees.isError && canAssign ? <p role="alert" className="text-sm text-destructive sm:col-span-2">دریافت فهرست مسئول‌ها ناموفق بود.<Button type="button" variant="ghost" onClick={() => void assignees.refetch()}>تلاش مجدد</Button></p> : null}
+            </FormField> : null}
+            {assignees.isError && canAssign && (assignmentMode === "TEAM" || assignmentMode === "USER") ? <p role="alert" className="text-sm text-destructive sm:col-span-2">دریافت فهرست مسئول‌ها ناموفق بود.<Button type="button" variant="ghost" onClick={() => void assignees.refetch()}>تلاش مجدد</Button></p> : null}
             <FormField
               label="توضیح داخلی بررسی و ارجاع"
               optional

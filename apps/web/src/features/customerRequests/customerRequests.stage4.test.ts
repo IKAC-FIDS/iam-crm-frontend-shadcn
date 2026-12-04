@@ -73,6 +73,12 @@ describe("customer request Stage 4 API", () => {
     expect(await internalRequestApi.assignees()).toEqual([{ id: "u1", fullName: "مسئول تست" }])
   })
 
+  it("filters assignees on the server by selected team and search", async () => {
+    api.get.mockResolvedValue({ data: { success: true, data: [], meta: { total: 0, page: 1, limit: 100, totalPages: 0 } } })
+    await internalRequestApi.assignees({ teamId: "team-1", search: "test" })
+    expect(api.get).toHaveBeenCalledWith("/users/assignee-options", { params: { page: 1, limit: 100, teamId: "team-1", search: "test" } })
+  })
+
   it("preserves the optimistic revision in triage updates", async () => {
     api.patch.mockResolvedValue({ data: { success: true, data: { id: "r1" } } })
 
