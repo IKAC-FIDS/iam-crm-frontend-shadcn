@@ -449,6 +449,7 @@ function ContextCard({
         title={detail.sections.context}
       />
       <div className="grid gap-3 p-4">
+        {task.customerRequests?.map(request => <ContextLink key={request.id} icon={<BriefcaseBusiness className="size-4" />} label="درخواست مشتری مرتبط" value={`${request.trackingNumber ? `${request.trackingNumber} — ` : ""}${request.title}`} to={`/customer-requests/${request.id}`} />)}
         <ContextLink
           icon={
             <IdentityAvatar

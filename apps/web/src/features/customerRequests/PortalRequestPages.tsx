@@ -497,7 +497,7 @@ export function PortalRequestDetailPage() {
           <CardTitle>تاریخچه وضعیت</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {r.histories?.map((h) => (
+          {r.histories?.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).map((h) => (
             <div key={h.id} className="border-s-2 border-primary ps-4">
               <strong className="text-sm">
                 {requestStatusFa[h.newStatus]}

@@ -16,6 +16,7 @@ export interface TaskUser {
 }
 
 export interface Task {
+  customerRequests?: Array<{ id: string; title: string; trackingNumber: string | null; companyId: string; status: string }>
   id: string
   title: string
   description?: string | null

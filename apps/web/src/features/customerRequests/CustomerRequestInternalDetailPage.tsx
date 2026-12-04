@@ -30,7 +30,6 @@ import { formatJalaliDateTime } from "@/lib/date/jalali"
 import { useAuthStore } from "@/store/authStore"
 import { Button } from "@workspace/ui/components/button"
 import { FormField } from "@workspace/ui/components/form-field"
-import { Input } from "@workspace/ui/components/input"
 import { NativeSelect } from "@workspace/ui/components/native-select"
 import { Textarea } from "@workspace/ui/components/textarea"
 
@@ -57,11 +56,7 @@ const routingFa: Record<RequestRoutingDestination, string> = {
   OPPORTUNITY: "فرصت فروش",
 }
 
-const targetTypeFa = {
-  TASK: "کار",
-  OPPORTUNITY: "فرصت",
-  TECHNICAL_DOCUMENT: "سند فنی",
-} as const
+type CrmTargetType = "TASK" | "OPPORTUNITY" | "TECHNICAL_DOCUMENT"
 
 function mutationError(error: unknown, fallback: string) {
   const normalized = normalizeAppError(error, fallback)
@@ -87,9 +82,7 @@ function CustomerRequestOperationsPanel({
       "MANUAL"
   )
   const [reason, setReason] = useState(request.triageReason ?? "")
-  const [targetType, setTargetType] =
-    useState<keyof typeof targetTypeFa>("TASK")
-  const [targetId, setTargetId] = useState("")
+  const [creationKeys, setCreationKeys] = useState(() => ({ TASK: crypto.randomUUID(), OPPORTUNITY: crypto.randomUUID(), TECHNICAL_DOCUMENT: crypto.randomUUID() }))
   const [unlinkTarget, setUnlinkTarget] = useState<RequestCrmLink | null>(null)
 
   const assignees = useQuery({
@@ -144,15 +137,6 @@ function CustomerRequestOperationsPanel({
     onError: (error) =>
       mutationError(error, "ثبت تریاژ انجام نشد؛ صفحه را تازه‌سازی کنید."),
   })
-  const link = useMutation({
-    mutationFn: () =>
-      internalRequestApi.linkExisting(request.id, { targetType, targetId }),
-    onSuccess: () => {
-      setTargetId("")
-      refresh()
-    },
-    onError: (error) => mutationError(error, "پیوند رکورد انجام نشد."),
-  })
   const unlink = useMutation({
     mutationFn: (linkId: string) =>
       internalRequestApi.unlink(request.id, linkId, "حذف پیوند"),
@@ -163,9 +147,9 @@ function CustomerRequestOperationsPanel({
     onError: (error) => mutationError(error, "حذف پیوند انجام نشد."),
   })
   const create = useMutation({
-    mutationFn: (kind: keyof typeof targetTypeFa) => {
+    mutationFn: (kind: CrmTargetType) => {
       if (!user?.id) throw new Error("Authenticated user is required")
-      const idempotencyKey = crypto.randomUUID()
+      const idempotencyKey = creationKeys[kind]
       if (kind === "TASK") {
         return internalRequestApi.createLinkedTask(request.id, {
           title: request.title,
@@ -187,7 +171,11 @@ function CustomerRequestOperationsPanel({
         idempotencyKey,
       })
     },
-    onSuccess: refresh,
+    onSuccess: (_, kind) => {
+      setCreationKeys(current => ({ ...current, [kind]: crypto.randomUUID() }))
+      toast.success("رکورد ساخته و به درخواست پیوند شد.")
+      refresh()
+    },
     onError: (error) => mutationError(error, "ایجاد رکورد مرتبط انجام نشد."),
   })
 
@@ -407,46 +395,6 @@ function CustomerRequestOperationsPanel({
                 </Button>
               ) : null}
             </div>
-            <div className="grid min-w-0 gap-3 sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:items-end">
-              <FormField label="نوع رکورد">
-                {(fieldProps) => (
-                  <NativeSelect
-                    {...fieldProps}
-                    value={targetType}
-                    onChange={(event) =>
-                      setTargetType(
-                        event.target.value as keyof typeof targetTypeFa
-                      )
-                    }
-                  >
-                    {Object.entries(targetTypeFa).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                )}
-              </FormField>
-              <FormField label="شناسه رکورد موجود">
-                {(fieldProps) => (
-                  <Input
-                    {...fieldProps}
-                    dir="ltr"
-                    value={targetId}
-                    onChange={(event) => setTargetId(event.target.value)}
-                  />
-                )}
-              </FormField>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!targetId || link.isPending}
-                aria-busy={link.isPending || undefined}
-                onClick={() => link.mutate()}
-              >
-                {link.isPending ? "در حال پیوند..." : "پیوند"}
-              </Button>
-            </div>
           </div>
         ) : null}
       </ContentSection>
@@ -461,7 +409,7 @@ function CustomerRequestOperationsPanel({
           errorTitle="دریافت تاریخچه عملیاتی انجام نشد"
         >
           <ContentList>
-            {history.data?.map((item) => (
+            {history.data?.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).map((item) => (
               <ContentListItem key={item.id}>
                 <strong className="text-sm">{item.action}</strong>
                 <p className="mt-1 text-sm break-words text-muted-foreground">
@@ -641,7 +589,7 @@ export function CustomerRequestInternalDetailPage() {
             icon={History}
           >
             <ContentList>
-              {request.histories?.map((item) => (
+               {request.histories?.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).map((item) => (
                 <ContentListItem key={item.id}>
                   <StatusBadge tone={requestStatusTone[item.newStatus]}>
                     {requestStatusFa[item.newStatus]}
