@@ -35,13 +35,16 @@ describe("customer request Stage 4 API", () => {
       },
     })
 
-    await internalRequestApi.triageList({
+    const result = await internalRequestApi.triageList({
       page: 2,
       priority: "URGENT",
       assignedToId: "user-1",
       sortBy: "submittedAt",
       sortOrder: "desc",
     })
+    expect(result.data).toEqual([])
+    expect(result.meta.totalPages).toBe(0)
+    expect(result.meta.page).toBe(2)
 
     expect(api.get).toHaveBeenCalledWith("/customer-requests/triage", {
       params: expect.objectContaining({
@@ -51,6 +54,18 @@ describe("customer request Stage 4 API", () => {
         sortOrder: "desc",
       }),
     })
+  })
+
+  it("preserves pagination in the ordinary internal request list", async () => {
+    api.get.mockResolvedValue({ data: { success: true, data: [{ id: "r1" }], meta: { total: 1, page: 1, limit: 20, totalPages: 1 } } })
+    const result = await internalRequestApi.list()
+    expect(result.data[0].id).toBe("r1")
+    expect(result.meta.totalPages).toBe(1)
+  })
+
+  it("rejects malformed pagination instead of passing undefined metadata to the page", async () => {
+    api.get.mockResolvedValue({ data: { success: true, data: [] } })
+    await expect(internalRequestApi.triageList()).rejects.toThrow()
   })
 
   it("preserves the optimistic revision in triage updates", async () => {

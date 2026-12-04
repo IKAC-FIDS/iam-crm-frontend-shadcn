@@ -1,4 +1,6 @@
 import { api } from "@/lib/api"
+import { z } from "zod"
+import { parsePaginatedResponse } from "@/lib/pagination"
 import { unwrapApiResponse } from "@/lib/apiResponse"
 import { portalApi } from "@/features/portalAuth/portalAuth.api"
 import type {
@@ -17,6 +19,10 @@ import type {
 } from "./customerRequests.types"
 const unwrap = <T>(p: Promise<{ data: unknown }>) =>
   p.then((r) => unwrapApiResponse<T>(r.data))
+const requestPage = (p: Promise<{ data: unknown }>) =>
+  p.then(r => parsePaginatedResponse(r.data, z.custom<CustomerRequest>(value =>
+    !!value && typeof value === "object" && "id" in value && typeof value.id === "string"
+  )))
 export const portalRequestApi = {
   types: () => unwrap<RequestType[]>(portalApi.get("/portal/request-types")),
   type: (id: string) =>
@@ -93,10 +99,10 @@ export const internalRequestApi = {
       }>
     >(api.get(`/admin/customer-request-types/${id}/form-versions`)),
   list: (params?: Record<string, unknown>) =>
-    unwrap<Page<CustomerRequest>>(api.get("/customer-requests", { params })),
+    requestPage(api.get("/customer-requests", { params })),
   detail: (id: string) =>
     unwrap<CustomerRequest>(api.get(`/customer-requests/${id}`)),
-  triageList: (params?: Record<string, unknown>) => unwrap<Page<CustomerRequest>>(api.get("/customer-requests/triage", { params })),
+  triageList: (params?: Record<string, unknown>) => requestPage(api.get("/customer-requests/triage", { params })),
   triageOptions: () => unwrap<{ teams: Array<{ id: string; name: string; code: string }>; requestTypes: Array<{ id: string; displayName: string }> }>(api.get("/customer-requests/triage-options")),
   updateTriage: (id: string, input: { expectedRevision: number; priority?: RequestPriority; assignedToId?: string | null; responsibleTeamId?: string | null; routingDestination?: RequestRoutingDestination; internalReason?: string; completeTriage?: boolean }) => unwrap<CustomerRequest>(api.patch(`/customer-requests/${id}/triage`, input)),
   triageHistory: (id: string) => unwrap<RequestOperationalHistory[]>(api.get(`/customer-requests/${id}/triage-history`)),
