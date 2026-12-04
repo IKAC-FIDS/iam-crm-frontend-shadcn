@@ -1,5 +1,7 @@
-import { useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
+import { getCompanyOption, getCompanyOptions } from "@/features/people/api/people.api"
+import { useQueryScope } from "@/lib/queryScope"
 import { FilePenLine, History, Settings2 } from "lucide-react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { toast } from "sonner"
@@ -151,6 +153,12 @@ export function CustomerRequestTypesAdminPage() {
 
 export function CustomerRequestTypeEditorPage() {
   const [companySearch, setCompanySearch] = useState("")
+  const [debouncedCompanySearch, setDebouncedCompanySearch] = useState("")
+  const companyScope = useQueryScope()
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedCompanySearch(companySearch), 250)
+    return () => window.clearTimeout(timer)
+  }, [companySearch])
   const { id = "" } = useParams(),
     navigate = useNavigate(),
     client = useQueryClient(),
@@ -164,8 +172,8 @@ export function CustomerRequestTypeEditorPage() {
       enabled: !!id,
     }),
     companies = useQuery({
-      queryKey: ["customer-request-companies"],
-      queryFn: internalRequestApi.companies,
+      queryKey: ["customer-request-company-options", companyScope, debouncedCompanySearch],
+      queryFn: () => getCompanyOptions(debouncedCompanySearch),
     }),
     type = types.data?.find((x) => x.id === id),
     latest =
@@ -228,6 +236,11 @@ export function CustomerRequestTypeEditorPage() {
   const selectedCompanies = new Set(
     type?.companyAvailability?.map((item) => item.companyId) ?? []
   )
+  const selectedCompanyDetails = useQueries({ queries: [...selectedCompanies].map(companyId => ({
+    queryKey: ["customer-request-company-option", companyScope, companyId],
+    queryFn: () => getCompanyOption(companyId),
+    staleTime: 60000,
+  })) })
   const update = (index: number, patch: Partial<FormField>) =>
     setSchema({
       fields: value.fields.map((f, i) =>
@@ -355,7 +368,7 @@ export function CustomerRequestTypeEditorPage() {
                 محدود به شرکت‌های منتخب
               </p>
               <SearchableOptionSelect
-                options={(companies.data ?? []).filter(company => `${company.brandName ?? ""} ${company.legalName}`.toLocaleLowerCase().includes(companySearch.trim().toLocaleLowerCase())).map(company => ({ id: company.id, label: company.brandName || company.legalName, secondary: company.brandName ? company.legalName : undefined }))}
+                options={(companySearch !== debouncedCompanySearch ? [] : companies.data?.data ?? []).map(company => ({ id: company.id, label: company.brandName || company.legalName, secondary: company.brandName ? company.legalName : undefined }))}
                 selectedValues={[...selectedCompanies]}
                 onSelectedValuesChange={values => availability.mutate(values)}
                 onChange={() => {}}
@@ -365,16 +378,18 @@ export function CustomerRequestTypeEditorPage() {
                 searchPlaceholder="نام تجاری یا نام حقوقی شرکت..."
                 ariaLabel="انتخاب شرکت‌های مجاز"
                 disabled={availability.isPending || metadata.isPending}
-                loading={companies.isLoading}
+                loading={companies.isFetching || companySearch !== debouncedCompanySearch}
                 allowEmpty={false}
               />
+              {companies.isError ? <p role="alert" className="mt-2 text-sm text-destructive">جست‌وجوی شرکت‌ها انجام نشد.<Button type="button" variant="ghost" onClick={() => void companies.refetch()}>تلاش مجدد</Button></p> : null}
+              {companies.data && companies.data.meta.total > companies.data.data.length ? <p className="mt-2 text-xs text-muted-foreground">۱۰ نتیجهٔ اول نمایش داده می‌شود؛ برای یافتن شرکت، نام دقیق‌تری وارد کنید.</p> : null}
               <p className="mt-2 text-xs leading-6 text-muted-foreground">انتخاب یا حذف شرکت به‌صورت خودکار ذخیره می‌شود و دسترسی را به شرکت‌های منتخب محدود می‌کند.</p>
               <section className="mt-4 rounded-2xl border bg-muted/20 p-4" aria-label="شرکت‌های انتخاب‌شده">
                 <h3 className="mb-3 text-sm font-bold">شرکت‌های انتخاب‌شده ({selectedCompanies.size.toLocaleString("fa-IR")})</h3>
                 {type?.availabilityPolicy === "ALL_PORTAL_COMPANIES" ? <p className="mb-3 text-xs leading-6 text-muted-foreground">اکنون همه شرکت‌های مجاز پرتال دسترسی دارند؛ فهرست زیر محدودیت فعال نیست.</p> : null}
                 <div className="flex flex-wrap gap-2">
                   {[...selectedCompanies].map(companyId => {
-                    const company = companies.data?.find(item => item.id === companyId)
+                    const company = selectedCompanyDetails.find(query => query.data?.id === companyId)?.data ?? companies.data?.data.find(item => item.id === companyId)
                     return <span key={companyId} className="flex max-w-full items-center gap-2 rounded-lg border bg-background px-3 py-1.5 text-xs"><span className="break-words">{company?.brandName || company?.legalName || companyId}</span><Button type="button" size="sm" variant="ghost" disabled={availability.isPending || metadata.isPending} aria-label={`حذف ${company?.brandName || company?.legalName || companyId}`} onClick={() => availability.mutate([...selectedCompanies].filter(value => value !== companyId))}>حذف</Button></span>
                   })}
                 </div>
