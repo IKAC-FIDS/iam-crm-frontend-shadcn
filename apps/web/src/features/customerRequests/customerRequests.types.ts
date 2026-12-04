@@ -26,6 +26,7 @@ export type FieldType =
   | "INFO"
   | "SECTION"
 export interface FormField {
+  optionSource?: string
   key: string
   type: FieldType
   label: string

@@ -25,6 +25,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge"
 import { SearchableOptionSelect } from "@/components/shared/SearchableOptionSelect"
 import { normalizeAppError } from "@/lib/appError"
 import { DynamicRequestForm } from "./DynamicRequestForm"
+import { RequestFieldOptionsEditor } from "./RequestFieldOptionsEditor"
 import { internalRequestApi } from "./customerRequests.api"
 import type {
   FieldType,
@@ -486,30 +487,7 @@ export function CustomerRequestTypeEditorPage() {
                     الزامی
                   </label>
                   {["SELECT", "MULTI_SELECT", "RADIO"].includes(f.type) && (
-                    <FormFieldControl
-                      className="sm:col-span-2"
-                      label="گزینه‌های قابل انتخاب"
-                      description="گزینه‌ها را با ویرگول از هم جدا کنید."
-                    >
-                      {(fieldProps) => (
-                        <Input
-                          {...fieldProps}
-                          placeholder="مثلاً فوری، عادی، کم‌اهمیت"
-                          value={f.options?.map((o) => o.label).join(",") ?? ""}
-                          onChange={(event) =>
-                            update(i, {
-                              options: event.target.value
-                                .split(",")
-                                .filter(Boolean)
-                                .map((option) => ({
-                                  value: option.trim().replace(/\s+/g, "_"),
-                                  label: option.trim(),
-                                })),
-                            })
-                          }
-                        />
-                      )}
-                    </FormFieldControl>
+                    <RequestFieldOptionsEditor field={f} onChange={patch => update(i, patch)} />
                   )}
                   <Button
                     type="button"
