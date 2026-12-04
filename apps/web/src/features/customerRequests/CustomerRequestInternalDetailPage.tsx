@@ -635,34 +635,6 @@ export function CustomerRequestInternalDetailPage() {
             )}
           </ContentSection>
 
-          <ContentSection
-            title="تاریخچه وضعیت"
-            description="تغییرات وضعیت قابل مشاهده برای پیگیری درخواست"
-            icon={History}
-          >
-            <ContentList>
-               {request.histories?.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).map((item) => (
-                <ContentListItem key={item.id}>
-                  <StatusBadge tone={requestStatusTone[item.newStatus]}>
-                    {requestStatusFa[item.newStatus]}
-                  </StatusBadge>
-                  <p className="mt-2 text-sm break-words text-muted-foreground">
-                    {item.customerVisibleExplanation ||
-                      item.internalReason ||
-                      "بدون توضیح"}
-                  </p>
-                  <time className="mt-1 block text-xs text-muted-foreground">
-                    {formatJalaliDateTime(item.createdAt)}
-                  </time>
-                </ContentListItem>
-              ))}
-              {!request.histories?.length ? (
-                <p className="text-sm text-muted-foreground">
-                  هنوز تغییری در وضعیت ثبت نشده است.
-                </p>
-              ) : null}
-            </ContentList>
-          </ContentSection>
           {request.status !== "DRAFT" ? <RequestCommunicationPanel key={`${communicationScope}:${request.id}`} requestId={request.id} internal canManage={canReply} /> : null}
         </main>
 
@@ -735,6 +707,30 @@ export function CustomerRequestInternalDetailPage() {
               </FormField>
             </div>
           </FormSection>
+          <ContentSection
+            title="تاریخچه وضعیت"
+            description="تغییرات وضعیت قابل مشاهده برای پیگیری درخواست"
+            icon={History}
+          >
+            <ContentList>
+              {request.histories?.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).map((item) => (
+                <ContentListItem key={item.id}>
+                  <StatusBadge tone={requestStatusTone[item.newStatus]}>
+                    {requestStatusFa[item.newStatus]}
+                  </StatusBadge>
+                  <p className="mt-2 text-sm break-words text-muted-foreground">
+                    {item.customerVisibleExplanation || item.internalReason || "بدون توضیح"}
+                  </p>
+                  <time className="mt-1 block text-xs text-muted-foreground">
+                    {formatJalaliDateTime(item.createdAt)}
+                  </time>
+                </ContentListItem>
+              ))}
+              {!request.histories?.length ? (
+                <p className="text-sm text-muted-foreground">هنوز تغییری در وضعیت ثبت نشده است.</p>
+              ) : null}
+            </ContentList>
+          </ContentSection>
         </aside>
       </div>
     </div>
