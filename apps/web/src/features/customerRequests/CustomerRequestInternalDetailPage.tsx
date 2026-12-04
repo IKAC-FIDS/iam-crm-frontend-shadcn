@@ -35,6 +35,7 @@ import { Textarea } from "@workspace/ui/components/textarea"
 
 import { DynamicRequestForm } from "./DynamicRequestForm"
 import { internalRequestApi } from "./customerRequests.api"
+import { deleteTask } from "@/features/tasks/api/tasks.api"
 import {
   requestPriorityFa,
   requestPriorityTone,
@@ -84,6 +85,7 @@ function CustomerRequestOperationsPanel({
   const [reason, setReason] = useState(request.triageReason ?? "")
   const [creationKeys, setCreationKeys] = useState(() => ({ TASK: crypto.randomUUID(), OPPORTUNITY: crypto.randomUUID(), TECHNICAL_DOCUMENT: crypto.randomUUID() }))
   const [unlinkTarget, setUnlinkTarget] = useState<RequestCrmLink | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<RequestCrmLink | null>(null)
 
   const assignees = useQuery({
     queryKey: ["customer-request-assignees"],
@@ -113,6 +115,8 @@ function CustomerRequestOperationsPanel({
       queryKey: ["customer-request-triage-history", request.id],
     })
     void client.invalidateQueries({ queryKey: ["customer-requests-inbox"] })
+    void client.invalidateQueries({ queryKey: ["customer-request-timeline", request.id] })
+    void client.invalidateQueries({ queryKey: ["tasks"] })
   }
 
   const triage = useMutation({
@@ -177,6 +181,16 @@ function CustomerRequestOperationsPanel({
       refresh()
     },
     onError: (error) => mutationError(error, "ایجاد رکورد مرتبط انجام نشد."),
+  })
+  const removeTask = useMutation({
+    mutationFn: (taskId: string) => deleteTask(taskId),
+    onSuccess: () => {
+      setDeleteTarget(null)
+      toast.success("کار حذف شد؛ سابقهٔ ارتباط در درخواست باقی می‌ماند.")
+      refresh()
+      void client.invalidateQueries({ queryKey: ["tasks"] })
+    },
+    onError: error => mutationError(error, "حذف کار انجام نشد."),
   })
 
   const canAssign = permissions.includes("customer-request:assign")
@@ -342,11 +356,13 @@ function CustomerRequestOperationsPanel({
                       type="button"
                       variant="ghost"
                       size="sm"
+                      disabled={unlink.isPending || removeTask.isPending}
                       onClick={() => setUnlinkTarget(item)}
                     >
                       حذف پیوند
                     </Button>
                   ) : null}
+                  {item.task && permissions.includes("task:delete") ? <Button type="button" variant="destructive" size="sm" disabled={removeTask.isPending || unlink.isPending} onClick={() => setDeleteTarget(item)}>حذف کار</Button> : null}
                 </ContentListItem>
               )
             })}
@@ -411,7 +427,7 @@ function CustomerRequestOperationsPanel({
           <ContentList>
             {history.data?.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).map((item) => (
               <ContentListItem key={item.id}>
-                <strong className="text-sm">{item.action}</strong>
+                 <strong className="text-sm">{item.action === "CRM_TASK_DELETED" ? "حذف کار مرتبط" : item.action}</strong>
                 <p className="mt-1 text-sm break-words text-muted-foreground">
                   {item.actor.fullName}
                   {item.internalReason ? ` · ${item.internalReason}` : ""}
@@ -430,6 +446,7 @@ function CustomerRequestOperationsPanel({
         </QueryContent>
       </ContentSection>
 
+      <ConfirmDialog open={Boolean(deleteTarget)} onOpenChange={open => { if (!open) setDeleteTarget(null) }} title="حذف کامل کار" description={`کار «${deleteTarget?.task?.title ?? ""}» از سیستم حذف می‌شود، نه فقط پیوند آن. ارتباط آن با سایر درخواست‌ها نیز قطع می‌شود. این عملیات قابل بازگشت نیست.`} confirmLabel="حذف کامل کار" isPending={removeTask.isPending} onConfirm={() => { if (deleteTarget?.task) removeTask.mutate(deleteTarget.task.id) }} />
       <ConfirmDialog
         open={Boolean(unlinkTarget)}
         onOpenChange={(open) => {

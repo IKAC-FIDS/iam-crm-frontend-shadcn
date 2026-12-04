@@ -46,6 +46,7 @@ import {
 import { TaskFormDialog } from "../components/TaskFormDialog"
 import { TaskReviewSection } from "../components/TaskReviewSection"
 import { TaskActivitiesSection } from "../components/TaskActivitiesSection"
+import { TaskRequestLinks } from "../components/TaskRequestLinks"
 import { canReassignTask } from "../taskPermissions"
 import { useTask } from "../hooks/useTasks"
 import type { Task } from "../types/task.types"
@@ -449,7 +450,7 @@ function ContextCard({
         title={detail.sections.context}
       />
       <div className="grid gap-3 p-4">
-        {task.customerRequests?.map(request => <ContextLink key={request.id} icon={<BriefcaseBusiness className="size-4" />} label="درخواست مشتری مرتبط" value={`${request.trackingNumber ? `${request.trackingNumber} — ` : ""}${request.title}`} to={`/customer-requests/${request.id}`} />)}
+        <TaskRequestLinks task={task} />
         <ContextLink
           icon={
             <IdentityAvatar
