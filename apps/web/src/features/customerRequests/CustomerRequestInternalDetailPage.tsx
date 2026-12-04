@@ -220,7 +220,7 @@ function CustomerRequestOperationsPanel({
     <div className="grid min-w-0 gap-4">
       {permissions.includes("customer-request:triage") ? (
         <FormSection
-          title="بررسی اولیه و ارجاع داخلی"
+          title="تعیین مسئول و مسیر رسیدگی"
           description="اولویت، تیم، مسئول رسیدگی و مسیر پیشنهادی را تعیین کنید. ایجاد کار، فرصت یا سند فنی از بخش رکوردهای مرتبط انجام می‌شود."
           footer={
             <div className="flex justify-end">
