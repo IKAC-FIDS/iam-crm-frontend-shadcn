@@ -31,6 +31,8 @@ export function SearchableOptionSelect({
   allowCustom = false,
   customLabel = "استفاده از مقدار جدید",
   searchable = true,
+  selectedValues,
+  onSelectedValuesChange,
 }: {
   value?: string
   options: SearchableOption[]
@@ -47,6 +49,8 @@ export function SearchableOptionSelect({
   allowCustom?: boolean
   customLabel?: string
   searchable?: boolean
+  selectedValues?: string[]
+  onSelectedValuesChange?: (values: string[]) => void
 }) {
   const [open, setOpen] = useState(false)
   const selected = options.find((option) => option.id === value)
@@ -69,7 +73,7 @@ export function SearchableOptionSelect({
             selected ? "truncate" : "truncate text-[var(--app-text-secondary)]"
           }
         >
-          {selected?.label || (value ? "مقدار انتخاب‌شده" : placeholder)}
+          {selectedValues ? (selectedValues.length ? `${selectedValues.length.toLocaleString("fa-IR")} مورد انتخاب شده` : placeholder) : selected?.label || (value ? "مقدار انتخاب‌شده" : placeholder)}
         </span>
         <ChevronsUpDown className="size-4 shrink-0 text-[var(--app-icon-muted)]" />
       </PopoverTrigger>
@@ -133,8 +137,14 @@ export function SearchableOptionSelect({
               <button
                 key={option.id}
                 type="button"
+                disabled={disabled}
+                aria-pressed={selectedValues ? selectedValues.includes(option.id) : undefined}
                 className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-start hover:bg-[var(--app-primary-soft)]"
                 onClick={() => {
+                  if (selectedValues) {
+                    onSelectedValuesChange?.(selectedValues.includes(option.id) ? selectedValues.filter(id => id !== option.id) : [...selectedValues, option.id])
+                    return
+                  }
                   onChange(option.id)
                   onSearchChange("")
                   setOpen(false)
@@ -150,7 +160,7 @@ export function SearchableOptionSelect({
                     </span>
                   ) : null}
                 </span>
-                {value === option.id ? (
+                {(selectedValues ? selectedValues.includes(option.id) : value === option.id) ? (
                   <Check className="size-4 shrink-0 text-[var(--app-primary)]" />
                 ) : null}
               </button>

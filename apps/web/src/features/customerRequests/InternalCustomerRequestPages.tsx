@@ -20,6 +20,7 @@ import { FormSection } from "@/components/shared/FormSection"
 import { PageHero } from "@/components/shared/PageHero"
 import { QueryContent } from "@/components/shared/QueryContent"
 import { StatusBadge } from "@/components/shared/StatusBadge"
+import { SearchableOptionSelect } from "@/components/shared/SearchableOptionSelect"
 import { normalizeAppError } from "@/lib/appError"
 import { DynamicRequestForm } from "./DynamicRequestForm"
 import { internalRequestApi } from "./customerRequests.api"
@@ -149,6 +150,7 @@ export function CustomerRequestTypesAdminPage() {
 }
 
 export function CustomerRequestTypeEditorPage() {
+  const [companySearch, setCompanySearch] = useState("")
   const { id = "" } = useParams(),
     navigate = useNavigate(),
     client = useQueryClient(),
@@ -352,27 +354,32 @@ export function CustomerRequestTypeEditorPage() {
               <p className="mb-2 text-sm font-medium">
                 محدود به شرکت‌های منتخب
               </p>
-              <div className="grid max-h-48 gap-2 overflow-auto rounded-lg border p-3 sm:grid-cols-2">
-                {companies.data?.map((company) => (
-                  <label
-                    key={company.id}
-                    className="flex items-center gap-2 text-sm"
-                  >
-                    <input
-                      type="checkbox"
-                      disabled={availability.isPending}
-                      checked={selectedCompanies.has(company.id)}
-                      onChange={(event) => {
-                        const next = new Set(selectedCompanies)
-                        if (event.target.checked) next.add(company.id)
-                        else next.delete(company.id)
-                        availability.mutate([...next])
-                      }}
-                    />
-                    {company.brandName || company.legalName}
-                  </label>
-                ))}
-              </div>
+              <SearchableOptionSelect
+                options={(companies.data ?? []).filter(company => `${company.brandName ?? ""} ${company.legalName}`.toLocaleLowerCase().includes(companySearch.trim().toLocaleLowerCase())).map(company => ({ id: company.id, label: company.brandName || company.legalName, secondary: company.brandName ? company.legalName : undefined }))}
+                selectedValues={[...selectedCompanies]}
+                onSelectedValuesChange={values => availability.mutate(values)}
+                onChange={() => {}}
+                search={companySearch}
+                onSearchChange={setCompanySearch}
+                placeholder="جست‌وجو و انتخاب شرکت‌ها"
+                searchPlaceholder="نام تجاری یا نام حقوقی شرکت..."
+                ariaLabel="انتخاب شرکت‌های مجاز"
+                disabled={availability.isPending || metadata.isPending}
+                loading={companies.isLoading}
+                allowEmpty={false}
+              />
+              <p className="mt-2 text-xs leading-6 text-muted-foreground">انتخاب یا حذف شرکت به‌صورت خودکار ذخیره می‌شود و دسترسی را به شرکت‌های منتخب محدود می‌کند.</p>
+              <section className="mt-4 rounded-2xl border bg-muted/20 p-4" aria-label="شرکت‌های انتخاب‌شده">
+                <h3 className="mb-3 text-sm font-bold">شرکت‌های انتخاب‌شده ({selectedCompanies.size.toLocaleString("fa-IR")})</h3>
+                {type?.availabilityPolicy === "ALL_PORTAL_COMPANIES" ? <p className="mb-3 text-xs leading-6 text-muted-foreground">اکنون همه شرکت‌های مجاز پرتال دسترسی دارند؛ فهرست زیر محدودیت فعال نیست.</p> : null}
+                <div className="flex flex-wrap gap-2">
+                  {[...selectedCompanies].map(companyId => {
+                    const company = companies.data?.find(item => item.id === companyId)
+                    return <span key={companyId} className="flex max-w-full items-center gap-2 rounded-lg border bg-background px-3 py-1.5 text-xs"><span className="break-words">{company?.brandName || company?.legalName || companyId}</span><Button type="button" size="sm" variant="ghost" disabled={availability.isPending || metadata.isPending} aria-label={`حذف ${company?.brandName || company?.legalName || companyId}`} onClick={() => availability.mutate([...selectedCompanies].filter(value => value !== companyId))}>حذف</Button></span>
+                  })}
+                </div>
+                {!selectedCompanies.size ? <p className="text-xs text-muted-foreground">هنوز شرکتی انتخاب نشده است.</p> : null}
+              </section>
             </div>
           </div>
         </FormSection>
