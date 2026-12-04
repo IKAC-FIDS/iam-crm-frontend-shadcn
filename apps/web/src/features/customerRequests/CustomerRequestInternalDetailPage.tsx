@@ -91,7 +91,7 @@ function CustomerRequestOperationsPanel({
   const [archiveTarget, setArchiveTarget] = useState<RequestCrmLink | null>(null)
 
   const assignees = useQuery({
-    queryKey: ["customer-request-assignees"],
+    queryKey: ["customer-request-assignees", user?.id, user?.organizationId],
     queryFn: internalRequestApi.assignees,
   })
   const options = useQuery({
@@ -220,8 +220,8 @@ function CustomerRequestOperationsPanel({
     <div className="grid min-w-0 gap-4">
       {permissions.includes("customer-request:triage") ? (
         <FormSection
-          title="تریاژ و ارجاع داخلی"
-          description="اولویت، مسئول رسیدگی و مسیر عملیاتی این درخواست را ثبت کنید."
+          title="بررسی اولیه و ارجاع داخلی"
+          description="اولویت، تیم، مسئول رسیدگی و مسیر پیشنهادی را تعیین کنید. ایجاد کار، فرصت یا سند فنی از بخش رکوردهای مرتبط انجام می‌شود."
           footer={
             <div className="flex justify-end">
               <Button
@@ -230,7 +230,7 @@ function CustomerRequestOperationsPanel({
                 aria-busy={triage.isPending || undefined}
                 onClick={() => triage.mutate()}
               >
-                {triage.isPending ? "در حال ثبت..." : "ثبت تریاژ"}
+                {triage.isPending ? "در حال ثبت..." : "ثبت بررسی و ارجاع"}
               </Button>
             </div>
           }
@@ -254,22 +254,21 @@ function CustomerRequestOperationsPanel({
               )}
             </FormField>
             <FormField
-              label="مسئول"
-              disabled={!canAssign}
+              label="مقصد عملیاتی"
+              disabled={!canRoute}
               description={
-                canAssign ? undefined : "مجوز تغییر مسئول برای شما فعال نیست."
+                canRoute ? undefined : "مجوز تغییر مقصد عملیاتی برای شما فعال نیست."
               }
             >
               {(fieldProps) => (
                 <NativeSelect
                   {...fieldProps}
-                  value={assignee}
-                  onChange={(event) => setAssignee(event.target.value)}
+                  value={routing}
+                  onChange={(event) => setRouting(event.target.value as RequestRoutingDestination)}
                 >
-                  <option value="">بدون مسئول</option>
-                  {assignees.data?.map((person) => (
-                    <option key={person.id} value={person.id}>
-                      {person.fullName || person.label || person.email}
+                  {Object.entries(routingFa).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
                     </option>
                   ))}
                 </NativeSelect>
@@ -300,32 +299,30 @@ function CustomerRequestOperationsPanel({
               )}
             </FormField>
             <FormField
-              label="مقصد عملیاتی"
-              disabled={!canRoute}
+              label="مسئول"
+              disabled={!canAssign || assignees.isFetching || assignees.isError}
               description={
-                canRoute
-                  ? undefined
-                  : "مجوز تغییر مقصد عملیاتی برای شما فعال نیست."
+                !canAssign ? "مجوز تغییر مسئول برای شما فعال نیست." : assignees.isFetching ? "در حال دریافت کاربران..." : assignees.isError ? "دریافت مسئول‌ها انجام نشد." : undefined
               }
             >
               {(fieldProps) => (
                 <NativeSelect
                   {...fieldProps}
-                  value={routing}
-                  onChange={(event) =>
-                    setRouting(event.target.value as RequestRoutingDestination)
-                  }
+                  value={assignee}
+                  onChange={(event) => setAssignee(event.target.value)}
                 >
-                  {Object.entries(routingFa).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
+                  <option value="">بدون مسئول</option>
+                  {assignees.data?.map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.fullName || person.label || person.email}
                     </option>
                   ))}
                 </NativeSelect>
               )}
             </FormField>
+            {assignees.isError && canAssign ? <p role="alert" className="text-sm text-destructive sm:col-span-2">دریافت فهرست مسئول‌ها ناموفق بود.<Button type="button" variant="ghost" onClick={() => void assignees.refetch()}>تلاش مجدد</Button></p> : null}
             <FormField
-              label="دلیل داخلی تریاژ"
+              label="توضیح داخلی بررسی و ارجاع"
               optional
               className="sm:col-span-2"
             >

@@ -68,6 +68,11 @@ describe("customer request Stage 4 API", () => {
     await expect(internalRequestApi.triageList()).rejects.toThrow()
   })
 
+  it("extracts assignees from the standard paginated envelope", async () => {
+    api.get.mockResolvedValue({ data: { success: true, data: [{ id: "u1", fullName: "مسئول تست" }], meta: { total: 1, page: 1, limit: 100, totalPages: 1 } } })
+    expect(await internalRequestApi.assignees()).toEqual([{ id: "u1", fullName: "مسئول تست" }])
+  })
+
   it("preserves the optimistic revision in triage updates", async () => {
     api.patch.mockResolvedValue({ data: { success: true, data: { id: "r1" } } })
 
