@@ -248,9 +248,10 @@ export function CustomerRequestTypeEditorPage() {
       ),
     })
   const editorQuery = {
-    isLoading: types.isLoading || versions.isLoading || companies.isLoading,
-    isError: types.isError || versions.isError || companies.isError,
-    error: types.error || versions.error || companies.error,
+    // Search options load independently: replacing the page unmounts the open popover.
+    isLoading: types.isLoading || versions.isLoading,
+    isError: types.isError || versions.isError,
+    error: types.error || versions.error,
     refetch: () =>
       Promise.all([types.refetch(), versions.refetch(), companies.refetch()]),
   }
@@ -276,9 +277,7 @@ export function CustomerRequestTypeEditorPage() {
           accessBadge={{ label: "مدیریت نوع درخواست", icon: FilePenLine }}
           onBack={() => navigate("/admin/customer-request-types")}
           onRefresh={() => editorQuery.refetch()}
-          refreshing={
-            types.isFetching || versions.isFetching || companies.isFetching
-          }
+          refreshing={types.isFetching || versions.isFetching}
           metadata={
             <>
               <StatusBadge
