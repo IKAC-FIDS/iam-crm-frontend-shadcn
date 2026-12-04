@@ -86,7 +86,7 @@ export function CustomerRequestsInboxPage() {
 
   const assignees = useQuery({
     queryKey: ["customer-request-assignees"],
-    queryFn: internalRequestApi.assignees,
+    queryFn: () => internalRequestApi.assignees(),
   })
   const options = useQuery({
     queryKey: ["customer-request-triage-options"],

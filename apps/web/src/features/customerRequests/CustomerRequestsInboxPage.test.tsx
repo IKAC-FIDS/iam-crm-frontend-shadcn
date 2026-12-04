@@ -130,6 +130,7 @@ describe("CustomerRequestsInboxPage", () => {
     expect(within(mobileCard).getByText("نمونه")).toBeVisible()
     expect(within(mobileCard).getByText("نصب")).toBeVisible()
     expect(within(mobileCard).getByText("کارشناس پشتیبانی")).toBeVisible()
+    expect(internalRequestApi.assignees).toHaveBeenCalledWith()
   })
 
   it("distinguishes true empty from filtered empty and clears filters", async () => {
