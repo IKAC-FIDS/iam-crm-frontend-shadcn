@@ -31,7 +31,7 @@ export function RequestCommunicationPanel({ requestId, internal = false, canMana
     setPending(true)
     try {
       await http.post(`${base}/${action}`, { body: body.trim(), attachmentIds: files.map(file => file.id), clientRequestId: requestKey, ...(internal && action === "messages" ? { visibility } : {}), ...(action !== "messages" ? { expectedRevision: query.data.revision } : {}) })
-      setBody(""); setFiles([]); setRequestKey(crypto.randomUUID()); setConfirm(null)
+      setBody(""); setFiles([]); setRequestKey(crypto.randomUUID()); setConfirm(null); setPage(1)
       await client.invalidateQueries({ queryKey: [internal ? "customer-request-communication" : "portal-request-communication", requestId] })
       await client.invalidateQueries({ queryKey: [internal ? "customer-request-internal" : "portal-request", requestId] })
       await timeline.refetch()
@@ -63,7 +63,7 @@ export function RequestCommunicationPanel({ requestId, internal = false, canMana
     catch (error) { toast.error(getApiErrorMessage(error, "دریافت پیوست انجام نشد")) }
   }
   async function read() {
-    const position = query.data?.data.at(-1)?.position
+    const position = query.data?.data.reduce((highest, message) => BigInt(message.position) > BigInt(highest) ? message.position : highest, "0")
     if (!position || internal) return
     try { await http.post(`${base}/read`, { position }); await query.refetch() }
     catch (error) { toast.error(getApiErrorMessage(error, "ثبت خواندن انجام نشد")) }
