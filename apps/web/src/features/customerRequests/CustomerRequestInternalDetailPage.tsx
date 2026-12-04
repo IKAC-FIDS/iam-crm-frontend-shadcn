@@ -10,11 +10,17 @@ import {
   Link2,
   Route,
   UserRound,
+  Unlink,
+  Trash2,
+  Archive,
+  Plus,
 } from "lucide-react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { toast } from "sonner"
 
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog"
+import { ResponsiveModal } from "@/components/shared/ResponsiveModal"
+import { EntityRowActions } from "@/components/shared/EntityRowActions"
 import {
   ContentList,
   ContentListItem,
@@ -108,10 +114,6 @@ function CustomerRequestOperationsPanel({
     queryKey: ["customer-request-selected-assignee", user?.id, user?.organizationId, team, assignee],
     enabled: Boolean(assignee),
     queryFn: async () => (await internalRequestApi.assignees({ selectedId: assignee, ...(team && { teamId: team }) }))[0] ?? null,
-  })
-  const history = useQuery({
-    queryKey: ["customer-request-triage-history", request.id],
-    queryFn: () => internalRequestApi.triageHistory(request.id),
   })
   const links = useQuery({
     queryKey: ["customer-request-links", request.id],
@@ -358,7 +360,13 @@ function CustomerRequestOperationsPanel({
         title="رکوردهای مرتبط CRM"
         description="کارها، فرصت‌ها و اسناد فنی متصل به این درخواست"
         icon={Link2}
+        action={canLink ? <div className="flex flex-wrap gap-2">
+          {permissions.includes("task:create") ? <Button type="button" size="sm" variant="outline" aria-label="ایجاد کار" title="ایجاد کار" disabled={create.isPending} onClick={() => create.mutate("TASK")}><Plus className="size-4" />کار</Button> : null}
+          {permissions.includes("opportunity:create") ? <Button type="button" size="sm" variant="outline" aria-label="ایجاد فرصت" title="ایجاد فرصت" disabled={create.isPending} onClick={() => create.mutate("OPPORTUNITY")}><Plus className="size-4" />فرصت</Button> : null}
+          {permissions.includes("technical-document:manage") ? <Button type="button" size="sm" variant="outline" aria-label="ایجاد سند فنی" title="ایجاد سند فنی" disabled={create.isPending} onClick={() => create.mutate("TECHNICAL_DOCUMENT")}><Plus className="size-4" />سند فنی</Button> : null}
+        </div> : undefined}
       >
+        <div className="max-h-80 overflow-y-auto overscroll-contain pe-1" role="region" aria-label="فهرست رکوردهای مرتبط" tabIndex={0}>
         <QueryContent
           query={links}
           errorTitle="دریافت رکوردهای مرتبط انجام نشد"
@@ -383,20 +391,11 @@ function CustomerRequestOperationsPanel({
                   >
                     {entity?.title}
                   </Link>
-                  {canLink ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={unlink.isPending || removeTask.isPending}
-                      onClick={() => setUnlinkTarget(item)}
-                    >
-                      حذف پیوند
-                    </Button>
-                  ) : null}
-                  {item.task && permissions.includes("task:delete") ? <Button type="button" variant="destructive" size="sm" disabled={removeTask.isPending || unlink.isPending} onClick={() => setDeleteTarget(item)}>حذف کار</Button> : null}
-                  {item.opportunity && permissions.includes("opportunity:archive") ? <Button type="button" variant="outline" size="sm" disabled={archiveRecord.isPending || unlink.isPending || Boolean(item.opportunity.archivedAt)} onClick={() => setArchiveTarget(item)}>{item.opportunity.archivedAt ? "فرصت بایگانی شده" : "بایگانی فرصت"}</Button> : null}
-                  {item.technicalDocument && permissions.includes("technical-document:manage") ? <Button type="button" variant="outline" size="sm" disabled={archiveRecord.isPending || unlink.isPending || item.technicalDocument.status === "ARCHIVED"} onClick={() => setArchiveTarget(item)}>{item.technicalDocument.status === "ARCHIVED" ? "سند بایگانی شده" : "بایگانی سند فنی"}</Button> : null}
+                   <EntityRowActions label={`عملیات ${entity?.title ?? "رکورد"}`} actions={[
+                     { id: "unlink", label: "حذف پیوند", icon: Unlink, visible: canLink, disabled: unlink.isPending || removeTask.isPending || archiveRecord.isPending, onClick: () => setUnlinkTarget(item) },
+                     { id: "delete", label: "حذف کامل کار", icon: Trash2, variant: "danger", visible: Boolean(item.task) && permissions.includes("task:delete"), disabled: removeTask.isPending || unlink.isPending, onClick: () => setDeleteTarget(item) },
+                     { id: "archive", label: "بایگانی رکورد", icon: Archive, visible: item.opportunity ? permissions.includes("opportunity:archive") : Boolean(item.technicalDocument) && permissions.includes("technical-document:manage"), disabled: archiveRecord.isPending || unlink.isPending || Boolean(item.opportunity?.archivedAt) || item.technicalDocument?.status === "ARCHIVED", onClick: () => setArchiveTarget(item) },
+                   ]} />
                 </ContentListItem>
               )
             })}
@@ -407,77 +406,7 @@ function CustomerRequestOperationsPanel({
             ) : null}
           </ContentList>
         </QueryContent>
-
-        {canLink ? (
-          <div className="mt-4 grid gap-4 border-t pt-4">
-            <div className="flex flex-wrap gap-2">
-              {permissions.includes("task:create") ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={create.isPending}
-                  onClick={() => create.mutate("TASK")}
-                >
-                  ایجاد کار
-                </Button>
-              ) : null}
-              {permissions.includes("opportunity:create") ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={create.isPending}
-                  onClick={() => create.mutate("OPPORTUNITY")}
-                >
-                  ایجاد فرصت
-                </Button>
-              ) : null}
-              {permissions.includes("technical-document:manage") ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={create.isPending}
-                  onClick={() => create.mutate("TECHNICAL_DOCUMENT")}
-                >
-                  ایجاد سند فنی
-                </Button>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-      </ContentSection>
-
-      <ContentSection
-        title="تاریخچه عملیاتی"
-        description="آخرین تغییرات داخلی انجام‌شده روی درخواست"
-        icon={History}
-      >
-        <QueryContent
-          query={history}
-          errorTitle="دریافت تاریخچه عملیاتی انجام نشد"
-        >
-          <ContentList>
-            {history.data?.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).map((item) => (
-              <ContentListItem key={item.id}>
-                 <strong className="text-sm">{item.action === "CRM_TASK_DELETED" ? "حذف کار مرتبط" : item.action}</strong>
-                <p className="mt-1 text-sm break-words text-muted-foreground">
-                  {item.actor.fullName}
-                  {item.internalReason ? ` · ${item.internalReason}` : ""}
-                </p>
-                <time className="mt-1 block text-xs text-muted-foreground">
-                  {formatJalaliDateTime(item.createdAt)}
-                </time>
-              </ContentListItem>
-            ))}
-            {!history.data?.length ? (
-              <p className="text-sm text-muted-foreground">
-                رویدادی ثبت نشده است.
-              </p>
-            ) : null}
-          </ContentList>
-        </QueryContent>
+        </div>
       </ContentSection>
 
       <ConfirmDialog open={Boolean(deleteTarget)} onOpenChange={open => { if (!open) setDeleteTarget(null) }} title="حذف کامل کار" description={`کار «${deleteTarget?.task?.title ?? ""}» از سیستم حذف می‌شود، نه فقط پیوند آن. ارتباط آن با سایر درخواست‌ها نیز قطع می‌شود. این عملیات قابل بازگشت نیست.`} confirmLabel="حذف کامل کار" isPending={removeTask.isPending} onConfirm={() => { if (deleteTarget?.task) removeTask.mutate(deleteTarget.task.id) }} />
@@ -504,7 +433,22 @@ function CustomerRequestOperationsPanel({
   )
 }
 
+function OperationalHistoryModal({ requestId, open, onClose }: { requestId: string; open: boolean; onClose: () => void }) {
+  const history = useQuery({ queryKey: ["customer-request-triage-history", requestId], queryFn: () => internalRequestApi.triageHistory(requestId), enabled: open })
+  const labels: Record<string, string> = { TRIAGE_COMPLETED: "تعیین مسئول و مسیر رسیدگی", TRIAGE_UPDATED: "ویرایش ارجاع", CRM_RECORD_LINKED: "ثبت پیوند", CRM_LINK_REMOVED: "حذف پیوند", CRM_RECORD_CREATED_AND_LINKED: "ایجاد رکورد مرتبط", CRM_TASK_DELETED: "حذف کار مرتبط" }
+  return <ResponsiveModal open={open} onClose={onClose} title="تاریخچه عملیاتی" icon={History}>
+    <div className="max-h-[60vh] overflow-y-auto overscroll-contain pe-1" role="region" aria-label="رویدادهای عملیاتی" tabIndex={0}>
+      <QueryContent query={history} errorTitle="دریافت تاریخچه عملیاتی انجام نشد"><ContentList>
+        {history.data?.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).map(item => <ContentListItem key={item.id}><strong className="text-sm">{labels[item.action] ?? "عملیات ثبت‌شده"}</strong><p className="mt-1 break-words text-sm text-muted-foreground">{item.actor.fullName}{item.internalReason ? ` · ${item.internalReason}` : ""}</p><time className="mt-1 block text-xs text-muted-foreground">{formatJalaliDateTime(item.createdAt)}</time></ContentListItem>)}
+        {history.isSuccess && !history.data?.length ? <p className="text-sm text-muted-foreground">رویدادی ثبت نشده است.</p> : null}
+      </ContentList></QueryContent>
+    </div>
+  </ResponsiveModal>
+}
+
 export function CustomerRequestInternalDetailPage() {
+  const [statusHistoryOpen, setStatusHistoryOpen] = useState(false)
+  const [operationsHistoryOpen, setOperationsHistoryOpen] = useState(false)
   const canReply = useAuthStore(state => Boolean(state.user?.permissions.includes("customer-request:manage")))
   const communicationScope = useAuthStore(state => `${state.user?.id}:${state.user?.organizationId}:${state.revision}`)
   const { id = "" } = useParams()
@@ -573,6 +517,7 @@ export function CustomerRequestInternalDetailPage() {
         onBack={() => navigate("/customer-requests")}
         onRefresh={() => query.refetch()}
         refreshing={query.isFetching}
+        actions={<Button type="button" size="sm" variant="outline" onClick={() => setOperationsHistoryOpen(true)}><History className="size-4" />تاریخچه عملیاتی</Button>}
         metadata={
           <>
             <StatusBadge tone={requestStatusTone[request.status]}>
@@ -616,11 +561,10 @@ export function CustomerRequestInternalDetailPage() {
 
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,390px)]">
         <main className="grid min-w-0 gap-4">
-          <ContentSection
-            title="پاسخ‌های ثبت‌شده"
-            description="اطلاعاتی که مشتری در فرم درخواست ثبت کرده است"
-            icon={FileText}
-          >
+          {request.status !== "DRAFT" ? <RequestCommunicationPanel key={`${communicationScope}:${request.id}`} requestId={request.id} internal canManage={canReply} /> : null}
+          <details className="group rounded-2xl border bg-card">
+          <summary className="cursor-pointer p-4 text-sm font-bold">اطلاعات ثبت‌شده توسط مشتری <span className="ms-2 text-xs font-normal text-muted-foreground">مشاهده پاسخ‌های فرم</span></summary>
+           <div className="max-h-[32rem] overflow-y-auto overscroll-contain border-t p-4">
             {request.formVersion ? (
               <DynamicRequestForm
                 schema={request.formVersion.schema}
@@ -633,12 +577,11 @@ export function CustomerRequestInternalDetailPage() {
                 پاسخی برای این درخواست ثبت نشده است.
               </p>
             )}
-          </ContentSection>
-
-          {request.status !== "DRAFT" ? <RequestCommunicationPanel key={`${communicationScope}:${request.id}`} requestId={request.id} internal canManage={canReply} /> : null}
+           </div>
+          </details>
         </main>
 
-        <aside className="grid min-w-0 gap-4 xl:sticky xl:top-4">
+        <aside className="grid min-w-0 gap-4">
           <CustomerRequestOperationsPanel
             key={`${request.id}-${request.revision ?? 1}`}
             request={request}
@@ -646,7 +589,8 @@ export function CustomerRequestInternalDetailPage() {
 
           <FormSection
             title="تغییر وضعیت"
-            description="فقط وضعیت‌های مجاز این مرحله قابل انتخاب هستند."
+            description="برای اعلام نتیجه یا درخواست اطلاعات تکمیلی، از اقدامات بخش ارسال پیام جدید استفاده کنید."
+            actions={<Button type="button" size="icon" variant="ghost" title="تاریخچه وضعیت" aria-label="تاریخچه وضعیت" onClick={() => setStatusHistoryOpen(true)}><History className="size-4" /></Button>}
             footer={
               <div className="flex justify-end">
                 <Button
@@ -671,7 +615,7 @@ export function CustomerRequestInternalDetailPage() {
                     }
                   >
                     <option value="">انتخاب وضعیت مجاز</option>
-                    {request.allowedTransitions?.map((status) => (
+                    {request.allowedTransitions?.filter(status => !["WAITING_FOR_CUSTOMER", "RESOLVED"].includes(status)).map((status) => (
                       <option key={status} value={status}>
                         {requestStatusFa[status]}
                       </option>
@@ -707,12 +651,10 @@ export function CustomerRequestInternalDetailPage() {
               </FormField>
             </div>
           </FormSection>
-          <ContentSection
-            title="تاریخچه وضعیت"
-            description="تغییرات وضعیت قابل مشاهده برای پیگیری درخواست"
-            icon={History}
-          >
-            <ContentList>
+        </aside>
+      </div>
+      <ResponsiveModal open={statusHistoryOpen} onClose={() => setStatusHistoryOpen(false)} title="تاریخچه وضعیت" icon={History}>
+            <div className="max-h-[60vh] overflow-y-auto overscroll-contain pe-1" role="region" aria-label="رویدادهای وضعیت" tabIndex={0}><ContentList>
               {request.histories?.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).map((item) => (
                 <ContentListItem key={item.id}>
                   <StatusBadge tone={requestStatusTone[item.newStatus]}>
@@ -729,10 +671,9 @@ export function CustomerRequestInternalDetailPage() {
               {!request.histories?.length ? (
                 <p className="text-sm text-muted-foreground">هنوز تغییری در وضعیت ثبت نشده است.</p>
               ) : null}
-            </ContentList>
-          </ContentSection>
-        </aside>
-      </div>
+            </ContentList></div>
+      </ResponsiveModal>
+      <OperationalHistoryModal requestId={request.id} open={operationsHistoryOpen} onClose={() => setOperationsHistoryOpen(false)} />
     </div>
   )
 }

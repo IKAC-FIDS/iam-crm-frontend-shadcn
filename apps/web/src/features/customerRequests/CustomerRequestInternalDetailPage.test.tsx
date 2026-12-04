@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { CustomerRequestInternalDetailPage } from "./CustomerRequestInternalDetailPage"
 import { internalRequestApi } from "./customerRequests.api"
 import type { CustomerRequest } from "./customerRequests.types"
+import { uiText } from "@/config/uiText"
 
 const auth = vi.hoisted(() => ({
   user: {
@@ -28,6 +29,7 @@ vi.mock("@/store/authStore", () => ({
   useAuthStore: (selector: (state: typeof auth) => unknown) => selector(auth),
 }))
 vi.mock("sonner", () => ({ toast }))
+vi.mock("./RequestCommunicationPanel", () => ({ RequestCommunicationPanel: () => <div>پنل ارتباطات</div> }))
 vi.mock("./customerRequests.api", () => ({
   internalRequestApi: {
     detail: vi.fn(),
@@ -271,7 +273,8 @@ describe("CustomerRequestInternalDetailPage", () => {
     ])
     renderPage()
 
-    await user.click(await screen.findByRole("button", { name: "حذف پیوند" }))
+    await user.click(await screen.findByRole("button", { name: uiText.common.moreActions }))
+    await user.click(await screen.findByRole("menuitem", { name: "حذف پیوند" }))
     expect(screen.getByRole("dialog")).toBeInTheDocument()
     expect(internalRequestApi.unlink).not.toHaveBeenCalled()
 
@@ -283,5 +286,26 @@ describe("CustomerRequestInternalDetailPage", () => {
         "حذف پیوند"
       )
     )
+  })
+
+  it("loads operational history only when its hero action is opened", async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByRole("heading", { name: request.title })
+    expect(internalRequestApi.triageHistory).not.toHaveBeenCalled()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "تاریخچه عملیاتی" }))
+    expect(await screen.findByRole("dialog")).toBeInTheDocument()
+    await waitFor(() => expect(internalRequestApi.triageHistory).toHaveBeenCalledWith("request-1"))
+  })
+
+  it("opens status history from the status section instead of rendering a permanent card", async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByRole("heading", { name: request.title })
+    expect(screen.queryByRole("heading", { name: "تاریخچه وضعیت" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "تاریخچه وضعیت" }))
+    expect(await screen.findByRole("dialog")).toBeInTheDocument()
+    expect(screen.getByRole("region", { name: "رویدادهای وضعیت" })).toBeVisible()
   })
 })
