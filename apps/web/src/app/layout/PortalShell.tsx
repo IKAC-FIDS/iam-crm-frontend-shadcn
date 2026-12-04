@@ -8,6 +8,7 @@ import { listPortalCompanies, logoutPortal, switchPortalCompany } from "@/featur
 import { usePortalAuthStore, usePortalQueryScope } from "@/features/portalAuth/portalAuth.store"
 import { portalNavigation } from "@/features/portalAuth/portalNavigation"
 import { getApiErrorMessage } from "@/lib/apiResponse"
+import { PortalNotificationCenter } from "@/features/portalAuth/PortalNotificationCenter"
 
 export function PortalShell() {
   const user = usePortalAuthStore(s => s.user), company = usePortalAuthStore(s => s.activeCompany), companies = usePortalAuthStore(s => s.companies)
@@ -40,6 +41,7 @@ export function PortalShell() {
         <Button size="icon" variant="ghost" className="lg:hidden" aria-label="بازکردن منوی پرتال" onClick={() => setMobileOpen(true)}><Menu /></Button>
         <div className="me-auto"><p className="text-xs text-muted-foreground">پرتال مشتریان</p><p className="text-sm font-bold">{title}</p></div>
         {companies.length > 1 ? <select aria-label="شرکت فعال" className="h-10 max-w-56 rounded-xl border bg-background px-3 text-sm" disabled={pending} value={company?.companyId} onChange={event => void changeCompany(event.target.value)}>{companies.map(item => <option key={item.membershipId} value={item.companyId}>{item.brandName || item.legalName}</option>)}</select> : <span className="flex items-center gap-2 text-sm"><Building2 className="size-4" />{company?.brandName || company?.legalName}</span>}
+        <PortalNotificationCenter key={scope} />
         <details className="relative"><summary className="cursor-pointer rounded-xl border px-3 py-2 text-sm">{user?.fullName}</summary><div className="absolute end-0 z-40 mt-2 grid min-w-48 gap-2 rounded-xl border bg-card p-3 shadow-lg"><Link to="/portal/account" className="p-2 text-sm">حساب و امنیت</Link><Button variant="ghost" disabled={pending} onClick={() => void logout()}><LogOut className="size-4" />خروج</Button></div></details>
       </header>
       <main className="mx-auto max-w-7xl p-4 sm:p-6"><div className="mb-5 flex items-center gap-2 text-xs text-muted-foreground"><Link to="/portal/home">پرتال</Link><ChevronRight className="size-3" /><span>{title}</span></div><Outlet key={scope} context={{ user, company }} /></main>

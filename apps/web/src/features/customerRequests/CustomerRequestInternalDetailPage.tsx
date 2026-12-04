@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { RequestCommunicationPanel } from "./RequestCommunicationPanel"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   Building2,
@@ -504,6 +505,8 @@ function CustomerRequestOperationsPanel({
 }
 
 export function CustomerRequestInternalDetailPage() {
+  const canReply = useAuthStore(state => Boolean(state.user?.permissions.includes("customer-request:manage")))
+  const communicationScope = useAuthStore(state => `${state.user?.id}:${state.user?.organizationId}:${state.revision}`)
   const { id = "" } = useParams()
   const navigate = useNavigate()
   const client = useQueryClient()
@@ -660,6 +663,7 @@ export function CustomerRequestInternalDetailPage() {
               ) : null}
             </ContentList>
           </ContentSection>
+          {request.status !== "DRAFT" ? <RequestCommunicationPanel key={`${communicationScope}:${request.id}`} requestId={request.id} internal canManage={canReply} /> : null}
         </main>
 
         <aside className="grid min-w-0 gap-4 xl:sticky xl:top-4">

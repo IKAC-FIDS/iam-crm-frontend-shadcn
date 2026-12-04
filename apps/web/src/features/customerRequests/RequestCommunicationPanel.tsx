@@ -1,0 +1,100 @@
+import { useState } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { toast } from "sonner"
+import { Button } from "@workspace/ui/components/button"
+import { api } from "@/lib/api"
+import { getApiErrorMessage, unwrapApiResponse } from "@/lib/apiResponse"
+import { portalApi } from "@/features/portalAuth/portalAuth.api"
+import { usePortalQueryScope } from "@/features/portalAuth/portalAuth.store"
+import { PortalQueryState } from "@/features/portalAuth/PortalQueryState"
+import { useQueryScope } from "@/lib/queryScope"
+
+type MessageFile = { id: string; name: string; mimeType: string; sizeBytes: number }
+type Message = { id: string; position: string; body: string; authorName: string; principalType: string; visibility: string; kind: string; createdAt: string; files: MessageFile[] }
+type Page = { data: Message[]; meta: { totalPages: number }; revision: number; unreadCount: number; allowedActions: { reply: boolean; requestInformation: boolean; resolve: boolean; confirmResolution: boolean; reopen: boolean } }
+export function RequestCommunicationPanel({ requestId, internal = false, canManage = true }: { requestId: string; internal?: boolean; canManage?: boolean }) {
+  const scope = usePortalQueryScope(), client = useQueryClient(), http = internal ? api : portalApi
+  const internalScope = useQueryScope()
+  const authorizationScope = internal ? internalScope : scope
+  const base = `${internal ? "/customer-requests" : "/portal/requests"}/${requestId}`
+  const [page, setPage] = useState(1), [body, setBody] = useState(""), [visibility, setVisibility] = useState("CUSTOMER_VISIBLE"), [pending, setPending] = useState(false)
+  const [requestKey, setRequestKey] = useState(() => crypto.randomUUID())
+  const [files, setFiles] = useState<MessageFile[]>([]), [uploading, setUploading] = useState(false), [progress, setProgress] = useState(0)
+  const [section, setSection] = useState<"messages" | "files" | "timeline">("messages")
+  const [timelinePage, setTimelinePage] = useState(1)
+  const timeline = useQuery({ queryKey: [internal ? "customer-request-timeline" : "portal-request-timeline", requestId, authorizationScope, timelinePage], enabled: section === "timeline", queryFn: async () => unwrapApiResponse<{ data: Array<{ id: string; kind: string; body: string; createdAt: string; authorName: string | null }>; meta: { hasNext: boolean } }>((await http.get(`${base}/timeline`, { params: { page: timelinePage, limit: 20 } })).data) })
+  const key = [internal ? "customer-request-communication" : "portal-request-communication", requestId, authorizationScope, page]
+  const query = useQuery({ queryKey: key, queryFn: async () => unwrapApiResponse<Page>((await http.get(`${base}/messages`, { params: { page, limit: 20 } })).data), refetchInterval: 30000 })
+  const [confirm, setConfirm] = useState<string | null>(null)
+  async function send(action = "messages") {
+    if (pending || !query.data || !body.trim()) return
+    setPending(true)
+    try {
+      await http.post(`${base}/${action}`, { body: body.trim(), attachmentIds: files.map(file => file.id), clientRequestId: requestKey, ...(internal && action === "messages" ? { visibility } : {}), ...(action !== "messages" ? { expectedRevision: query.data.revision } : {}) })
+      setBody(""); setFiles([]); setRequestKey(crypto.randomUUID()); setConfirm(null)
+      await client.invalidateQueries({ queryKey: [internal ? "customer-request-communication" : "portal-request-communication", requestId] })
+      await client.invalidateQueries({ queryKey: [internal ? "customer-request-internal" : "portal-request", requestId] })
+      await timeline.refetch()
+      toast.success("پیام ثبت شد")
+    } catch (error) { toast.error(getApiErrorMessage(error, "ثبت پیام انجام نشد؛ متن شما حفظ شده است")) }
+    finally { setPending(false) }
+  }
+  async function upload(selected: FileList | null) {
+    if (!selected || pending || uploading) return
+    setUploading(true)
+    try {
+      for (const file of Array.from(selected).slice(0, 5 - files.length)) {
+        const form = new FormData(); form.append("file", file)
+        const result = unwrapApiResponse<MessageFile>((await http.post(`${base}/files`, form, { onUploadProgress: event => setProgress(event.total ? Math.round(event.loaded * 100 / event.total) : 0) })).data)
+        setFiles(current => [...current, result]); setRequestKey(crypto.randomUUID())
+      }
+    } catch (error) { toast.error(getApiErrorMessage(error, "بارگذاری انجام نشد؛ می‌توانید دوباره تلاش کنید")) }
+    finally { setUploading(false); setProgress(0) }
+  }
+  async function removeFile(file: MessageFile) {
+    if (pending || uploading) return
+    setUploading(true)
+    try { await http.delete(`${base}/files/${file.id}`); setFiles(current => current.filter(value => value.id !== file.id)); setRequestKey(crypto.randomUUID()) }
+    catch (error) { toast.error(getApiErrorMessage(error, "حذف فایل موقت انجام نشد")) }
+    finally { setUploading(false) }
+  }
+  async function download(file: MessageFile) {
+    try { const response = await http.get(`${base}/files/${file.id}/download`, { responseType: "blob" }); const url = URL.createObjectURL(response.data); const link = document.createElement("a"); link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000) }
+    catch (error) { toast.error(getApiErrorMessage(error, "دریافت پیوست انجام نشد")) }
+  }
+  async function read() {
+    const position = query.data?.data.at(-1)?.position
+    if (!position || internal) return
+    try { await http.post(`${base}/read`, { position }); await query.refetch() }
+    catch (error) { toast.error(getApiErrorMessage(error, "ثبت خواندن انجام نشد")) }
+  }
+  return <section className="grid gap-4 rounded-2xl border bg-card p-5">
+    <nav aria-label="بخش‌های ارتباط درخواست" className="flex flex-wrap gap-2">{[{ value: "messages", title: "گفت‌وگو" }, { value: "files", title: "پیوست‌ها" }, { value: "timeline", title: "تاریخچه" }].map(item => <Button key={item.value} variant={section === item.value ? "default" : "outline"} onClick={() => setSection(item.value as typeof section)}>{item.title}</Button>)}</nav>
+    {section === "timeline" ? <div className="grid gap-3"><PortalQueryState query={timeline} />{timeline.data?.data.map(event => <article key={event.id} className="rounded-xl border p-3"><p className="text-xs font-bold text-muted-foreground">{event.authorName || "رویداد سامانه"}</p><p className="whitespace-pre-wrap text-sm leading-7">{event.body}</p><time className="text-xs text-muted-foreground">{new Date(event.createdAt).toLocaleString("fa-IR")}</time></article>)}<div className="flex gap-2"><Button variant="outline" disabled={timelinePage <= 1} onClick={() => setTimelinePage(value => value - 1)}>قبلی</Button><Button variant="outline" disabled={!timeline.data?.meta.hasNext} onClick={() => setTimelinePage(value => value + 1)}>بعدی</Button></div></div> : null}
+    {section === "files" ? <div className="grid gap-2"><p className="text-xs text-muted-foreground">پیوست‌های پیام‌های همین صفحه؛ برای سایر پیام‌ها از صفحه‌بندی زیر استفاده کنید.</p>{query.data?.data.flatMap(message => message.files ?? []).map(file => <Button key={file.id} variant="outline" onClick={() => void download(file)}>{file.name} — دریافت</Button>)}</div> : null}
+    <div className="flex flex-wrap justify-between gap-3"><h2 className="text-lg font-bold">گفت‌وگو</h2>{!internal && query.data ? <Button variant="outline" onClick={() => void read()}>ثبت خواندن پیام‌های این صفحه ({query.data.unreadCount.toLocaleString("fa-IR")} خوانده‌نشده)</Button> : null}</div>
+    <PortalQueryState query={query} />
+    {section === "messages" ? query.data?.data.map(message => <article key={message.id} className={`rounded-xl border p-4 ${message.visibility === "INTERNAL_ONLY" ? "border-amber-500/40 bg-amber-500/10" : message.principalType === "INTERNAL" ? "bg-[var(--app-primary-soft)]" : "bg-background"}`}>
+      <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"><span>{message.authorName} — {message.visibility === "INTERNAL_ONLY" ? "یادداشت داخلی؛ فقط کاربران داخلی" : message.principalType === "INTERNAL" ? "پاسخ به مشتری" : "پیام مشتری"}</span><time>{new Date(message.createdAt).toLocaleString("fa-IR")}</time></div><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7">{message.body}</p>
+      <div className="mt-3 flex flex-wrap gap-2">{message.files?.map(file => <Button key={file.id} size="sm" variant="outline" onClick={() => void download(file)}>{file.name} — دریافت</Button>)}</div>
+    </article>) : null}
+    {query.isSuccess && !query.data.data.length ? <p className="text-sm text-muted-foreground">هنوز پیامی ثبت نشده است.</p> : null}
+    <div className="flex gap-2"><Button variant="outline" disabled={page === 1 || query.isFetching} onClick={() => setPage(value => value - 1)}>قبلی</Button><span className="p-2 text-xs">{page.toLocaleString("fa-IR")}</span><Button variant="outline" disabled={!query.data || page >= query.data.meta.totalPages || query.isFetching} onClick={() => setPage(value => value + 1)}>بعدی</Button></div>
+    {query.data?.allowedActions.reply && canManage && section === "messages" ? <form className="grid gap-3 border-t pt-4" onSubmit={event => { event.preventDefault(); if (!uploading) void send() }}>
+      <fieldset disabled={pending || uploading} className="grid gap-3">
+      <label className="grid gap-2 text-sm">پیوست (حداکثر ۵ فایل)<input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt,.log,.csv,.docx,.xlsx" disabled={pending || uploading || files.length >= 5} onChange={event => { void upload(event.target.files); event.target.value = "" }} /></label>
+      {uploading ? <p role="status" className="text-xs">در حال پردازش پیوست… {progress}%</p> : null}
+      {files.map(file => <div key={file.id} className="flex flex-wrap items-center gap-2 text-sm"><span>{file.name} ({Math.ceil(file.sizeBytes / 1024)} KB)</span><Button type="button" variant="ghost" onClick={() => void removeFile(file)}>حذف پیوست موقت</Button></div>)}
+      {internal ? <select aria-label="نمایش پیام" value={visibility} disabled={pending} className="h-10 rounded-xl border bg-background px-3" onChange={event => { setVisibility(event.target.value); setRequestKey(crypto.randomUUID()) }}><option value="CUSTOMER_VISIBLE">پاسخ به مشتری؛ برای مشتری قابل مشاهده است</option><option value="INTERNAL_ONLY">یادداشت داخلی؛ فقط قابل مشاهده برای کاربران داخلی</option></select> : null}
+      <textarea aria-label="متن پیام" required maxLength={10000} rows={4} disabled={pending} value={body} onChange={event => { setBody(event.target.value); setRequestKey(crypto.randomUUID()) }} className="w-full rounded-xl border bg-background p-3 text-sm leading-7" />
+      <div className="flex flex-wrap gap-2"><Button type="submit" disabled={pending || !body.trim()}>{pending ? "در حال ارسال…" : visibility === "INTERNAL_ONLY" ? "ثبت یادداشت داخلی" : "ارسال پیام"}</Button>
+        {internal && query.data.allowedActions.requestInformation ? <Button type="button" variant="outline" disabled={pending || !body.trim()} onClick={() => setConfirm("request-information")}>درخواست اطلاعات تکمیلی</Button> : null}
+        {internal && query.data.allowedActions.resolve ? <Button type="button" variant="outline" disabled={pending || !body.trim()} onClick={() => setConfirm("resolve")}>اعلام نتیجه درخواست</Button> : null}
+        {!internal && query.data.allowedActions.confirmResolution ? <Button type="button" variant="outline" disabled={pending || !body.trim()} onClick={() => setConfirm("confirm-resolution")}>تأیید نتیجه و بستن درخواست</Button> : null}
+        {!internal && query.data.allowedActions.reopen ? <Button type="button" variant="outline" disabled={pending || body.trim().length < 10} onClick={() => setConfirm("reopen")}>مشکل همچنان وجود دارد؛ درخواست بازگشایی</Button> : null}
+      </div>
+      {confirm ? <div role="alert" className="rounded-xl border p-3 text-sm leading-7">متن بالا برای مشتری قابل مشاهده خواهد بود و وضعیت درخواست تغییر می‌کند. ادامه می‌دهید؟<div className="mt-2 flex gap-2"><Button type="button" disabled={pending} onClick={() => void send(confirm)}>تأیید</Button><Button type="button" variant="outline" disabled={pending} onClick={() => setConfirm(null)}>انصراف</Button></div></div> : null}
+      </fieldset>
+    </form> : query.isSuccess ? <p className="text-xs text-muted-foreground">این گفت‌وگو برای شما فقط خواندنی است.</p> : null}
+  </section>
+}

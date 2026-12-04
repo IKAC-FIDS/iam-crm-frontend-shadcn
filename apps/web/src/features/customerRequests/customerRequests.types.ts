@@ -63,6 +63,8 @@ export interface RequestType {
   _count?: { formVersions: number; requests: number }
 }
 export interface CustomerRequest {
+  unreadMessageCount?: number
+  lastCustomerVisibleActivityAt?: string
   id: string
   trackingNumber: string | null
   title: string

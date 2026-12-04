@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { RequestCommunicationPanel } from "./RequestCommunicationPanel"
 import { usePortalQueryScope } from "@/features/portalAuth/portalAuth.store"
 import { PortalQueryState } from "@/features/portalAuth/PortalQueryState"
 import { getApiErrorMessage } from "@/lib/apiResponse"
@@ -43,11 +44,12 @@ function RequestCard({ request: r }: { request: CustomerRequest }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong>{r.title}</strong>
         <Badge variant="secondary">{requestStatusFa[r.status]}</Badge>
+        {r.unreadMessageCount ? <Badge>{r.unreadMessageCount.toLocaleString("fa-IR")} پاسخ خوانده‌نشده</Badge> : null}
       </div>
       <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted-foreground">
         <span>{r.requestType.displayName}</span>
         {r.trackingNumber && <span dir="ltr">{r.trackingNumber}</span>}
-        <span>{new Date(r.updatedAt).toLocaleDateString("fa-IR")}</span>
+        <span>آخرین فعالیت: {new Date(r.lastCustomerVisibleActivityAt || r.updatedAt).toLocaleDateString("fa-IR")}</span>
       </div>
     </Link>
   )
@@ -217,12 +219,14 @@ export function PortalRequestsListPage() {
   const [params, setParams] = useSearchParams(),
     status = params.get("status") || "",
     search = params.get("search") || ""
+  const unreadOnly = params.get("unreadOnly") === "true"
   const page = Math.max(1, Number(params.get("page")) || 1)
   const query = useQuery({
-    queryKey: [...keys.list({ status, search, page }), scope],
+    queryKey: [...keys.list({ status, search, page, unreadOnly }), scope],
     queryFn: () =>
       portalRequestApi.list({
         page, limit: 20,
+        ...(unreadOnly && { unreadOnly: true }),
         ...(status && { status }),
         ...(search && { search }),
       }),
@@ -268,6 +272,7 @@ export function PortalRequestsListPage() {
           ))}
         </select>
       </div>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={unreadOnly} onChange={event => { const next = new URLSearchParams(params); next.delete("page"); if (event.target.checked) next.set("unreadOnly", "true"); else next.delete("unreadOnly"); setParams(next) }} />فقط درخواست‌های دارای پاسخ خوانده‌نشده</label>
       <div className="space-y-3">
         <PortalQueryState query={query} />
         {query.data?.data.map((r) => (
@@ -459,6 +464,7 @@ export function PortalRequestDetailPage() {
         <CardHeader>
           <CardTitle>اطلاعات درخواست</CardTitle>
           <CardDescription>نسخه فرم {r.formVersion?.version}</CardDescription>
+          <p className="text-xs leading-6 text-muted-foreground">ارسال: {r.submittedAt ? new Date(r.submittedAt).toLocaleString("fa-IR") : "هنوز ارسال نشده"} — به‌روزرسانی: {new Date(r.updatedAt).toLocaleString("fa-IR")}</p>
         </CardHeader>
         <CardContent className="space-y-4">
           {r.allowedActions?.edit && (
@@ -484,6 +490,7 @@ export function PortalRequestDetailPage() {
           )}
         </CardContent>
       </Card>
+      {r.status !== "DRAFT" ? <RequestCommunicationPanel key={`${scope}:${r.id}`} requestId={r.id} /> : null}
       {r.allowedActions?.share && <SharingControls requestId={r.id} />}
       <Card>
         <CardHeader>
