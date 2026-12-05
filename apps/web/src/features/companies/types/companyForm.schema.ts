@@ -54,4 +54,12 @@ export const companyFormSchema = z.object({
     .optional(),
 })
 
+export const createCompanyFormSchema = companyFormSchema.extend({
+  nationalId: z
+    .string()
+    .trim()
+    .min(1, validation.nationalIdRequired)
+    .regex(/^\d{11}$/, validation.invalidNationalId),
+})
+
 export type CompanyFormValues = z.infer<typeof companyFormSchema>

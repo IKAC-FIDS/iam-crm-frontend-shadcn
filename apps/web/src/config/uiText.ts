@@ -455,6 +455,8 @@
       },
       validation: {
         legalNameRequired: "نام حقوقی الزامی است",
+        nationalIdRequired: "شناسه ملی شرکت الزامی است",
+        invalidNationalId: "شناسه ملی شرکت باید ۱۱ رقم باشد",
         invalidPhone: "شماره تماس معتبر نیست",
         invalidCapital: "سرمایه ثبتی باید عدد معتبر باشد",
         invalidEmployeeCount: "تعداد پرسنل باید عدد صحیح باشد",

@@ -39,6 +39,7 @@ import {
 } from "../types/company.types"
 import { useIndustries, useLeadSources } from "../hooks/useCompanyLookups"
 import {
+  createCompanyFormSchema,
   companyFormSchema,
   type CompanyFormValues,
 } from "../types/companyForm.schema"
@@ -141,7 +142,9 @@ export function CompanyFormDialog({
     clearErrors,
     formState: { errors, isDirty },
   } = useForm<CompanyFormValues>({
-    resolver: zodResolver(companyFormSchema),
+    resolver: zodResolver(
+      mode === "create" ? createCompanyFormSchema : companyFormSchema,
+    ),
     defaultValues,
   })
 
@@ -612,6 +615,7 @@ export function CompanyFormDialog({
                       htmlFor="company-nationalId"
                       label={text.fields.nationalId}
                       error={errors.nationalId?.message}
+                      required={mode === "create"}
                     >
                       <div className="flex gap-2">
                         <Input
