@@ -161,6 +161,15 @@ const sections: Section[] = [
 ]
 const linkedSections = [
   {
+    id: "lead-bank",
+    label: "لیست سرنخ‌ها",
+    description: "بانک سرنخ‌های خام، استعلام و تخصیص به فروش",
+    icon: Building2,
+    view: "library:lead-bank:view",
+    manage: "library:lead-bank:manage",
+    href: "/admin/libraries/leads",
+  },
+  {
     id: "customer-request-types",
     label: "انواع درخواست مشتری",
     description: "فرم‌ها، دسترس‌پذیری و فرایند ثبت درخواست مشتریان",

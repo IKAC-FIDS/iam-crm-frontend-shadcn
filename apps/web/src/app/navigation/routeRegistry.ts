@@ -368,6 +368,9 @@ export const appMenuRoutes: readonly AppMenuRoute[] = [
     icon: BookOpen,
     access: any([
       "library:industry:view",
+      "library:lead-bank:view",
+      "library:lead-bank:manage",
+      "library:lead-bank:convert",
       "library:industry:manage",
       "library:pain-point:view",
       "library:pain-point:manage",

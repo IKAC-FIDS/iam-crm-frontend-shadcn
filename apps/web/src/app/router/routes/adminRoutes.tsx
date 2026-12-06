@@ -155,6 +155,13 @@ export const adminRoutes = [
           "AdminLibrariesPage"
         ),
       },
+      {
+        path: "/admin/libraries/leads",
+        element: lazyRoute(
+          () => import("@/features/admin/leadBank/LeadBankPage"),
+          "LeadBankPage"
+        ),
+      },
     ]
   ),
 ]

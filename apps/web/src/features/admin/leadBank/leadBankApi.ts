@@ -1,0 +1,36 @@
+import { z } from "zod"
+import { api } from "@/lib/api"
+import { unwrapApiResponse } from "@/lib/apiResponse"
+import { parsePaginatedResponse } from "@/lib/pagination"
+
+const optionSchema = z.object({ id: z.string(), name: z.string() })
+const leadSchema = z.object({
+  id: z.string(), legalName: z.string(), nationalId: z.string().nullable(),
+  industryId: z.string(), industry: optionSchema, revision: z.number(),
+  status: z.enum(["READY", "CONVERTED"]), companyId: z.string().nullable(),
+})
+export type BankLead = z.infer<typeof leadSchema>
+export type LeadInput = { legalName: string; nationalId: string | null; industryId: string }
+export const leadBankApi = {
+  async list(params: { page: number; search: string; industryId?: string; status: string }) {
+    return parsePaginatedResponse((await api.get("/lead-bank", { params })).data, leadSchema)
+  },
+  async industries() { return z.array(optionSchema).parse(unwrapApiResponse((await api.get("/lead-bank/industries")).data)) },
+  async owners() { return z.array(z.object({ id: z.string(), fullName: z.string() })).parse(unwrapApiResponse((await api.get("/lead-bank/owners")).data)) },
+  async save(input: LeadInput, row?: BankLead) {
+    return row
+      ? api.patch(`/lead-bank/${row.id}`, { ...input, expectedRevision: row.revision })
+      : api.post("/lead-bank", input)
+  },
+  async remove(row: BankLead) { return api.delete(`/lead-bank/${row.id}`, { data: { expectedRevision: row.revision } }) },
+  async lookup(id: string, nationalId: string) {
+    return z.object({ nationalId: z.string(), legalName: z.string().optional(), registrationNumber: z.string().optional(), headOfficeCity: z.string().optional() })
+      .parse(unwrapApiResponse((await api.post(`/lead-bank/${id}/lookup`, { nationalId })).data))
+  },
+  async convert(row: BankLead, input: { nationalId: string; ownerId: string; industryId: string }) {
+    return z.object({ companyId: z.string(), alreadyConverted: z.boolean() }).parse(unwrapApiResponse((await api.post(`/lead-bank/${row.id}/convert`, { ...input, expectedRevision: row.revision })).data))
+  },
+}
+export function normalizeLeadNationalId(value: string) {
+  return value.replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).trim()
+}
