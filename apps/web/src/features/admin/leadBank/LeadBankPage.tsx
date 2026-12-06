@@ -12,7 +12,7 @@ import { ResponsiveModal } from "@/components/shared/ResponsiveModal"
 import { getApiErrorMessage } from "@/lib/apiResponse"
 import { useDebouncedValue } from "@/lib/useDebouncedValue"
 import { useAuthStore } from "@/store/authStore"
-import { leadBankApi, normalizeLeadNationalId, type BankLead } from "./leadBankApi"
+import { leadBankApi, normalizeLeadCompanyName, normalizeLeadNationalId, type BankLead } from "./leadBankApi"
 
 const errorToast = (error: unknown) => toast.error(getApiErrorMessage(error, "عملیات ناموفق بود؛ دوباره تلاش کنید"))
 
@@ -37,24 +37,36 @@ function ConvertForm({ row, onClose, onSaved }: { row: BankLead; onClose: () => 
   const [nationalId, setNationalId] = useState(row.nationalId ?? "")
   const [ownerId, setOwnerId] = useState("")
   const [industryId, setIndustryId] = useState(row.industryId)
+  const [acceptedName, setAcceptedName] = useState<string | null>(null)
   const normalized = normalizeLeadNationalId(nationalId)
   const industries = useQuery({ queryKey: ["lead-bank-industries"], queryFn: () => leadBankApi.industries() })
   const owners = useQuery({ queryKey: ["lead-bank-owners"], queryFn: () => leadBankApi.owners() })
   const lookup = useMutation({ mutationFn: (id: string) => leadBankApi.lookup(row.id, id), onError: errorToast })
-  const conversion = useMutation({ mutationFn: () => leadBankApi.convert(row, { nationalId: normalized, ownerId, industryId }), onSuccess: () => { toast.success("شرکت با مالک انتخاب‌شده به فهرست فروش منتقل شد"); onSaved() }, onError: errorToast })
+  const conversion = useMutation({ mutationFn: () => leadBankApi.convert(row, { nationalId: normalized, ownerId, industryId, acceptedRegistryLegalName: lookup.data?.legalName }), onSuccess: () => { toast.success("شرکت با مالک انتخاب‌شده به فهرست فروش منتقل شد"); onSaved() }, onError: errorToast })
   const verified = !!lookup.data?.legalName && lookup.variables === normalized && lookup.data.nationalId === normalized && !lookup.isPending
-  return <ResponsiveModal open onClose={() => !conversion.isPending && onClose()} title="انتقال به پایپلاین" description={row.legalName} icon={ArrowLeftRight}>
-    <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (verified && ownerId && industryId) conversion.mutate() }}>
+  const nameMismatch = verified && normalizeLeadCompanyName(lookup.data!.legalName!) !== normalizeLeadCompanyName(row.legalName)
+  const nameConfirmed = !nameMismatch || acceptedName === lookup.data?.legalName
+  const cancelLookup = () => { setAcceptedName(null); lookup.reset() }
+  return <><ResponsiveModal open onClose={() => !conversion.isPending && onClose()} title="انتقال به پایپلاین" description={verified && nameConfirmed ? lookup.data?.legalName : row.legalName} icon={ArrowLeftRight}>
+    <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (verified && nameConfirmed && ownerId && industryId) conversion.mutate() }}>
       <p className="text-sm text-muted-foreground">پس از استعلام موفق، شرکت با نام و اطلاعات ثبتی ساخته و به مالک انتخابی تخصیص داده می‌شود. فرصت فروش خودکار ایجاد نمی‌شود.</p>
-      <label className="block space-y-2"><span>شناسه ملی الزامی</span><Input disabled={conversion.isPending} dir="ltr" inputMode="numeric" required value={nationalId} onChange={e => { setNationalId(e.target.value); lookup.reset() }} /></label>
-      <Button type="button" variant="outline" disabled={!/^\d{11}$/.test(normalized) || lookup.isPending || conversion.isPending} onClick={() => lookup.mutate(normalized)}><Search className="size-4" />{lookup.isPending ? "در حال استعلام…" : "استعلام شناسه ملی"}</Button>
-      {verified && <div role="status" className="rounded-xl border p-3 text-sm space-y-1"><p className="font-semibold">{lookup.data?.legalName}</p><p>{lookup.data?.registrationNumber} · {lookup.data?.headOfficeCity}</p>{lookup.data?.legalName !== row.legalName && <p className="text-amber-700">نام ثبتی با نام سرنخ متفاوت است؛ پیش از تأیید بررسی کنید.</p>}</div>}
+      <label className="block space-y-2"><span>شناسه ملی الزامی</span><Input disabled={conversion.isPending} dir="ltr" inputMode="numeric" required value={nationalId} onChange={e => { setNationalId(e.target.value); cancelLookup() }} /></label>
+      <Button type="button" variant="outline" disabled={!/^\d{11}$/.test(normalized) || lookup.isPending || conversion.isPending} onClick={() => { setAcceptedName(null); lookup.mutate(normalized) }}><Search className="size-4" />{lookup.isPending ? "در حال استعلام…" : "استعلام شناسه ملی"}</Button>
+      {verified && <div role="status" className="rounded-xl border p-3 text-sm space-y-1"><p className="font-semibold">{lookup.data?.legalName}</p><p>{lookup.data?.registrationNumber} · {lookup.data?.headOfficeCity}</p>{nameMismatch && nameConfirmed && <p>جایگزینی نام تأیید شد؛ تغییر نام با ثبت نهایی انتقال ذخیره می‌شود.</p>}</div>}
       <label className="block space-y-2"><span>مالک شرکت</span><NativeSelect required disabled={conversion.isPending} value={ownerId} onChange={e => setOwnerId(e.target.value)}><option value="">انتخاب کاربر</option>{owners.data?.map(o => <option key={o.id} value={o.id}>{o.fullName}</option>)}</NativeSelect></label>
       <label className="block space-y-2"><span>صنعت</span><NativeSelect required disabled={conversion.isPending} value={industryId} onChange={e => setIndustryId(e.target.value)}><option value="">انتخاب صنعت</option>{industries.data?.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</NativeSelect></label>
       {(owners.isError || industries.isError) && <p role="alert">دریافت گزینه‌ها ناموفق بود. <Button type="button" variant="outline" onClick={() => { void owners.refetch(); void industries.refetch() }}>تلاش مجدد</Button></p>}
-      <div className="flex gap-2"><Button type="submit" disabled={!verified || !ownerId || !industryId || conversion.isPending}>تأیید و انتقال</Button><Button disabled={conversion.isPending} variant="outline" type="button" onClick={onClose}>انصراف</Button></div>
+      <div className="flex gap-2"><Button type="submit" disabled={!verified || !nameConfirmed || !ownerId || !industryId || conversion.isPending}>تأیید و انتقال</Button><Button disabled={conversion.isPending} variant="outline" type="button" onClick={onClose}>انصراف</Button></div>
     </form>
   </ResponsiveModal>
+  {nameMismatch && !nameConfirmed && <ResponsiveModal open onClose={cancelLookup} title="تأیید جایگزینی نام شرکت" size="sm">
+    <div className="space-y-4">
+      <p>نام ثبتی با نام سرنخ متفاوت است. آیا نام سرنخ با نام ثبتی جایگزین شود؟</p>
+      <div className="rounded-xl border p-3 space-y-2"><p>نام فعلی: <strong>{row.legalName}</strong></p><p>نام ثبتی: <strong>{lookup.data?.legalName}</strong></p><p dir="ltr">{normalized}</p></div>
+      <p className="text-sm text-muted-foreground">پذیرش، مجوز استفاده از نام ثبتی در انتقال است؛ ذخیره فقط با «تأیید و انتقال» انجام می‌شود.</p>
+      <div className="flex flex-wrap gap-2"><Button type="button" onClick={() => setAcceptedName(lookup.data!.legalName!)}>تأیید جایگزینی نام</Button><Button type="button" variant="outline" onClick={cancelLookup}>لغو استعلام</Button></div>
+    </div>
+  </ResponsiveModal>}</>
 }
 
 export function LeadBankPage() {

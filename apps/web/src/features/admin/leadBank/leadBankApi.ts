@@ -27,10 +27,14 @@ export const leadBankApi = {
     return z.object({ nationalId: z.string(), legalName: z.string().optional(), registrationNumber: z.string().optional(), headOfficeCity: z.string().optional() })
       .parse(unwrapApiResponse((await api.post(`/lead-bank/${id}/lookup`, { nationalId })).data))
   },
-  async convert(row: BankLead, input: { nationalId: string; ownerId: string; industryId: string }) {
+  async convert(row: BankLead, input: { nationalId: string; ownerId: string; industryId: string; acceptedRegistryLegalName?: string }) {
     return z.object({ companyId: z.string(), alreadyConverted: z.boolean() }).parse(unwrapApiResponse((await api.post(`/lead-bank/${row.id}/convert`, { ...input, expectedRevision: row.revision })).data))
   },
 }
 export function normalizeLeadNationalId(value: string) {
   return value.replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).trim()
+}
+export function normalizeLeadCompanyName(value: string) {
+  return value.normalize("NFKC").replace(/ي/g, "ی").replace(/ك/g, "ک")
+    .replace(/(?:\s|\u200c|\u200d|\u200e|\u200f)+/g, " ").trim().toLowerCase()
 }
