@@ -4,6 +4,7 @@ import { unwrapApiResponse } from "@/lib/apiResponse"
 import { parsePaginatedResponse } from "@/lib/pagination"
 
 const optionSchema = z.object({ id: z.string(), name: z.string() })
+const assignmentOptionSchema = z.object({ id: z.string(), label: z.string() })
 const leadSchema = z.object({
   id: z.string(), legalName: z.string(), nationalId: z.string().nullable(),
   industryId: z.string(), industry: optionSchema, revision: z.number(),
@@ -17,6 +18,9 @@ export const leadBankApi = {
   },
   async industries() { return z.array(optionSchema).parse(unwrapApiResponse((await api.get("/lead-bank/industries")).data)) },
   async owners() { return z.array(z.object({ id: z.string(), fullName: z.string() })).parse(unwrapApiResponse((await api.get("/lead-bank/owners")).data)) },
+  async assignmentOptions(kind: "teams" | "owners", params: { page: number; search: string; teamId?: string }) {
+    return parsePaginatedResponse((await api.get(`/lead-bank/assignment-${kind}`, { params })).data, assignmentOptionSchema)
+  },
   async save(input: LeadInput, row?: BankLead) {
     return row
       ? api.patch(`/lead-bank/${row.id}`, { ...input, expectedRevision: row.revision })
@@ -27,7 +31,7 @@ export const leadBankApi = {
     return z.object({ nationalId: z.string(), legalName: z.string().optional(), registrationNumber: z.string().optional(), headOfficeCity: z.string().optional() })
       .parse(unwrapApiResponse((await api.post(`/lead-bank/${id}/lookup`, { nationalId })).data))
   },
-  async convert(row: BankLead, input: { nationalId: string; ownerId: string; industryId: string; acceptedRegistryLegalName?: string }) {
+  async convert(row: BankLead, input: { nationalId: string; ownerId: string; industryId: string; acceptedRegistryLegalName?: string; assignmentScope?: "SELF" | "TEAM" | "ORGANIZATION"; teamId?: string }) {
     return z.object({ companyId: z.string(), alreadyConverted: z.boolean() }).parse(unwrapApiResponse((await api.post(`/lead-bank/${row.id}/convert`, { ...input, expectedRevision: row.revision })).data))
   },
 }
