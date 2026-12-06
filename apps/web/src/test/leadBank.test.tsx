@@ -63,6 +63,6 @@ it("asks for confirmation before deleting and includes the revision", async () =
   mount()
   await userEvent.click(await screen.findByLabelText(`حذف ${row.legalName}`))
   expect(api.delete).not.toHaveBeenCalled()
-  await userEvent.click(screen.getByRole("button", { name: "حذف سرنخ", exact: true }))
+  await userEvent.click(screen.getByRole("button", { name: /^حذف سرنخ$/ }))
   await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/lead-bank/lead-1", { data: { expectedRevision: 3 } }))
 })
