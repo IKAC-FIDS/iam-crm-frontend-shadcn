@@ -25,10 +25,10 @@ function LeadForm({ row, onClose, onSaved }: { row?: BankLead; onClose: () => vo
   return <ResponsiveModal open onClose={() => !save.isPending && onClose()} title={row ? "ویرایش سرنخ" : "سرنخ جدید"} icon={Building2}>
     <form className="space-y-4" onSubmit={e => { e.preventDefault(); save.mutate() }}>
       <label className="block space-y-2"><span>نام شرکت</span><Input required maxLength={300} value={name} onChange={e => setName(e.target.value)} /></label>
-      <label className="block space-y-2"><span>شناسه ملی (اختیاری تا زمان انتقال)</span><Input dir="ltr" inputMode="numeric" value={nationalId} onChange={e => setNationalId(e.target.value)} /></label>
+      <label className="block space-y-2"><span>{row ? "شناسه ملی" : "شناسه ملی (الزامی)"}</span><Input required={!row} dir="ltr" inputMode="numeric" value={nationalId} onChange={e => setNationalId(e.target.value)} /></label>
       <label className="block space-y-2"><span>صنعت</span><NativeSelect required value={industryId} onChange={e => setIndustryId(e.target.value)}><option value="">انتخاب صنعت</option>{industries.data?.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</NativeSelect></label>
       {industries.isError && <p role="alert">دریافت صنایع ناموفق بود. <Button type="button" variant="outline" onClick={() => void industries.refetch()}>تلاش مجدد</Button></p>}
-      <div className="flex gap-2"><Button disabled={save.isPending || !industryId || !name.trim() || (!!nationalId.trim() && !/^\d{11}$/.test(normalizeLeadNationalId(nationalId)))} type="submit">ذخیره</Button><Button disabled={save.isPending} type="button" variant="outline" onClick={onClose}>انصراف</Button></div>
+      <div className="flex gap-2"><Button disabled={save.isPending || !industryId || !name.trim() || (!row && !nationalId.trim()) || (!!nationalId.trim() && !/^\d{11}$/.test(normalizeLeadNationalId(nationalId)))} type="submit">ذخیره</Button><Button disabled={save.isPending} type="button" variant="outline" onClick={onClose}>انصراف</Button></div>
     </form>
   </ResponsiveModal>
 }
