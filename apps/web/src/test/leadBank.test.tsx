@@ -58,7 +58,7 @@ it("requires successful lookup and an owner before transfer; sends the revision"
   const submit = screen.getByRole("button", { name: "تأیید و انتقال" })
   expect(submit).toBeDisabled()
   expect(screen.getByLabelText("شناسه ملی الزامی")).toHaveValue("01012345678")
-  await userEvent.selectOptions(await screen.findByLabelText("مالک شرکت"), "owner-1")
+  await userEvent.selectOptions(await screen.findByLabelText("واگذاری"), "owner-1")
   expect(submit).toBeDisabled()
   await userEvent.click(screen.getByRole("button", { name: "استعلام شناسه ملی" }))
   expect(await screen.findByRole("button", { name: "تأیید جایگزینی نام" })).toBeInTheDocument()
@@ -71,7 +71,7 @@ it("requires successful lookup and an owner before transfer; sends the revision"
 it("invalidates a previous registry preview when the national ID changes", async () => {
   mount()
   await userEvent.click(await screen.findByRole("button", { name: "انتقال به پایپلاین" }))
-  await userEvent.selectOptions(await screen.findByLabelText("مالک شرکت"), "owner-1")
+  await userEvent.selectOptions(await screen.findByLabelText("واگذاری"), "owner-1")
   await userEvent.click(screen.getByRole("button", { name: "استعلام شناسه ملی" }))
   await screen.findByRole("button", { name: "تأیید جایگزینی نام" })
   await userEvent.click(screen.getByRole("button", { name: "تأیید جایگزینی نام" }))
