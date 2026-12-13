@@ -130,3 +130,13 @@ it("assigns to the acting user by default without fetching the organization user
   await userEvent.click(screen.getByRole("button", { name: "تأیید و انتقال" }))
   await waitFor(() => expect(api.post).toHaveBeenCalledWith("/lead-bank/lead-1/convert", expect.objectContaining({ ownerId: user.id, assignmentScope: "SELF" })))
 })
+
+it("opens the existing company without offering conversion or editing", async () => {
+  vi.mocked(api.get).mockImplementation(async url => response(url === "/lead-bank"
+    ? { data: [{ ...row, sourceCompanyId: "company-1" }], meta: { page: 1, limit: 20, total: 1, totalPages: 1 } }
+    : []))
+  mount(["library:lead-bank:view", "library:lead-bank:manage", "library:lead-bank:convert", "company:view"])
+  expect(await screen.findByRole("link", { name: "مشاهده شرکت" })).toHaveAttribute("href", "/companies/company-1")
+  expect(screen.queryByText("انتقال به پایپلاین")).not.toBeInTheDocument()
+  expect(screen.queryByLabelText(`ویرایش ${row.legalName}`)).not.toBeInTheDocument()
+})

@@ -51,6 +51,7 @@ type CompanyEntityCardProps = {
   company: Company
   permissions: readonly string[]
   onView: () => void
+  onAddLead?: () => void
   onEdit: () => void
   onChangeOwner: () => void
   onToggleArchive: () => void
@@ -62,6 +63,7 @@ export function CompanyEntityCard({
   company,
   permissions,
   onView,
+  onAddLead,
   onEdit,
   onChangeOwner,
   onToggleArchive,
@@ -122,6 +124,15 @@ export function CompanyEntityCard({
       label: company.isPinned ? "برداشتن از مهم‌ها" : "افزودن به مهم‌ها",
       icon: company.isPinned ? PinOff : Pin,
       onClick: onTogglePin,
+    },
+    {
+      id: "add-lead",
+      label: !company.industryId && !company.industryRef?.id && canEdit
+        ? "تعیین صنعت برای افزودن به سرنخ‌ها" : "افزودن به سرنخ‌ها",
+      icon: Layers3,
+      visible: Boolean(onAddLead && !company.archivedAt && company.engagementStatus === "NEEDS_ACTION"
+        && ["company:view", "library:lead-bank:view", "library:lead-bank:manage"].every(p => permissions.includes(p))),
+      onClick: () => onAddLead?.(),
     },
     {
       id: "engagement",

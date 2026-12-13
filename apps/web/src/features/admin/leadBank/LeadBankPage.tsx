@@ -94,7 +94,7 @@ export function LeadBankPage() {
   const remove = useMutation({ mutationFn: (row: BankLead) => leadBankApi.remove(row), onSuccess: saved, onError: errorToast })
   if (!canView) return <p role="alert" className="p-6">مجوز مشاهده بانک سرنخ‌ها را ندارید.</p>
   return <div dir="rtl" className="space-y-4">
-    <PageHero title="لیست سرنخ‌ها" description="بانک مستقل سرنخ‌های خام؛ خارج از فهرست شرکت‌ها و فرصت‌های فروش" backFallback="/admin/libraries" onRefresh={() => query.refetch()} primaryAction={canManage ? { label: "سرنخ جدید", icon: Plus, onClick: () => setEdit("new") } : undefined} />
+    <PageHero title="لیست سرنخ‌ها" description="سرنخ‌های خام و شرکت‌های نیازمند اقدام" backFallback="/admin/libraries" onRefresh={() => query.refetch()} primaryAction={canManage ? { label: "سرنخ جدید", icon: Plus, onClick: () => setEdit("new") } : undefined} />
     <div className="flex flex-wrap gap-3 rounded-xl border p-3">
       <Input aria-label="جستجوی نام یا شناسه ملی" className="max-w-sm" placeholder="نام شرکت یا شناسه ملی" value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} />
       <NativeSelect aria-label="فیلتر صنعت" value={industryId} onChange={e => { setIndustryId(e.target.value); setPage(1) }}><option value="">همه صنایع</option>{industries.data?.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</NativeSelect>
@@ -106,8 +106,9 @@ export function LeadBankPage() {
       <div className="overflow-x-auto rounded-xl border"><table className="w-full text-right text-sm"><thead className="bg-muted"><tr><th className="p-3">نام شرکت</th><th className="p-3">شناسه ملی</th><th className="p-3">صنعت</th><th className="p-3">عملیات</th></tr></thead><tbody>
         {query.data.data.map(row => <tr key={row.id} className="border-t"><td className="p-3 font-medium">{row.legalName}</td><td dir="ltr" className="p-3 text-right">{row.nationalId || "ثبت نشده"}</td><td className="p-3">{row.industry.name}</td><td className="p-3"><div className="flex items-center gap-1 whitespace-nowrap">
           {row.status === "READY" ? <>
-            {canManage && <><Button size="sm" variant="ghost" onClick={() => setEdit(row)} aria-label={`ویرایش ${row.legalName}`}><Pencil className="size-4" /></Button><Button size="sm" variant="ghost" onClick={() => setDeleting(row)} aria-label={`حذف ${row.legalName}`}><Trash2 className="size-4" /></Button></>}
-            {canConvert && <Button size="sm" variant="outline" onClick={() => setConvert(row)}><ArrowLeftRight className="size-4" />انتقال به پایپلاین</Button>}
+            {row.sourceCompanyId && (canViewCompany ? <Link className="text-primary underline" to={`/companies/${row.sourceCompanyId}`}>مشاهده شرکت</Link> : <span>شرکت ثبت‌شده</span>)}
+            {canManage && <>{!row.sourceCompanyId && <Button size="sm" variant="ghost" onClick={() => setEdit(row)} aria-label={`ویرایش ${row.legalName}`}><Pencil className="size-4" /></Button>}<Button size="sm" variant="ghost" onClick={() => setDeleting(row)} aria-label={`حذف ${row.legalName}`}><Trash2 className="size-4" /></Button></>}
+            {!row.sourceCompanyId && canConvert && <Button size="sm" variant="outline" onClick={() => setConvert(row)}><ArrowLeftRight className="size-4" />انتقال به پایپلاین</Button>}
           </> : canViewCompany && row.companyId ? <Link className="text-primary underline" to={`/companies/${row.companyId}`}>مشاهده شرکت</Link> : <span>منتقل‌شده</span>}
         </div></td></tr>)}
         {!query.data.data.length && <tr><td colSpan={4} className="p-8 text-center text-muted-foreground">سرنخی پیدا نشد.</td></tr>}

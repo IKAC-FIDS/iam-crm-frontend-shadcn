@@ -6,6 +6,7 @@ import { parsePaginatedResponse } from "@/lib/pagination"
 const optionSchema = z.object({ id: z.string(), name: z.string() })
 const assignmentOptionSchema = z.object({ id: z.string(), label: z.string() })
 const leadSchema = z.object({
+  sourceCompanyId: z.string().nullish(),
   id: z.string(), legalName: z.string(), nationalId: z.string().nullable(),
   industryId: z.string(), industry: optionSchema, revision: z.number(),
   status: z.enum(["READY", "CONVERTED"]), companyId: z.string().nullable(),
@@ -13,6 +14,7 @@ const leadSchema = z.object({
 export type BankLead = z.infer<typeof leadSchema>
 export type LeadInput = { legalName: string; nationalId: string | null; industryId: string }
 export const leadBankApi = {
+  fromCompany: (id: string) => api.post(`/lead-bank/from-company/${id}`),
   async list(params: { page: number; search: string; industryId?: string; status: string }) {
     return parsePaginatedResponse((await api.get("/lead-bank", { params })).data, leadSchema)
   },

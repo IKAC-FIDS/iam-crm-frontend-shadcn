@@ -17,6 +17,10 @@ import { Button } from "@workspace/ui/components/button"
 
 import { ArchiveCompanyDialog } from "../components/ArchiveCompanyDialog"
 import { ChangeCompanyOwnerDialog } from "../components/ChangeCompanyOwnerDialog"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { toast } from "sonner"
+import { getApiErrorMessage } from "@/lib/apiResponse"
+import { leadBankApi } from "@/features/admin/leadBank/leadBankApi"
 import { CompanyEntityCard } from "../components/CompanyEntityCard"
 import { CompanyEngagementDialog } from "../components/CompanyEngagementDialog"
 import { CompanyFormDialog } from "../components/CompanyFormDialog"
@@ -38,6 +42,15 @@ export function CompaniesPage() {
   const permissions = useAuthStore((state) => state.user?.permissions ?? [])
   const canCreate = permissions.includes("company:create")
   const canView = permissions.includes("company:view")
+  const client = useQueryClient()
+  const addLead = useMutation({
+    mutationFn: leadBankApi.fromCompany,
+    onSuccess: () => {
+      toast.success("شرکت به لیست سرنخ‌ها اضافه شد")
+      void client.invalidateQueries({ queryKey: ["lead-bank"] })
+    },
+    onError: error => toast.error(getApiErrorMessage(error, "افزودن شرکت به سرنخ‌ها انجام نشد")),
+  })
   const createMutation = useCreateCompany()
 
   const { params, page, pageSize, patch, setPage, setPageSize } =
@@ -273,6 +286,14 @@ export function CompaniesPage() {
                       company={company}
                       permissions={permissions}
                       onView={() => navigate(`/companies/${company.id}`)}
+                      onAddLead={() => {
+                        if (!company.industryId && !company.industryRef?.id) {
+                          toast.error("ابتدا صنعت شرکت را مشخص و ذخیره کنید")
+                          if (permissions.includes("company:update")) setEditCompany(company)
+                          return
+                        }
+                        if (!addLead.isPending) addLead.mutate(company.id)
+                      }}
                       onEdit={() => setEditCompany(company)}
                       onChangeOwner={() => setOwnerCompany(company)}
                       onToggleArchive={() => setArchiveCompany(company)}
