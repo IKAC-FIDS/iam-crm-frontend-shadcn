@@ -131,12 +131,19 @@ it("assigns to the acting user by default without fetching the organization user
   await waitFor(() => expect(api.post).toHaveBeenCalledWith("/lead-bank/lead-1/convert", expect.objectContaining({ ownerId: user.id, assignmentScope: "SELF" })))
 })
 
-it("opens the existing company without offering conversion or editing", async () => {
+it("offers standard lead actions and opens the linked company", async () => {
   vi.mocked(api.get).mockImplementation(async url => response(url === "/lead-bank"
     ? { data: [{ ...row, sourceCompanyId: "company-1" }], meta: { page: 1, limit: 20, total: 1, totalPages: 1 } }
-    : []))
+    : [{ id: row.industryId, name: row.industry.name }]))
   mount(["library:lead-bank:view", "library:lead-bank:manage", "library:lead-bank:convert", "company:view"])
   expect(await screen.findByRole("link", { name: "مشاهده شرکت" })).toHaveAttribute("href", "/companies/company-1")
-  expect(screen.queryByText("انتقال به پایپلاین")).not.toBeInTheDocument()
-  expect(screen.queryByLabelText(`ویرایش ${row.legalName}`)).not.toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "انتقال به پایپلاین" })).toBeInTheDocument()
+  expect(screen.getByLabelText(`ویرایش ${row.legalName}`)).toBeInTheDocument()
+  expect(screen.getByLabelText(`حذف ${row.legalName}`)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole("button", { name: "انتقال به پایپلاین" }))
+  expect(screen.getByText("پس از انتقال، همان پرونده به مسئول انتخابی واگذار و از فهرست شرکت‌ها خارج می‌شود.")).toBeInTheDocument()
+  await userEvent.click(screen.getByRole("button", { name: "استعلام شناسه ملی" }))
+  await userEvent.click(await screen.findByRole("button", { name: "تأیید جایگزینی نام" }))
+  await userEvent.click(screen.getByRole("button", { name: "تأیید و انتقال" }))
+  await waitFor(() => expect(api.post).toHaveBeenCalledWith("/lead-bank/lead-1/convert", expect.objectContaining({ ownerId: user.id, assignmentScope: "SELF" })))
 })

@@ -52,7 +52,9 @@ function ConvertForm({ row, onClose, onSaved }: { row: BankLead; onClose: () => 
   const cancelLookup = () => { setAcceptedName(null); lookup.reset() }
   return <><ResponsiveModal open onClose={() => !conversion.isPending && onClose()} title="انتقال به پایپلاین" description={verified && nameConfirmed ? lookup.data?.legalName : row.legalName} icon={ArrowLeftRight}>
     <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (verified && nameConfirmed && assignmentValid && industryId) conversion.mutate() }}>
-      <p className="text-sm text-muted-foreground">پس از استعلام موفق، شرکت با نام و اطلاعات ثبتی ساخته و به مالک انتخابی تخصیص داده می‌شود. فرصت فروش خودکار ایجاد نمی‌شود.</p>
+      <p className="text-sm text-muted-foreground">{row.sourceCompanyId
+        ? "پس از انتقال، همان پرونده به مسئول انتخابی واگذار و از فهرست شرکت‌ها خارج می‌شود."
+        : "پس از استعلام موفق، شرکت با نام و اطلاعات ثبتی ساخته و به مالک انتخابی تخصیص داده می‌شود. فرصت فروش خودکار ایجاد نمی‌شود."}</p>
       <label className="block space-y-2"><span>شناسه ملی الزامی</span><Input disabled={conversion.isPending} dir="ltr" inputMode="numeric" required value={nationalId} onChange={e => { setNationalId(e.target.value); cancelLookup() }} /></label>
       <Button type="button" variant="outline" disabled={!/^\d{11}$/.test(normalized) || lookup.isPending || conversion.isPending} onClick={() => { setAcceptedName(null); lookup.mutate(normalized) }}><Search className="size-4" />{lookup.isPending ? "در حال استعلام…" : "استعلام شناسه ملی"}</Button>
       {verified && <div role="status" className="rounded-xl border p-3 text-sm space-y-1"><p className="font-semibold">{lookup.data?.legalName}</p><p>{lookup.data?.registrationNumber} · {lookup.data?.headOfficeCity}</p>{nameMismatch && nameConfirmed && <p>جایگزینی نام تأیید شد؛ تغییر نام با ثبت نهایی انتقال ذخیره می‌شود.</p>}</div>}
@@ -107,8 +109,8 @@ export function LeadBankPage() {
         {query.data.data.map(row => <tr key={row.id} className="border-t"><td className="p-3 font-medium">{row.legalName}</td><td dir="ltr" className="p-3 text-right">{row.nationalId || "ثبت نشده"}</td><td className="p-3">{row.industry.name}</td><td className="p-3"><div className="flex items-center gap-1 whitespace-nowrap">
           {row.status === "READY" ? <>
             {row.sourceCompanyId && (canViewCompany ? <Link className="text-primary underline" to={`/companies/${row.sourceCompanyId}`}>مشاهده شرکت</Link> : <span>شرکت ثبت‌شده</span>)}
-            {canManage && <>{!row.sourceCompanyId && <Button size="sm" variant="ghost" onClick={() => setEdit(row)} aria-label={`ویرایش ${row.legalName}`}><Pencil className="size-4" /></Button>}<Button size="sm" variant="ghost" onClick={() => setDeleting(row)} aria-label={`حذف ${row.legalName}`}><Trash2 className="size-4" /></Button></>}
-            {!row.sourceCompanyId && canConvert && <Button size="sm" variant="outline" onClick={() => setConvert(row)}><ArrowLeftRight className="size-4" />انتقال به پایپلاین</Button>}
+            {canManage && <><Button size="sm" variant="ghost" onClick={() => setEdit(row)} aria-label={`ویرایش ${row.legalName}`}><Pencil className="size-4" /></Button><Button size="sm" variant="ghost" onClick={() => setDeleting(row)} aria-label={`حذف ${row.legalName}`}><Trash2 className="size-4" /></Button></>}
+            {canConvert && <Button size="sm" variant="outline" onClick={() => setConvert(row)}><ArrowLeftRight className="size-4" />انتقال به پایپلاین</Button>}
           </> : canViewCompany && row.companyId ? <Link className="text-primary underline" to={`/companies/${row.companyId}`}>مشاهده شرکت</Link> : <span>منتقل‌شده</span>}
         </div></td></tr>)}
         {!query.data.data.length && <tr><td colSpan={4} className="p-8 text-center text-muted-foreground">سرنخی پیدا نشد.</td></tr>}

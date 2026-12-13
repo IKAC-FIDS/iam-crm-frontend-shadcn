@@ -5,6 +5,7 @@ import {
   Eye,
   Pencil,
   Layers3,
+  ListPlus,
   Pin,
   PinOff,
   RefreshCcw,
@@ -129,7 +130,7 @@ export function CompanyEntityCard({
       id: "add-lead",
       label: !company.industryId && !company.industryRef?.id && canEdit
         ? "تعیین صنعت برای افزودن به سرنخ‌ها" : "افزودن به سرنخ‌ها",
-      icon: Layers3,
+      icon: ListPlus,
       visible: Boolean(onAddLead && !company.archivedAt && company.engagementStatus === "NEEDS_ACTION"
         && ["company:view", "library:lead-bank:view", "library:lead-bank:manage"].every(p => permissions.includes(p))),
       onClick: () => onAddLead?.(),
