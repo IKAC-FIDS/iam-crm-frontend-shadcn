@@ -141,7 +141,7 @@ it("offers standard lead actions and opens the linked company", async () => {
   expect(screen.getByLabelText(`ویرایش ${row.legalName}`)).toBeInTheDocument()
   expect(screen.getByLabelText(`حذف ${row.legalName}`)).toBeInTheDocument()
   await userEvent.click(screen.getByRole("button", { name: "انتقال به پایپلاین" }))
-  expect(screen.getByText("پس از انتقال، همان پرونده به مسئول انتخابی واگذار و از فهرست شرکت‌ها خارج می‌شود.")).toBeInTheDocument()
+  expect(screen.getByText("پس از انتقال، همان پرونده به مسئول انتخابی واگذار می‌شود.")).toBeInTheDocument()
   await userEvent.click(screen.getByRole("button", { name: "استعلام شناسه ملی" }))
   await userEvent.click(await screen.findByRole("button", { name: "تأیید جایگزینی نام" }))
   await userEvent.click(screen.getByRole("button", { name: "تأیید و انتقال" }))

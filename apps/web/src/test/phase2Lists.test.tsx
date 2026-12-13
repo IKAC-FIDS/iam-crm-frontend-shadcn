@@ -79,6 +79,33 @@ function mount(element: ReactNode, url: string) {
   )
   return { router, client }
 }
+it("refreshes the companies list after moving a company to the lead bank", async () => {
+  useAuthStore.setState({
+    user: {
+      ...user,
+      permissions: ["company:view", "library:lead-bank:view", "library:lead-bank:manage"],
+    },
+  })
+  let moved = false
+  vi.mocked(api.get).mockImplementation(async url => response({
+    success: true,
+    data: url === "/companies" && !moved
+      ? [{ ...company, industryId: "industry-1", engagementStatus: "NEEDS_ACTION" }]
+      : [],
+    meta: { page: 1, limit: 20, total: moved ? 0 : 1, totalPages: moved ? 0 : 1 },
+  }))
+  vi.mocked(api.post).mockImplementation(async () => {
+    moved = true
+    return response({ id: "lead-1", sourceCompanyId: company.id })
+  })
+
+  mount(<CompaniesPage />, "/companies")
+  expect(await screen.findByText(company.legalName)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole("button", { name: "افزودن به سرنخ‌ها" }))
+  expect(api.post).toHaveBeenCalledWith(`/lead-bank/from-company/${company.id}`)
+  await waitFor(() => expect(screen.queryByText(company.legalName)).not.toBeInTheDocument())
+})
+
 it("Companies sends deep-link filters to the API, resets page and restores back navigation", async () => {
   const { router } = mount(
     <CompaniesPage />,
@@ -150,11 +177,8 @@ it("Companies exposes permitted frequent actions directly on cards without navig
   expect(
     screen.getByRole("button", { name: "ویرایش شرکت" })
   ).toBeInTheDocument()
-  await userEvent.click(
-    screen.getByRole("button", { name: uiText.common.moreActions })
-  )
-  expect(await screen.findByRole("menuitem", { name: "تغییر مالک" })).toBeInTheDocument()
-  expect(await screen.findByRole("menuitem", { name: "بایگانی شرکت" })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "تغییر مالک" })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "بایگانی شرکت" })).toBeInTheDocument()
 
   await userEvent.click(screen.getByRole("button", { name: "ویرایش شرکت" }))
 

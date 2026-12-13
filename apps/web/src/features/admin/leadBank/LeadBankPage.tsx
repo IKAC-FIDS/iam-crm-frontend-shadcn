@@ -53,7 +53,7 @@ function ConvertForm({ row, onClose, onSaved }: { row: BankLead; onClose: () => 
   return <><ResponsiveModal open onClose={() => !conversion.isPending && onClose()} title="انتقال به پایپلاین" description={verified && nameConfirmed ? lookup.data?.legalName : row.legalName} icon={ArrowLeftRight}>
     <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (verified && nameConfirmed && assignmentValid && industryId) conversion.mutate() }}>
       <p className="text-sm text-muted-foreground">{row.sourceCompanyId
-        ? "پس از انتقال، همان پرونده به مسئول انتخابی واگذار و از فهرست شرکت‌ها خارج می‌شود."
+        ? "پس از انتقال، همان پرونده به مسئول انتخابی واگذار می‌شود."
         : "پس از استعلام موفق، شرکت با نام و اطلاعات ثبتی ساخته و به مالک انتخابی تخصیص داده می‌شود. فرصت فروش خودکار ایجاد نمی‌شود."}</p>
       <label className="block space-y-2"><span>شناسه ملی الزامی</span><Input disabled={conversion.isPending} dir="ltr" inputMode="numeric" required value={nationalId} onChange={e => { setNationalId(e.target.value); cancelLookup() }} /></label>
       <Button type="button" variant="outline" disabled={!/^\d{11}$/.test(normalized) || lookup.isPending || conversion.isPending} onClick={() => { setAcceptedName(null); lookup.mutate(normalized) }}><Search className="size-4" />{lookup.isPending ? "در حال استعلام…" : "استعلام شناسه ملی"}</Button>
@@ -119,6 +119,6 @@ export function LeadBankPage() {
     </>}
     {edit && <LeadForm key={edit === "new" ? "new" : edit.id} row={edit === "new" ? undefined : edit} onClose={() => setEdit(null)} onSaved={saved} />}
     {convert && <ConvertForm key={convert.id} row={convert} onClose={() => setConvert(null)} onSaved={saved} />}
-    {deleting && <ResponsiveModal open onClose={() => !remove.isPending && setDeleting(null)} title="حذف سرنخ" size="sm"><p className="mb-4">سرنخ «{deleting.legalName}» حذف شود؟ این عملیات شرکت‌های فروش را تغییر نمی‌دهد.</p><div className="flex gap-2"><Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(deleting)}>حذف سرنخ</Button><Button variant="outline" disabled={remove.isPending} onClick={() => setDeleting(null)}>انصراف</Button></div></ResponsiveModal>}
+    {deleting && <ResponsiveModal open onClose={() => !remove.isPending && setDeleting(null)} title="حذف سرنخ" size="sm"><p className="mb-4">سرنخ «{deleting.legalName}» حذف شود؟ {deleting.sourceCompanyId ? "شرکت دوباره در فهرست شرکت‌ها نمایش داده می‌شود." : "این عملیات شرکت‌های فروش را تغییر نمی‌دهد."}</p><div className="flex gap-2"><Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(deleting)}>حذف سرنخ</Button><Button variant="outline" disabled={remove.isPending} onClick={() => setDeleting(null)}>انصراف</Button></div></ResponsiveModal>}
   </div>
 }

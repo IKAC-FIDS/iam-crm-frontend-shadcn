@@ -26,7 +26,7 @@ import { CompanyEngagementDialog } from "../components/CompanyEngagementDialog"
 import { CompanyFormDialog } from "../components/CompanyFormDialog"
 import { CompanyRegistryLookupDialog } from "../components/CompanyRegistryLookupDialog"
 import { PersonCompanyLookupDialog } from "../components/PersonCompanyLookupDialog"
-import { useCompanies } from "../hooks/useCompanies"
+import { companyQueryKeys, useCompanies } from "../hooks/useCompanies"
 import {
   useCreateCompany,
   useSetCompanyEngagement,
@@ -45,9 +45,12 @@ export function CompaniesPage() {
   const client = useQueryClient()
   const addLead = useMutation({
     mutationFn: leadBankApi.fromCompany,
-    onSuccess: () => {
-      toast.success("شرکت به لیست سرنخ‌ها اضافه شد")
-      void client.invalidateQueries({ queryKey: ["lead-bank"] })
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: companyQueryKeys.lists() }),
+        client.invalidateQueries({ queryKey: ["lead-bank"] }),
+      ])
+      toast.success("شرکت به لیست سرنخ‌ها منتقل شد")
     },
     onError: error => toast.error(getApiErrorMessage(error, "افزودن شرکت به سرنخ‌ها انجام نشد")),
   })
