@@ -92,6 +92,8 @@
     dashboard: "داشبورد",
     companies: "شرکت‌ها",
     opportunities: "فرصت‌ها",
+    execution: "فرآیندهای اجرایی",
+    executionPipelines: "پایپلاین‌های اجرایی",
     pipeline: "پایپ‌لاین",
     tasks: "کارها",
     meetings: "جلسات",

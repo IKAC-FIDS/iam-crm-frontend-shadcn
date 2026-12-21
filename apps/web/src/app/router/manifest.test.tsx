@@ -10,6 +10,7 @@ import { salesRoutes } from "./routes/salesRoutes"
 import { adminRoutes } from "./routes/adminRoutes"
 import { accountRoutes } from "./routes/accountRoutes"
 import { technicalRoutes } from "./routes/technicalRoutes"
+import { executionRoutes } from "./routes/executionRoutes"
 import { publicRoutes } from "./routes/publicRoutes"
 
 const groups = [
@@ -18,6 +19,7 @@ const groups = [
   ...adminRoutes,
   ...accountRoutes,
   ...technicalRoutes,
+  ...executionRoutes,
 ]
 function paths(routes: RouteObject[]): string[] {
   return routes.flatMap((route) => [
@@ -45,6 +47,8 @@ describe("routing manifest", () => {
       expect.arrayContaining([
         "/companies/:companyId",
         "/opportunities/:id",
+        "/execution/cases/:caseId",
+        "/admin/execution-pipelines",
         "/tasks/:id",
         "/meetings/:id",
         "/admin/users/:userId",

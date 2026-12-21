@@ -111,6 +111,13 @@ export const adminRoutes = [
     )
   ),
   routeGroup(
+    "admin-execution-pipelines",
+    lazyRoute(
+      () => import("@/features/execution/pages/ExecutionPipelinesPage"),
+      "ExecutionPipelinesPage"
+    )
+  ),
+  routeGroup(
     "admin-email-settings",
     lazyRoute(
       () => import("@/features/admin/email/pages/AdminEmailSettingsPage"),

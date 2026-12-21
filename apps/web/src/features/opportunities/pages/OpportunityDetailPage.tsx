@@ -4,6 +4,7 @@ import {
   BriefcaseBusiness,
   Building2,
   CircleDollarSign,
+  ClipboardList,
   FileClock,
   Layers3,
   ListChecks,
@@ -22,6 +23,7 @@ import { LoadingState } from "@/components/shared/LoadingState"
 import { StatusBadge } from "@/components/shared/StatusBadge"
 import { PageHero, type PageAction } from "@/components/shared/PageHero"
 import { ArtifactPanel } from "@/features/artifacts/components/ArtifactPanel"
+import { OpportunityExecutionCasesSection } from "@/features/execution/components/OpportunityExecutionCasesSection"
 import { EntityConversationPanel } from "@/features/conversations/components/EntityConversationPanel"
 import { Person360WorkspaceDialog } from "@/features/people/components/Person360WorkspaceDialog"
 import { uiText } from "@/config/uiText"
@@ -60,7 +62,12 @@ import type {
 import { opportunityCompanyName } from "../utils/opportunityFormatters"
 import { getAllowedOpportunityStages } from "../utils/opportunityTransitions"
 
-type DetailTab = "overview" | "commercial" | "execution" | "files"
+type DetailTab =
+  | "overview"
+  | "commercial"
+  | "executionCases"
+  | "execution"
+  | "files"
 
 function allowedTargets(
   opportunity: Opportunity,
@@ -90,6 +97,7 @@ export function OpportunityDetailPage() {
   const canChangeStage = permissions.includes("opportunity:change-stage")
   const canArchive = permissions.includes("opportunity:archive")
   const canRestore = permissions.includes("opportunity:restore")
+  const canViewExecutionCases = permissions.includes("execution-case:view")
   const [tab, setTab] = useState<DetailTab>("overview")
   const [editOpen, setEditOpen] = useState(false)
   const [ownerOpen, setOwnerOpen] = useState(false)
@@ -218,6 +226,15 @@ export function OpportunityDetailPage() {
       label: detailText.nav.commercial,
       icon: CircleDollarSign,
     },
+    ...(canViewExecutionCases
+      ? [
+          {
+            id: "executionCases" as const,
+            label: "پرونده‌های اجرایی",
+            icon: ClipboardList,
+          },
+        ]
+      : []),
     { id: "execution", label: detailText.nav.execution, icon: ListChecks },
     { id: "files", label: detailText.nav.files, icon: FileClock },
   ]
@@ -382,6 +399,12 @@ export function OpportunityDetailPage() {
         ) : null}
         {tab === "commercial" ? (
           <OpportunityCommercialSection
+            opportunity={opportunity}
+            permissions={permissions}
+          />
+        ) : null}
+        {tab === "executionCases" && canViewExecutionCases ? (
+          <OpportunityExecutionCasesSection
             opportunity={opportunity}
             permissions={permissions}
           />

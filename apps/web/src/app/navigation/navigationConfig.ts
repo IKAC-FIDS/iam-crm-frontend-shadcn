@@ -59,6 +59,8 @@ const routeDescriptions: Record<string, string> = {
   activities: "تاریخچه تعاملات مشتری",
   reports: "شاخص‌ها و گزارش‌های فروش",
   "technical-library": "نسخه‌ها، اسناد، فایل‌ها و لینک‌های فنی",
+  execution: "پرونده‌ها و پایپلاین‌های اجرایی پس از فروش",
+  "admin-execution-pipelines": "تعریف پایپلاین‌های نصب، راه‌اندازی و نگهداری",
   "admin-users": "کاربران و وضعیت دسترسی",
   "admin-teams": "ساختار و اعضای تیم‌ها",
   "admin-exchange-rates": "نرخ‌های ارز سازمان",
@@ -90,7 +92,7 @@ const workspaceSections = [
   {
     id: "technical",
     label: "مرکز فنی",
-    routeIds: ["technical-library"],
+    routeIds: ["execution", "technical-library"],
   },
   {
     id: "workforce",
@@ -117,6 +119,7 @@ const workspaceSections = [
     routeIds: [
       "admin-libraries",
       "admin-pipeline",
+      "admin-execution-pipelines",
       "admin-exchange-rates",
       "admin-notifications",
     ],

@@ -241,6 +241,15 @@ export const appMenuRoutes: readonly AppMenuRoute[] = [
     access: any(["opportunity:view"]),
   },
   {
+    id: "execution",
+    path: "/execution",
+    label: navText.execution,
+    group: "operations",
+    order: 70,
+    icon: ClipboardList,
+    access: any(["execution-case:view"]),
+  },
+  {
     id: "tasks",
     path: "/tasks",
     label: navText.tasks,
@@ -413,6 +422,15 @@ export const appMenuRoutes: readonly AppMenuRoute[] = [
     icon: Mail,
     access: any(["organization:manage"]),
     showInNavigation: false,
+  },
+  {
+    id: "admin-execution-pipelines",
+    path: "/admin/execution-pipelines",
+    label: navText.executionPipelines,
+    group: "management",
+    order: 289,
+    icon: Settings2,
+    access: any(["execution-pipeline:view"]),
   },
   {
     id: "admin-notifications",
