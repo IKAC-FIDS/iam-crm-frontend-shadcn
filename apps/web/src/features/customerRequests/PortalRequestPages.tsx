@@ -16,7 +16,8 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card"
 import { Input } from "@workspace/ui/components/input"
-import { DynamicRequestForm } from "./DynamicRequestForm"
+import { formatJalaliDate, formatJalaliDateTime } from "@/lib/date/jalali"
+import { DynamicRequestForm, uploadFormFile } from "./DynamicRequestForm"
 import {
   requestStatusFa,
   validateDynamicAnswers,
@@ -49,7 +50,7 @@ function RequestCard({ request: r }: { request: CustomerRequest }) {
       <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted-foreground">
         <span>{r.requestType.displayName}</span>
         {r.trackingNumber && <span dir="ltr">{r.trackingNumber}</span>}
-        <span>آخرین فعالیت: {new Date(r.lastCustomerVisibleActivityAt || r.updatedAt).toLocaleDateString("fa-IR")}</span>
+        <span>آخرین فعالیت: {formatJalaliDate(r.lastCustomerVisibleActivityAt || r.updatedAt)}</span>
       </div>
     </Link>
   )
@@ -298,8 +299,24 @@ export function PortalNewRequestPage() {
     [errors, setErrors] = useState<Record<string, string>>({})
   const selected = types.data?.find((t) => t.id === typeId)
   const create = useMutation({
-    mutationFn: () =>
-      portalRequestApi.create({ requestTypeId: typeId, title, answers }),
+    mutationFn: async () => {
+      const fields = Object.entries(answers)
+      const values = Object.fromEntries(fields.filter(([, value]) => !(value instanceof File)))
+      const draft = await portalRequestApi.create({ requestTypeId: typeId, title, answers: values })
+      try {
+        let revision = draft.revision ?? 1
+        for (const [key, file] of fields) {
+          if (!(file instanceof File)) continue
+          const uploaded = await uploadFormFile(draft.id, key, file)
+          values[key] = uploaded.id
+          const saved = await portalRequestApi.save(draft.id, { title, answers: values, expectedRevision: revision })
+          revision = saved.revision ?? revision + 1
+        }
+      } catch (error) {
+        toast.error(getApiErrorMessage(error, "پیش‌نویس ذخیره شد. مدارک باقی‌مانده را دوباره انتخاب کنید."))
+      }
+      return draft
+    },
     onSuccess: (r) => {
       void client.invalidateQueries({ queryKey: ["portal-requests"] })
       navigate(`/portal/requests/${r.id}`)
@@ -467,7 +484,7 @@ export function PortalRequestDetailPage() {
         <CardHeader>
           <CardTitle>اطلاعات درخواست</CardTitle>
           <CardDescription>نسخه فرم {r.formVersion?.version}</CardDescription>
-          <p className="text-xs leading-6 text-muted-foreground">ارسال: {r.submittedAt ? new Date(r.submittedAt).toLocaleString("fa-IR") : "هنوز ارسال نشده"} — به‌روزرسانی: {new Date(r.updatedAt).toLocaleString("fa-IR")}</p>
+          <p className="text-xs leading-6 text-muted-foreground">ارسال: {r.submittedAt ? formatJalaliDateTime(r.submittedAt) : "هنوز ارسال نشده"} — به‌روزرسانی: {formatJalaliDateTime(r.updatedAt)}</p>
         </CardHeader>
         <CardContent className="space-y-4">
           {r.allowedActions?.edit && (
@@ -510,7 +527,7 @@ export function PortalRequestDetailPage() {
                 {h.customerVisibleExplanation || "به‌روزرسانی وضعیت درخواست"}
               </p>
               <time className="text-xs text-muted-foreground">
-                {new Date(h.createdAt).toLocaleString("fa-IR")}
+                {formatJalaliDateTime(h.createdAt)}
               </time>
             </div>
           ))}

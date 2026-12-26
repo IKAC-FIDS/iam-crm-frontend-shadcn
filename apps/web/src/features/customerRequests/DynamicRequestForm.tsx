@@ -1,3 +1,5 @@
+import { PersianDatePicker } from "@/components/shared/date"
+import { fromApiDate, toApiDate } from "@/lib/date/jalali"
 import { useState } from "react"
 import { toast } from "sonner"
 import { api } from "@/lib/api"
@@ -28,11 +30,13 @@ export function DynamicRequestForm({
   const [names, setNames] = useState<Record<string, string>>({})
   const base = `${internal ? "/customer-requests" : "/portal/requests"}/${requestId}/files`
   async function upload(key: string, file: File) {
-    const form = new FormData()
-    form.append("file", file)
+    if (!requestId) {
+      set(key, file)
+      return
+    }
     setUploading(true)
     try {
-      const result = unwrapApiResponse<{ id: string }>((await portalApi.post(base, form, { params: { field: key } })).data)
+      const result = await uploadFormFile(requestId, key, file)
       setNames(old => ({ ...old, [result.id]: file.name }))
       set(key, result.id)
       toast.success("فایل بارگذاری شد. تغییرات پیش‌نویس را ذخیره کنید.")
@@ -94,11 +98,11 @@ export function DynamicRequestForm({
               <p className="text-xs text-muted-foreground">{f.description}</p>
             )}
             {f.type === "PDF" || f.type === "IMAGE" ? (
-              !requestId ? <p>برای بارگذاری فایل، ابتدا پیش‌نویس را ذخیره کنید.</p> :
+
               <div className="space-y-2">
                 {value[f.key] ? <>
-                  <span>{names[String(value[f.key])] || "فایل ثبت‌شده"}</span>
-                  {!names[String(value[f.key])] && <button type="button" className="mx-3 underline" onClick={() => void download(String(value[f.key]))}>دریافت فایل</button>}
+                  <span>{value[f.key] instanceof File ? (value[f.key] as File).name : names[String(value[f.key])] || "فایل ثبت‌شده"}</span>
+                  {requestId && !names[String(value[f.key])] && <button type="button" className="mx-3 underline" onClick={() => void download(String(value[f.key]))}>دریافت فایل</button>}
                   {!disabled && <button type="button" disabled={uploading} className="text-destructive" onClick={() => set(f.key, null)}>حذف فایل</button>}
                 </> : disabled && <span>فایلی ثبت نشده است</span>}
                 {!disabled && <Input id={f.key} type="file" disabled={uploading}
@@ -110,6 +114,10 @@ export function DynamicRequestForm({
                   }} />}
                 {uploading && <span role="status">در حال بارگذاری…</span>}
               </div>
+            ) : f.type === "DATE" ? (
+              <PersianDatePicker ariaLabel={f.label} disabled={disabled}
+                value={fromApiDate(String(value[f.key] ?? ""))}
+                onChange={date => set(f.key, toApiDate(date))} />
             ) : f.type === "TEXTAREA" ? (
               <textarea
                 id={f.key}
@@ -184,9 +192,7 @@ export function DynamicRequestForm({
                     ? "number"
                     : f.type === "EMAIL"
                       ? "email"
-                      : f.type === "DATE"
-                        ? "date"
-                        : "text"
+                      : "text"
                 }
                 min={f.min}
                 max={f.max}
@@ -214,4 +220,11 @@ export function DynamicRequestForm({
       })}
     </div>
   )
+}
+
+export async function uploadFormFile(requestId: string, key: string, file: File) {
+  const form = new FormData()
+  form.append("file", file)
+  const response = await portalApi.post(`/portal/requests/${requestId}/files`, form, { params: { field: key } })
+  return unwrapApiResponse<{ id: string }>(response.data)
 }
