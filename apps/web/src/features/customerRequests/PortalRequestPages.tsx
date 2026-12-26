@@ -313,6 +313,9 @@ export function PortalNewRequestPage() {
       selected.currentPublishedVersion.schema,
       answers
     )
+    for (const field of selected.currentPublishedVersion.schema.fields) {
+      if (field.type === "PDF" || field.type === "IMAGE") delete next[field.key]
+    }
     setErrors(next)
     if (!Object.keys(next).length) create.mutate()
   }
@@ -477,6 +480,7 @@ export function PortalRequestDetailPage() {
           {schema && (
             <DynamicRequestForm
               schema={schema}
+              requestId={r.id}
               value={current}
               onChange={value => { setEditRevision(revision => revision ?? r.revision ?? 1); setAnswers(value) }}
               errors={errors}

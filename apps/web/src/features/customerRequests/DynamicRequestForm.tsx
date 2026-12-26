@@ -1,20 +1,59 @@
+import { useState } from "react"
+import { toast } from "sonner"
+import { api } from "@/lib/api"
+import { portalApi } from "@/features/portalAuth/portalAuth.api"
+import { unwrapApiResponse, getApiErrorMessage } from "@/lib/apiResponse"
 import type { FormSchema } from "./customerRequests.types"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 
 export function DynamicRequestForm({
+  requestId,
+  internal = false,
   schema,
   value,
   onChange,
   errors = {},
   disabled = false,
 }: {
+  requestId?: string
+  internal?: boolean
   schema: FormSchema
   value: Record<string, unknown>
   onChange: (v: Record<string, unknown>) => void
   errors?: Record<string, string>
   disabled?: boolean
 }) {
+  const [uploading, setUploading] = useState(false)
+  const [names, setNames] = useState<Record<string, string>>({})
+  const base = `${internal ? "/customer-requests" : "/portal/requests"}/${requestId}/files`
+  async function upload(key: string, file: File) {
+    const form = new FormData()
+    form.append("file", file)
+    setUploading(true)
+    try {
+      const result = unwrapApiResponse<{ id: string }>((await portalApi.post(base, form, { params: { field: key } })).data)
+      setNames(old => ({ ...old, [result.id]: file.name }))
+      set(key, result.id)
+      toast.success("فایل بارگذاری شد. تغییرات پیش‌نویس را ذخیره کنید.")
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "بارگذاری ناموفق بود"))
+    } finally {
+      setUploading(false)
+    }
+  }
+  async function download(id: string) {
+    try {
+      const response = await (internal ? api : portalApi).get(`${base}/${id}/download`, { responseType: "blob" })
+      const link = document.createElement("a")
+      link.href = URL.createObjectURL(response.data)
+      link.download = names[id] || decodeURIComponent(response.headers["content-disposition"]?.split("UTF-8''")[1] || "file")
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    } catch {
+      toast.error("دریافت فایل انجام نشد")
+    }
+  }
   const set = (key: string, next: unknown) =>
     onChange({ ...value, [key]: next })
   return (
@@ -54,7 +93,24 @@ export function DynamicRequestForm({
             {f.description && (
               <p className="text-xs text-muted-foreground">{f.description}</p>
             )}
-            {f.type === "TEXTAREA" ? (
+            {f.type === "PDF" || f.type === "IMAGE" ? (
+              !requestId ? <p>برای بارگذاری فایل، ابتدا پیش‌نویس را ذخیره کنید.</p> :
+              <div className="space-y-2">
+                {value[f.key] ? <>
+                  <span>{names[String(value[f.key])] || "فایل ثبت‌شده"}</span>
+                  {!names[String(value[f.key])] && <button type="button" className="mx-3 underline" onClick={() => void download(String(value[f.key]))}>دریافت فایل</button>}
+                  {!disabled && <button type="button" disabled={uploading} className="text-destructive" onClick={() => set(f.key, null)}>حذف فایل</button>}
+                </> : disabled && <span>فایلی ثبت نشده است</span>}
+                {!disabled && <Input id={f.key} type="file" disabled={uploading}
+                  accept={f.type === "PDF" ? ".pdf" : ".jpg,.jpeg,.png"}
+                  onChange={event => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ""
+                    if (file) void upload(f.key, file)
+                  }} />}
+                {uploading && <span role="status">در حال بارگذاری…</span>}
+              </div>
+            ) : f.type === "TEXTAREA" ? (
               <textarea
                 id={f.key}
                 disabled={disabled}

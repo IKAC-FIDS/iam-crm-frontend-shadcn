@@ -12,6 +12,8 @@ export type RequestTriageStatus = "UNTRIAGED" | "TRIAGED"
 export type RequestRoutingDestination = "MANUAL" | "TASK" | "TECHNICAL_DOCUMENT" | "OPPORTUNITY"
 export type RequestCrmTargetType = "TASK" | "TECHNICAL_DOCUMENT" | "OPPORTUNITY"
 export type FieldType =
+  | "PDF"
+  | "IMAGE"
   | "TEXT"
   | "TEXTAREA"
   | "NUMBER"

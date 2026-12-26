@@ -568,6 +568,8 @@ export function CustomerRequestInternalDetailPage() {
             {request.formVersion ? (
               <DynamicRequestForm
                 schema={request.formVersion.schema}
+                requestId={request.id}
+                internal
                 value={request.answers ?? {}}
                 onChange={() => {}}
                 disabled

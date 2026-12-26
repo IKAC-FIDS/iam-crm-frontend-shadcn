@@ -35,6 +35,8 @@ import type {
 } from "./customerRequests.types"
 
 const fieldTypes: { value: FieldType; label: string }[] = [
+  { value: "PDF", label: "بارگذاری PDF" },
+  { value: "IMAGE", label: "بارگذاری تصویر" },
   { value: "TEXT", label: "متن کوتاه" },
   { value: "TEXTAREA", label: "متن بلند" },
   { value: "NUMBER", label: "عدد" },
