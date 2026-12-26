@@ -94,7 +94,7 @@ const request: CustomerRequest = {
       createdAt: "2026-10-15T09:00:00.000Z",
     },
   ],
-  allowedTransitions: ["IN_PROGRESS", "WAITING_FOR_CUSTOMER"],
+  allowedTransitions: [{ toStage: { id: "stage-2", name: "رسیدگی" }, requireNote: false }],
 }
 
 function renderPage() {
@@ -228,13 +228,13 @@ describe("CustomerRequestInternalDetailPage", () => {
     renderPage()
     await screen.findByRole("heading", { name: request.title })
 
-    await user.selectOptions(screen.getByLabelText("وضعیت جدید"), "IN_PROGRESS")
+    await user.selectOptions(screen.getByLabelText("وضعیت جدید"), "stage-2")
     await user.type(screen.getByLabelText("توضیح برای مشتری"), "رسیدگی آغاز شد")
     await user.click(screen.getByRole("button", { name: "ثبت وضعیت" }))
 
     expect(internalRequestApi.status).toHaveBeenCalledWith(
       "request-1",
-      "IN_PROGRESS",
+      "stage-2",
       "رسیدگی آغاز شد",
       ""
     )
@@ -251,7 +251,7 @@ describe("CustomerRequestInternalDetailPage", () => {
     renderPage()
     await screen.findByRole("heading", { name: request.title })
 
-    await user.selectOptions(screen.getByLabelText("وضعیت جدید"), "IN_PROGRESS")
+    await user.selectOptions(screen.getByLabelText("وضعیت جدید"), "stage-2")
     await user.click(screen.getByRole("button", { name: "ثبت وضعیت" }))
 
     await waitFor(() =>

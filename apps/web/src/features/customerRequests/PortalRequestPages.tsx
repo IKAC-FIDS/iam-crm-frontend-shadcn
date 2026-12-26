@@ -44,7 +44,7 @@ function RequestCard({ request: r }: { request: CustomerRequest }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong>{r.title}</strong>
-        <Badge variant="secondary">{requestStatusFa[r.status]}</Badge>
+        <Badge variant="secondary">{r.executionStage?.name ?? requestStatusFa[r.status]}</Badge>
         {r.unreadMessageCount ? <Badge>{r.unreadMessageCount.toLocaleString("fa-IR")} پاسخ خوانده‌نشده</Badge> : null}
       </div>
       <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted-foreground">
@@ -458,7 +458,7 @@ export function PortalRequestDetailPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold">{r.title}</h1>
-            <Badge>{requestStatusFa[r.status]}</Badge>
+            <Badge>{r.executionStage?.name ?? requestStatusFa[r.status]}</Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {r.requestType.displayName}{" "}
@@ -521,7 +521,7 @@ export function PortalRequestDetailPage() {
           {r.histories?.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).map((h) => (
             <div key={h.id} className="border-s-2 border-primary ps-4">
               <strong className="text-sm">
-                {requestStatusFa[h.newStatus]}
+                {h.stageName ?? requestStatusFa[h.newStatus]}
               </strong>
               <p className="text-sm text-muted-foreground">
                 {h.customerVisibleExplanation || "به‌روزرسانی وضعیت درخواست"}

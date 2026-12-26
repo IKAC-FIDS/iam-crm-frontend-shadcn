@@ -57,7 +57,6 @@ import type {
   RequestCrmLink,
   RequestPriority,
   RequestRoutingDestination,
-  RequestStatus,
 } from "./customerRequests.types"
 
 const routingFa: Record<RequestRoutingDestination, string> = {
@@ -459,7 +458,7 @@ export function CustomerRequestInternalDetailPage() {
     queryFn: () => internalRequestApi.detail(id),
     enabled: Boolean(id),
   })
-  const [next, setNext] = useState<RequestStatus | "">("")
+  const [next, setNext] = useState<string>("")
   const [customerNote, setCustomerNote] = useState("")
   const [reason, setReason] = useState("")
 
@@ -467,12 +466,15 @@ export function CustomerRequestInternalDetailPage() {
     mutationFn: () =>
       internalRequestApi.status(
         id,
-        next as RequestStatus,
+        next,
         customerNote,
         reason
       ),
     onSuccess: () => {
-      toast.success("وضعیت به‌روزرسانی شد.")
+      setNext("")
+      setCustomerNote("")
+      setReason("")
+      toast.success("مرحله به‌روزرسانی شد.")
       void client.invalidateQueries({
         queryKey: ["customer-request-internal", id],
       })
@@ -521,7 +523,7 @@ export function CustomerRequestInternalDetailPage() {
         metadata={
           <>
             <StatusBadge tone={requestStatusTone[request.status]}>
-              {requestStatusFa[request.status]}
+              {request.executionStage?.name ?? requestStatusFa[request.status]}
             </StatusBadge>
             <StatusBadge
               tone={requestPriorityTone[request.priority ?? "NORMAL"]}
@@ -597,7 +599,7 @@ export function CustomerRequestInternalDetailPage() {
               <div className="flex justify-end">
                 <Button
                   type="button"
-                  disabled={!next || change.isPending}
+                  disabled={!next || change.isPending || (request.allowedTransitions?.some(edge => edge.toStage.id === next && edge.requireNote) && !customerNote.trim() && !reason.trim())}
                   aria-busy={change.isPending || undefined}
                   onClick={() => change.mutate()}
                 >
@@ -613,13 +615,13 @@ export function CustomerRequestInternalDetailPage() {
                     {...fieldProps}
                     value={next}
                     onChange={(event) =>
-                      setNext(event.target.value as RequestStatus | "")
+                      setNext(event.target.value)
                     }
                   >
                     <option value="">انتخاب وضعیت مجاز</option>
-                    {request.allowedTransitions?.filter(status => !["WAITING_FOR_CUSTOMER", "RESOLVED"].includes(status)).map((status) => (
-                      <option key={status} value={status}>
-                        {requestStatusFa[status]}
+                    {request.allowedTransitions?.map(({ toStage, requireNote }) => (
+                      <option key={toStage.id} value={toStage.id}>
+                        {toStage.name}{requireNote ? " (توضیح الزامی)" : ""}
                       </option>
                     ))}
                   </NativeSelect>
@@ -660,7 +662,7 @@ export function CustomerRequestInternalDetailPage() {
               {request.histories?.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).map((item) => (
                 <ContentListItem key={item.id}>
                   <StatusBadge tone={requestStatusTone[item.newStatus]}>
-                    {requestStatusFa[item.newStatus]}
+                    {item.stageName ?? requestStatusFa[item.newStatus]}
                   </StatusBadge>
                   <p className="mt-2 text-sm break-words text-muted-foreground">
                     {item.customerVisibleExplanation || item.internalReason || "بدون توضیح"}

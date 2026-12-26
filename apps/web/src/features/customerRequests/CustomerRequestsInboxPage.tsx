@@ -188,7 +188,7 @@ export function CustomerRequestsInboxPage() {
       header: "وضعیت",
       cell: (request) => (
         <StatusBadge tone={statusTone(request.status)}>
-          {requestStatusFa[request.status]}
+          {request.executionStage?.name ?? requestStatusFa[request.status]}
         </StatusBadge>
       ),
     },
@@ -371,7 +371,7 @@ export function CustomerRequestsInboxPage() {
             status: (request) => (
               <div className="flex flex-wrap gap-2">
                 <StatusBadge tone={statusTone(request.status)}>
-                  {requestStatusFa[request.status]}
+                  {request.executionStage?.name ?? requestStatusFa[request.status]}
                 </StatusBadge>
                 <StatusBadge tone={priorityTone(request.priority ?? "NORMAL")}>
                   {requestPriorityFa[request.priority ?? "NORMAL"]}

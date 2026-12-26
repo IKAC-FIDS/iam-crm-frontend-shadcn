@@ -47,6 +47,7 @@ export interface FormSchema {
   fields: FormField[]
 }
 export interface RequestType {
+  executionPipelineId?: string | null
   id: string
   code: string
   displayName: string
@@ -95,7 +96,8 @@ export interface CustomerRequest {
     cancel: boolean
     share: boolean
   }
-  allowedTransitions?: RequestStatus[]
+  executionStage?: { name: string } | null
+  allowedTransitions?: { toStage: { id: string; name: string }; requireNote: boolean }[]
   company?: { id: string; legalName: string; brandName?: string | null }
   creator?: { id: string; fullName: string; email: string }
   _count?: { crmLinks: number }
@@ -133,6 +135,7 @@ export interface CreateLinkedTechnicalDocumentInput {
 export interface History {
   id: string
   previousStatus: RequestStatus | null
+  stageName?: string | null
   newStatus: RequestStatus
   customerVisibleExplanation?: string | null
   internalReason?: string | null

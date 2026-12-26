@@ -7,7 +7,6 @@ import type {
   CustomerRequest,
   FormSchema,
   Page,
-  RequestStatus,
   RequestType,
   RequestCrmLink,
   RequestOperationalHistory,
@@ -116,15 +115,16 @@ export const internalRequestApi = {
     const response = await api.get("/users/assignee-options", { params: { page: 1, limit: 100, ...filters } })
     return parsePaginatedResponse(response.data, z.custom<{ id: string; fullName?: string; label?: string; email?: string }>(value => !!value && typeof value === "object" && "id" in value && typeof value.id === "string")).data
   },
+  pipelines: () => unwrap<Array<{ id: string; name: string }>>(api.get("/admin/customer-request-types/pipelines")),
   status: (
     id: string,
-    status: RequestStatus,
+    toStageId: string,
     customerVisibleExplanation?: string,
     internalReason?: string
   ) =>
     unwrap(
       api.patch(`/customer-requests/${id}/status`, {
-        status,
+        toStageId,
         customerVisibleExplanation,
         internalReason,
       })

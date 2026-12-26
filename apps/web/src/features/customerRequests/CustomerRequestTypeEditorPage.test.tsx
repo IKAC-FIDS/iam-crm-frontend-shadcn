@@ -9,6 +9,14 @@ import { internalRequestApi } from "./customerRequests.api"
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 
+vi.mock("@/features/people/api/people.api", () => ({
+  getCompanyOptions: async () => ({
+    data: [{ id: "company-1", legalName: "شرکت نمونه" }],
+    meta: { total: 1 },
+  }),
+  getCompanyOption: async () => null,
+}))
+
 vi.mock("sonner", () => ({ toast }))
 
 const requestType = {
@@ -56,6 +64,7 @@ function renderEditor() {
 
 describe("CustomerRequestTypeEditorPage", () => {
   beforeEach(() => {
+    vi.spyOn(internalRequestApi, "pipelines").mockResolvedValue([{ id: "pipeline-1", name: "صدور" }])
     vi.spyOn(internalRequestApi, "types").mockResolvedValue([requestType])
     vi.spyOn(internalRequestApi, "versions").mockResolvedValue([
       {
@@ -116,7 +125,12 @@ describe("CustomerRequestTypeEditorPage", () => {
       defaultRoutingDestination: "TASK",
     })
 
-    await user.click(screen.getByRole("checkbox", { name: "شرکت نمونه" }))
+    await user.selectOptions(await screen.findByLabelText("پایپلاین اجرایی"), "pipeline-1")
+    expect(internalRequestApi.updateType).toHaveBeenCalledWith("type-1", {
+      executionPipelineId: "pipeline-1",
+    })
+    await user.click(await screen.findByRole("button", { name: "انتخاب شرکت‌های مجاز" }))
+    await user.click(await screen.findByRole("button", { name: "شرکت نمونه" }))
     expect(internalRequestApi.availability).toHaveBeenCalledWith("type-1", [
       "company-1",
     ])

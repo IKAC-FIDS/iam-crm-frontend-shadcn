@@ -169,6 +169,11 @@ export function CustomerRequestTypeEditorPage() {
       queryKey: ["customer-request-types-admin"],
       queryFn: () => internalRequestApi.types(true),
     }),
+    pipelines = useQuery({
+      queryKey: ["customer-request-pipelines", companyScope],
+      queryFn: internalRequestApi.pipelines,
+      enabled: !!id,
+    }),
     versions = useQuery({
       queryKey: ["customer-request-form-versions", id],
       queryFn: () => internalRequestApi.versions(id),
@@ -342,6 +347,15 @@ export function CustomerRequestTypeEditorPage() {
                 در دسترس همه شرکت‌ها
               </Button>
             </div>
+            <FormFieldControl label="پایپلاین اجرایی" required className="max-w-sm">
+              {props => <NativeSelect {...props} value={type?.executionPipelineId ?? ""}
+                disabled={metadata.isPending || pipelines.isPending}
+                onChange={event => metadata.mutate({ executionPipelineId: event.target.value })}>
+                <option value="" disabled>انتخاب پایپلاین فعال</option>
+                {pipelines.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </NativeSelect>}
+            </FormFieldControl>
+            {pipelines.isError && <p role="alert">دریافت پایپلاین‌ها انجام نشد.</p>}
             <FormFieldControl
               label="مسیر پیشنهادی پیش‌فرض"
               className="max-w-sm"
