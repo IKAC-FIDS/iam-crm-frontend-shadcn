@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { useAuthStore } from "@/store/authStore"
-import { user } from "@/test/fixtures"
+import { httpError, user } from "@/test/fixtures"
 
 import type {
   CollaborationTopicsResponse,
@@ -380,6 +380,43 @@ describe("useConversation delta sync and mutations", () => {
       )
       expect(cached?.pages[0].messages.map((item) => item.id)).toEqual(["m1"])
     })
+  })
+
+  it("invalidates the conversation query when edit or remove returns 403", async () => {
+    const client = createClient()
+    const cacheKey = [
+      ...conversationKeys.detail("COLLABORATION_CHANNEL", "channel-1"),
+      scope,
+    ] as const
+    client.setQueryData(cacheKey, {
+      pages: [page([message("m1", "2026-12-01T10:00:00.000Z")])],
+      pageParams: [1],
+    })
+    const invalidateSpy = vi.spyOn(client, "invalidateQueries")
+    const wrapper = createWrapper(client)
+    const { result } = renderHook(
+      () => useConversationMutations("COLLABORATION_CHANNEL", "channel-1"),
+      { wrapper }
+    )
+
+    mocks.updateConversationMessage.mockRejectedValueOnce(
+      httpError(403, { error: { message: "اجازه ویرایش ندارید." } })
+    )
+    await act(async () => {
+      await result.current.edit
+        .mutateAsync({ messageId: "m1", body: "ویرایش" })
+        .catch(() => undefined)
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: cacheKey })
+
+    invalidateSpy.mockClear()
+    mocks.deleteConversationMessage.mockRejectedValueOnce(
+      httpError(403, { error: { message: "اجازه حذف ندارید." } })
+    )
+    await act(async () => {
+      await result.current.remove.mutateAsync("m1").catch(() => undefined)
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: cacheKey })
   })
 
   it("marks read directly in conversation and topics caches without refetching", async () => {

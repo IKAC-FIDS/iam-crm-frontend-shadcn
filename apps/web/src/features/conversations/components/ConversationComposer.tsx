@@ -20,7 +20,6 @@ import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 
-import { getApiErrorMessage } from "@/lib/apiResponse"
 import { useAuthStore } from "@/store/authStore"
 import { useDebouncedValue } from "@/lib/useDebouncedValue"
 
@@ -34,6 +33,7 @@ import type {
   ConversationMessage,
   ConversationMessageType,
 } from "../types/conversation.types"
+import { getConversationErrorMessage } from "../utils/conversationErrors"
 import {
   MessageReferencePicker,
   type DraftReference,
@@ -175,7 +175,7 @@ export function ConversationComposer({
         setAttachments((current) => [...current, uploaded])
       }
     } catch (error) {
-      const message = getApiErrorMessage(
+      const message = getConversationErrorMessage(
         error,
         "بارگذاری فایل انجام نشد."
       )
@@ -205,7 +205,7 @@ export function ConversationComposer({
       onSubmitted()
       composer.current?.focus()
     } catch (error) {
-      const message = getApiErrorMessage(
+      const message = getConversationErrorMessage(
         error,
         useBot
           ? "دستیار CRM موقتاً پاسخ‌گو نیست."

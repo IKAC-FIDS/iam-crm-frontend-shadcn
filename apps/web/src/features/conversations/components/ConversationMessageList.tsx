@@ -45,7 +45,6 @@ export type ConversationMessageListProps = {
   entityKey: string
   messages: ConversationMessage[]
   currentUserId?: string
-  canModerate: boolean
   answeredQuestionIds: Set<string>
   initialUnreadCount: number
   lastReadAt?: string | null
@@ -99,7 +98,6 @@ export const ConversationMessageList = memo(function ConversationMessageList({
   entityKey,
   messages,
   currentUserId,
-  canModerate,
   answeredQuestionIds,
   initialUnreadCount: initialUnreadCountProp,
   lastReadAt,
@@ -308,7 +306,6 @@ export const ConversationMessageList = memo(function ConversationMessageList({
                   <ConversationMessageItem
                     message={message}
                     currentUserId={currentUserId}
-                    canModerate={canModerate}
                     answered={answeredQuestionIds.has(message.id)}
                     groupedWithPrevious={groupedWithPrevious}
                     onReply={onReply}

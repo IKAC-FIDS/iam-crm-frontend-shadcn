@@ -36,6 +36,7 @@ import type {
   ConversationMessageType,
   ConversationThreadStatus,
 } from "../types/conversation.types"
+import { isForbiddenConversationError } from "../utils/conversationErrors"
 import {
   appendConversationMessages,
   applyConversationChanges,
@@ -252,6 +253,12 @@ export function useConversationMutations(
     )
   }
 
+  const invalidateConversationOnForbidden = (error: unknown) => {
+    if (isForbiddenConversationError(error)) {
+      void client.invalidateQueries({ queryKey: cacheKey })
+    }
+  }
+
   const applyTopicsLastMessage = (message: ConversationMessage) => {
     if (type !== "COLLABORATION_CHANNEL") return
     const lastMessage = lastMessageFromConversationMessage(message)
@@ -306,7 +313,8 @@ export function useConversationMutations(
         }
         return { tempId }
       },
-      onError: (_error, _payload, context) => {
+      onError: (error, _payload, context) => {
+        invalidateConversationOnForbidden(error)
         if (context?.tempId) {
           setConversationData((current) =>
             removeConversationMessage(current, context.tempId)
@@ -348,6 +356,7 @@ export function useConversationMutations(
         invalidateCompanyHub(client, type)
         invalidateCollaborationInsights(client, type, id)
       },
+      onError: invalidateConversationOnForbidden,
     }),
     read: useMutation({
       mutationFn: () => markConversationRead(type, id),
@@ -376,6 +385,7 @@ export function useConversationMutations(
         invalidateCompanyHub(client, type)
         invalidateCollaborationInsights(client, type, id)
       },
+      onError: invalidateConversationOnForbidden,
     }),
     remove: useMutation({
       mutationFn: deleteConversationMessage,
@@ -390,6 +400,7 @@ export function useConversationMutations(
         invalidateCompanyHub(client, type)
         invalidateCollaborationInsights(client, type, id)
       },
+      onError: invalidateConversationOnForbidden,
     }),
     status: useMutation({
       mutationFn: ({
@@ -411,6 +422,7 @@ export function useConversationMutations(
         invalidateCompanyHub(client, type)
         invalidateCollaborationInsights(client, type, id)
       },
+      onError: invalidateConversationOnForbidden,
     }),
   }
 }

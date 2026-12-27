@@ -8,7 +8,6 @@ import { ErrorState } from "@/components/shared/ErrorState"
 import { LoadingState } from "@/components/shared/LoadingState"
 import { StatusBadge } from "@/components/shared/StatusBadge"
 import { SurfaceCard } from "@/components/shared/SurfaceCard"
-import { getApiErrorMessage } from "@/lib/apiResponse"
 import { useAuthStore } from "@/store/authStore"
 import { toast } from "sonner"
 
@@ -20,6 +19,7 @@ import type {
   ConversationEntityType,
   ConversationMessage,
 } from "../types/conversation.types"
+import { getConversationErrorMessage } from "../utils/conversationErrors"
 import {
   collectConversationMessages,
   getConversationPages,
@@ -283,13 +283,25 @@ function EntityConversationPanelInner({
                   className="h-7 rounded-lg px-2 text-[11px]"
                   disabled={mutations.status.isPending}
                   onClick={() =>
-                    mutations.status.mutate({
-                      threadId: latestPage.thread!.id,
-                      status:
-                        latestPage.thread!.status === "OPEN"
-                          ? "RESOLVED"
-                          : "OPEN",
-                    })
+                    mutations.status.mutate(
+                      {
+                        threadId: latestPage.thread!.id,
+                        status:
+                          latestPage.thread!.status === "OPEN"
+                            ? "RESOLVED"
+                            : "OPEN",
+                      },
+                      {
+                        onError: (error) => {
+                          toast.error(
+                            getConversationErrorMessage(
+                              error,
+                              "تغییر وضعیت گفتگو انجام نشد."
+                            )
+                          )
+                        },
+                      }
+                    )
                   }
                 >
                   <CheckCircle2 className="size-3.5" aria-hidden="true" />
@@ -313,7 +325,6 @@ function EntityConversationPanelInner({
           entityKey={entityKey}
           messages={messages}
           currentUserId={user?.id}
-          canModerate={canModerate}
           answeredQuestionIds={answeredQuestionIds}
           initialUnreadCount={Math.max(0, latestPage?.unreadCount ?? 0)}
           lastReadAt={latestPage?.lastReadAt ?? null}
@@ -359,7 +370,12 @@ function EntityConversationPanelInner({
             setDeleteTarget(null)
             toast.success("پیام حذف شد.")
           } catch (error) {
-            toast.error(getApiErrorMessage(error, "حذف پیام انجام نشد."))
+            toast.error(
+              getConversationErrorMessage(
+                error,
+                "حذف پیام انجام نشد."
+              )
+            )
           }
         }}
       />

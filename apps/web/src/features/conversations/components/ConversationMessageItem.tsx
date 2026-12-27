@@ -49,7 +49,6 @@ const referencePath = (
 export type ConversationMessageItemProps = {
   message: ConversationMessage
   currentUserId?: string
-  canModerate: boolean
   answered: boolean
   groupedWithPrevious: boolean
   onReply: (message: ConversationMessage) => void
@@ -187,7 +186,6 @@ function MessageAttachment({
 export const ConversationMessageItem = memo(function ConversationMessageItem({
   message,
   currentUserId,
-  canModerate,
   answered,
   groupedWithPrevious,
   onReply,
@@ -204,7 +202,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
   const canManage =
     !deleted &&
     !assistantMessage &&
-    (message.authorId === currentUserId || canModerate)
+    message.authorId === currentUserId
   const hasActions = canReply || canManage
 
   return (

@@ -1,11 +1,29 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { httpError } from "@/test/fixtures"
 import { EntityConversationPanel } from "./EntityConversationPanel"
 
-const mocks = vi.hoisted(() => ({ send: vi.fn(), bot: vi.fn(), read: vi.fn(), edit: vi.fn(), remove: vi.fn(), status: vi.fn(), refetch: vi.fn(), data: undefined as unknown }))
+const mocks = vi.hoisted(() => ({
+  send: vi.fn(),
+  bot: vi.fn(),
+  read: vi.fn(),
+  edit: vi.fn(),
+  remove: vi.fn(),
+  status: vi.fn(),
+  refetch: vi.fn(),
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
+  user: { id: "user-1", role: "REP" },
+  data: undefined as unknown,
+}))
 
-vi.mock("@/store/authStore", () => ({ useAuthStore: (selector: (state: unknown) => unknown) => selector({ user: { id: "user-1", role: "REP" } }) }))
+vi.mock("@/store/authStore", () => ({
+  normalizeAuthUser: (value: unknown) => value,
+  useAuthStore: (selector: (state: unknown) => unknown) =>
+    selector({ user: mocks.user }),
+}))
+vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }))
 vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>()
   return {
@@ -26,6 +44,7 @@ vi.mock("../hooks/useConversation", () => ({
 describe("EntityConversationPanel", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.user = { id: "user-1", role: "REP" }
     mocks.data = { thread: null, messages: [], unreadCount: 0, meta: { total: 0, page: 1, limit: 100, totalPages: 0, hasNext: false, hasPrevious: false } }
   })
 
@@ -373,6 +392,282 @@ describe("EntityConversationPanel", () => {
     }
     render(<EntityConversationPanel entityType="COMPANY" entityId="company-1" />)
     expect(screen.getByText("در حال ارسال")).toBeInTheDocument()
+  })
+
+  it.each(["ADMIN", "MANAGER"] as const)(
+    "hides edit and delete for %s on another user's message",
+    async (role) => {
+      mocks.user = { id: `${role.toLowerCase()}-1`, role }
+      mocks.data = {
+        ...(mocks.data as object),
+        messages: [
+          {
+            id: "m-other",
+            threadId: "t1",
+            authorId: "user-2",
+            author: { id: "user-2", fullName: "همکار" },
+            senderType: "USER",
+            type: "COMMENT",
+            body: "پیام کاربر دیگر",
+            createdAt: "2026-12-02T08:00:00.000Z",
+            references: [],
+            attachments: [],
+          },
+        ],
+      }
+      const user = userEvent.setup()
+      render(
+        <EntityConversationPanel
+          entityType="COLLABORATION_CHANNEL"
+          entityId="channel-1"
+        />
+      )
+      await user.click(
+        screen.getByRole("button", { name: "عملیات پیام" })
+      )
+      expect(
+        await screen.findByRole("menuitem", { name: "پاسخ به پیام" })
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole("menuitem", { name: "ویرایش پیام" })
+      ).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole("menuitem", { name: "حذف پیام" })
+      ).not.toBeInTheDocument()
+    }
+  )
+
+  it("shows edit and delete actions for the author on their own message", async () => {
+    mocks.data = {
+      ...(mocks.data as object),
+      messages: [
+        {
+          id: "m-own",
+          threadId: "t1",
+          authorId: "user-1",
+          author: { id: "user-1", fullName: "کاربر" },
+          senderType: "USER",
+          type: "COMMENT",
+          body: "پیام خودم",
+          createdAt: "2026-12-02T08:00:00.000Z",
+          references: [],
+          attachments: [],
+        },
+      ],
+    }
+    const user = userEvent.setup()
+    render(
+      <EntityConversationPanel
+        entityType="COLLABORATION_CHANNEL"
+        entityId="channel-1"
+      />
+    )
+    await user.click(screen.getByRole("button", { name: "عملیات پیام" }))
+    expect(
+      await screen.findByRole("menuitem", { name: "ویرایش پیام" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("menuitem", { name: "حذف پیام" })
+    ).toBeInTheDocument()
+  })
+
+  it("renders no edit/delete actions for assistant or deleted messages", () => {
+    mocks.data = {
+      ...(mocks.data as object),
+      messages: [
+        {
+          id: "ai-action",
+          threadId: "t1",
+          authorId: null,
+          author: null,
+          senderType: "ASSISTANT",
+          type: "COMMENT",
+          body: "پاسخ دستیار",
+          createdAt: "2026-12-02T08:00:00.000Z",
+          references: [],
+          attachments: [],
+        },
+        {
+          id: "deleted-action",
+          threadId: "t1",
+          authorId: "user-1",
+          author: { id: "user-1", fullName: "کاربر" },
+          senderType: "USER",
+          type: "COMMENT",
+          body: null,
+          deletedAt: "2026-12-02T09:00:00.000Z",
+          createdAt: "2026-12-02T08:00:00.000Z",
+          references: [],
+          attachments: [],
+        },
+      ],
+    }
+    render(
+      <EntityConversationPanel
+        entityType="COLLABORATION_CHANNEL"
+        entityId="channel-1"
+      />
+    )
+    expect(
+      screen.queryByRole("button", { name: "عملیات پیام" })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("menuitem", { name: "ویرایش پیام" })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("menuitem", { name: "حذف پیام" })
+    ).not.toBeInTheDocument()
+  })
+
+  it("keeps the thread resolve action for the thread creator and moderators", () => {
+    mocks.data = {
+      ...(mocks.data as object),
+      thread: {
+        id: "t1",
+        status: "OPEN",
+        createdById: "user-2",
+        createdAt: "2026-12-01T08:00:00.000Z",
+        updatedAt: "2026-12-01T08:00:00.000Z",
+      },
+    }
+    mocks.user = { id: "user-1", role: "REP" }
+    const first = render(
+      <EntityConversationPanel
+        entityType="COLLABORATION_CHANNEL"
+        entityId="channel-1"
+      />
+    )
+    expect(
+      screen.queryByRole("button", { name: "حل شد" })
+    ).not.toBeInTheDocument()
+    first.unmount()
+
+    mocks.user = { id: "user-2", role: "REP" }
+    const second = render(
+      <EntityConversationPanel
+        entityType="COLLABORATION_CHANNEL"
+        entityId="channel-1"
+      />
+    )
+    expect(
+      screen.getByRole("button", { name: "حل شد" })
+    ).toBeInTheDocument()
+    second.unmount()
+
+    mocks.user = { id: "manager-1", role: "MANAGER" }
+    const third = render(
+      <EntityConversationPanel
+        entityType="COLLABORATION_CHANNEL"
+        entityId="channel-1"
+      />
+    )
+    expect(
+      screen.getByRole("button", { name: "حل شد" })
+    ).toBeInTheDocument()
+    third.unmount()
+
+    mocks.user = { id: "admin-1", role: "ADMIN" }
+    render(
+      <EntityConversationPanel
+        entityType="COLLABORATION_CHANNEL"
+        entityId="channel-1"
+      />
+    )
+    expect(
+      screen.getByRole("button", { name: "حل شد" })
+    ).toBeInTheDocument()
+  })
+
+  it("shows the backend Persian error and keeps the dialog when deleting returns 403", async () => {
+    mocks.remove.mockRejectedValueOnce(
+      httpError(403, {
+        error: { message: "شما اجازه حذف این پیام را ندارید." },
+      })
+    )
+    mocks.data = {
+      ...(mocks.data as object),
+      messages: [
+        {
+          id: "m-own-delete",
+          threadId: "t1",
+          authorId: "user-1",
+          author: { id: "user-1", fullName: "کاربر" },
+          senderType: "USER",
+          type: "COMMENT",
+          body: "پیام من",
+          createdAt: "2026-12-02T08:00:00.000Z",
+          references: [],
+          attachments: [],
+        },
+      ],
+    }
+    const user = userEvent.setup()
+    render(
+      <EntityConversationPanel
+        entityType="COLLABORATION_CHANNEL"
+        entityId="channel-1"
+      />
+    )
+    await user.click(screen.getByRole("button", { name: "عملیات پیام" }))
+    await user.click(
+      await screen.findByRole("menuitem", { name: "حذف پیام" })
+    )
+    const dialog = await screen.findByRole("dialog", {
+      name: "حذف پیام",
+    })
+    await user.click(
+      within(dialog).getByRole("button", { name: "حذف پیام" })
+    )
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        "شما اجازه حذف این پیام را ندارید."
+      )
+    )
+  })
+
+  it("shows the backend Persian error when editing returns 403", async () => {
+    mocks.edit.mockRejectedValueOnce(
+      httpError(403, {
+        error: { message: "شما اجازه ویرایش این پیام را ندارید." },
+      })
+    )
+    mocks.data = {
+      ...(mocks.data as object),
+      messages: [
+        {
+          id: "m-own-edit",
+          threadId: "t1",
+          authorId: "user-1",
+          author: { id: "user-1", fullName: "کاربر" },
+          senderType: "USER",
+          type: "COMMENT",
+          body: "متن اولیه",
+          createdAt: "2026-12-02T08:00:00.000Z",
+          references: [],
+          attachments: [],
+        },
+      ],
+    }
+    const user = userEvent.setup()
+    render(
+      <EntityConversationPanel
+        entityType="COLLABORATION_CHANNEL"
+        entityId="channel-1"
+      />
+    )
+    await user.click(screen.getByRole("button", { name: "عملیات پیام" }))
+    await user.click(
+      await screen.findByRole("menuitem", { name: "ویرایش پیام" })
+    )
+    const textarea = screen.getByLabelText("متن پیام")
+    await user.clear(textarea)
+    await user.type(textarea, "متن ویرایش‌شده")
+    await user.click(screen.getByRole("button", { name: "ذخیره" }))
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        "شما اجازه ویرایش این پیام را ندارید."
+      )
+    )
   })
 
   it.each([
