@@ -24,10 +24,18 @@
           document.documentElement.style.colorScheme = resolved;
           document.documentElement.dataset.theme = resolved;
           const storedPalette = localStorage.getItem("iam-crm-palette");
-          document.documentElement.dataset.palette =
-            storedPalette === "navy" ? "navy" : "green";
+          const palette = storedPalette === "navy" ? "navy" : "green";
+          document.documentElement.dataset.palette = palette;
           const meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute("content", resolved === "dark" ? "#0a1412" : "#eef1ef");
+          if (meta) {
+            const navy = palette === "navy";
+            meta.setAttribute(
+              "content",
+              resolved === "dark"
+                ? (navy ? "#070e1d" : "#0a1412")
+                : (navy ? "#eef2f9" : "#eef1ef")
+            );
+          }
         } catch {
           document.documentElement.classList.add("light");
           document.documentElement.dataset.palette = "green";

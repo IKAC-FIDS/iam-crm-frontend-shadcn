@@ -89,10 +89,19 @@ describe("theme bootstrap and design tokens", () => {
     expect(css).toContain("--palette-green-swatch:")
     expect(css).toContain("--palette-navy-swatch:")
     for (const token of [
+      "--bg:",
+      "--surface:",
+      "--surface-muted:",
+      "--text:",
+      "--text-muted:",
       "--primary:",
       "--on-primary:",
       "--primary-soft:",
+      "--accent:",
+      "--warning:",
+      "--danger:",
       "--focus-ring:",
+      "--border:",
       "--nav-bg:",
       "--nav-border:",
       "--nav-text:",

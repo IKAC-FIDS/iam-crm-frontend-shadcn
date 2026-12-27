@@ -206,14 +206,23 @@
 
 /*
  * Neshane navy primary palette.
- * Only primary and navigation tokens differ from the default green palette;
- * surfaces, typography, borders and feedback colors stay consistent.
+ * Light and dark surfaces, typography, borders and feedback tokens are tuned
+ * for the navy identity so no green-tinted surface remains from the default palette.
  */
 html[data-palette="navy"]:not(.dark) {
+    --bg: #eef2f9;
+    --surface: #ffffff;
+    --surface-muted: #f4f7fc;
+    --text: #101a2e;
+    --text-muted: #5c6a82;
     --primary: #1e3a6e;
     --on-primary: #ffffff;
-    --primary-soft: #e8eef8;
+    --primary-soft: #e6edf9;
+    --accent: #8ab4f8;
+    --warning: #a67834;
+    --danger: #b3402e;
     --focus-ring: #1e3a6e;
+    --border: #dbe4f1;
 
     --nav-bg: #0a1730;
     --nav-border: #23385f;
@@ -224,10 +233,19 @@ html[data-palette="navy"]:not(.dark) {
 }
 
 html.dark[data-palette="navy"] {
+    --bg: #070e1d;
+    --surface: #0d172b;
+    --surface-muted: #12203a;
+    --text: #e9f0ff;
+    --text-muted: #a5b4cf;
     --primary: #7ea9f0;
     --on-primary: #061225;
-    --primary-soft: #14274b;
+    --primary-soft: #16274b;
+    --accent: #9dc2ff;
+    --warning: #d6a24d;
+    --danger: #d06a5a;
     --focus-ring: #7ea9f0;
+    --border: #1e3155;
 
     --nav-bg: #0c1730;
     --nav-border: #1f325a;

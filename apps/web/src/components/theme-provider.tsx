@@ -153,7 +153,15 @@ export function ThemeProvider({
   }, [resolvedTheme, applyResolvedTheme])
 
   React.useLayoutEffect(() => {
-    document.documentElement.dataset.palette = palette
+    const root = document.documentElement
+    root.dataset.palette = palette
+    const meta = document.querySelector('meta[name="theme-color"]')
+    if (meta) {
+      meta.setAttribute(
+        "content",
+        window.getComputedStyle(root).getPropertyValue("--bg").trim()
+      )
+    }
   }, [palette])
 
   React.useEffect(() => {
