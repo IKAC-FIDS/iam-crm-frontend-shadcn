@@ -34,4 +34,24 @@ export interface Artifact {
   _count?: { links: number }
 }
 
-export interface ArtifactPage { data: Artifact[]; meta: { total: number; page: number; limit: number; totalPages: number; hasNext: boolean; hasPrevious: boolean } }
+export type ArtifactFileKind = "IMAGE" | "DOCUMENT" | "LINK"
+
+export interface ArtifactFacets {
+  all: number
+  image: number
+  document: number
+  link: number
+}
+
+export interface ArtifactPage {
+  data: Artifact[]
+  meta: {
+    total: number
+    page: number
+    limit: number
+    totalPages: number
+    hasNext: boolean
+    hasPrevious: boolean
+  }
+  facets: ArtifactFacets
+}

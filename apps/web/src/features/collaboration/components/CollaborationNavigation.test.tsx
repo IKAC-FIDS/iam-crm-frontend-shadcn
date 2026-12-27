@@ -56,6 +56,21 @@ const topics: CollaborationTopic[] = [
 const baseProps = {
   topics,
   category: "TENDER" as const,
+  categoryStats: {
+    TENDER: {
+      topicCount: 2,
+      channelCount: 4,
+      unreadCount: 3,
+      openQuestionCount: 1,
+    },
+    INTERNAL: {
+      topicCount: 1,
+      channelCount: 2,
+      unreadCount: 0,
+      openQuestionCount: 0,
+    },
+  },
+  totalTopicCount: 3,
   selectedChannelId: "channel-1",
   canCreateChannel: true,
   canUpdateTopic: true,
@@ -170,6 +185,52 @@ describe("CollaborationNavigation", () => {
     screen.getByRole("tab", { name: "مناقصات" }).focus()
     await user.keyboard("{ArrowLeft}")
     expect(onCategoryChange).toHaveBeenCalledWith("INTERNAL")
+  })
+
+  it("shows category counts from the overview prop and a small create-channel shortcut", async () => {
+    const user = userEvent.setup()
+    const onCreateChannel = vi.fn()
+    render(
+      <CollaborationNavigation
+        {...baseProps}
+        onCreateChannel={onCreateChannel}
+      />
+    )
+    expect(screen.getByRole("tab", { name: "مناقصات" })).toHaveTextContent(
+      "۲ موضوع · ۴ کانال · ۱ پرسش"
+    )
+    expect(screen.getByRole("button", { name: /ایجاد کانال در مناقصه نمونه/ })).toBeInTheDocument()
+    expect(screen.getAllByText(/۳ موضوع/).length).toBeGreaterThan(0)
+
+    await user.click(
+      screen.getByRole("button", { name: /ایجاد کانال در مناقصه نمونه/ })
+    )
+    expect(onCreateChannel).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "topic-1" })
+    )
+  })
+
+  it("opens channel actions without its own archive dialog", async () => {
+    const user = userEvent.setup()
+    const onArchiveChannel = vi.fn().mockResolvedValue(undefined)
+    const onEditChannel = vi.fn()
+    render(
+      <CollaborationNavigation
+        {...baseProps}
+        onArchiveChannel={onArchiveChannel}
+        onEditChannel={onEditChannel}
+      />
+    )
+    const rowMenus = screen.getAllByRole("button", { name: "عملیات بیشتر" })
+    expect(rowMenus).toHaveLength(3)
+    await user.click(rowMenus[2])
+    await user.click(
+      await screen.findByRole("menuitem", { name: "بایگانی کانال" })
+    )
+    expect(onArchiveChannel).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "channel-1" })
+    )
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
 
   it("hides create, update and archive controls without the related permissions", () => {

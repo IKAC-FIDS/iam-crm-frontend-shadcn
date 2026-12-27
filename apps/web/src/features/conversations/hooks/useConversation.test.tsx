@@ -168,6 +168,7 @@ describe("useConversation delta sync and mutations", () => {
           }),
         ],
         unreadCount: 3,
+        lastReadAt: "2026-12-01T09:50:00.000Z",
         syncedAt: "2026-12-01T10:00:11.000Z",
       } satisfies ConversationChangesResponse)
       .mockResolvedValueOnce({
@@ -207,6 +208,7 @@ describe("useConversation delta sync and mutations", () => {
     expect(firstPage.messages.map((item) => item.id)).toEqual(["m1", "m2"])
     expect(firstPage.messages[0].body).toBe("متن ویرایش‌شده")
     expect(firstPage.unreadCount).toBe(3)
+    expect(firstPage.lastReadAt).toBe("2026-12-01T09:50:00.000Z")
     expect(firstPage.syncedAt).toBe("2026-12-01T10:00:11.000Z")
 
     const topics = client.getQueryData<CollaborationTopicsResponse>(topicsKey)!
@@ -409,6 +411,7 @@ describe("useConversation delta sync and mutations", () => {
       cacheKey
     )
     expect(cached?.pages[0].unreadCount).toBe(0)
+    expect(cached?.pages[0].lastReadAt).toBe("2026-12-01T10:10:00.000Z")
     const topics = client.getQueryData<CollaborationTopicsResponse>(topicsKey)!
     expect(topics.data[0].channels[0].unreadCount).toBe(0)
     expect(topics.data[0].unreadCount).toBe(0)

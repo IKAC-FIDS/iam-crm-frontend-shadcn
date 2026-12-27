@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createExternalArtifact, deleteArtifact, getArtifacts, unlinkArtifact, uploadArtifact } from "../api/artifacts.api"
-import type { ArtifactEntityType, ArtifactType } from "../types/artifact.types"
+import type { ArtifactEntityType, ArtifactFileKind, ArtifactType } from "../types/artifact.types"
 
 const keys = { all: ["artifacts"] as const, list: (entityType: ArtifactEntityType, entityId: string) => ["artifacts", entityType, entityId] as const }
-export function useArtifacts(input: { entityType: ArtifactEntityType; entityId: string; page: number; limit: number; type?: ArtifactType; search?: string }, enabled = true) {
+export function useArtifacts(input: { entityType: ArtifactEntityType; entityId: string; page: number; limit: number; type?: ArtifactType; fileKind?: ArtifactFileKind; search?: string }, enabled = true) {
   return useQuery({ queryKey: [...keys.list(input.entityType, input.entityId), input], queryFn: () => getArtifacts(input), enabled: enabled && Boolean(input.entityId) })
 }
 function useInvalidate(entityType: ArtifactEntityType, entityId: string) { const client = useQueryClient(); return () => client.invalidateQueries({ queryKey: keys.list(entityType, entityId) }) }

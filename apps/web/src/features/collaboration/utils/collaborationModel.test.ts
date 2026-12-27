@@ -11,6 +11,9 @@ import {
   findChannelInTopics,
   firstChannelInCategory,
   formatChannelLastMessageTime,
+  formatHourLabel,
+  formatWaitingMinutes,
+  getCategoryStatsFromOverview,
   getCollaborationCategoryStats,
   getCollaborationOverviewStats,
   getSortedCategoryTopics,
@@ -231,6 +234,59 @@ describe("collaboration model", () => {
     expect(
       findChannelInTopics(delta.data, "c-new")?.channel.memberCount
     ).toBe(1)
+  })
+
+  it("maps overview categories and formats attention waiting labels", () => {
+    expect(
+      getCategoryStatsFromOverview({
+        generatedAt: "2026-12-27T10:00:00.000Z",
+        today: {
+          topicCount: 3,
+          channelCount: 4,
+          unreadCount: 7,
+          unreadChannelCount: 2,
+          openQuestionCount: 1,
+          attentionCount: 3,
+        },
+        categories: [
+          {
+            category: "TENDER",
+            topicCount: 2,
+            channelCount: 3,
+            unreadCount: 5,
+            openQuestionCount: 1,
+          },
+          {
+            category: "INTERNAL",
+            topicCount: 1,
+            channelCount: 1,
+            unreadCount: 2,
+            openQuestionCount: 0,
+          },
+        ],
+        activity24h: [],
+        peakUnanswered: null,
+      })
+    ).toEqual({
+      TENDER: {
+        topicCount: 2,
+        channelCount: 3,
+        unreadCount: 5,
+        openQuestionCount: 1,
+      },
+      INTERNAL: {
+        topicCount: 1,
+        channelCount: 1,
+        unreadCount: 2,
+        openQuestionCount: 0,
+      },
+    })
+    expect(getCategoryStatsFromOverview(undefined)).toBeUndefined()
+    expect(formatWaitingMinutes(30)).toContain("۳۰")
+    expect(formatWaitingMinutes(125)).toContain("۲")
+    expect(formatWaitingMinutes(null)).toBe("")
+    expect(formatHourLabel("2026-12-27T08:00:00.000Z")).toMatch(/[۰-۹]/)
+    expect(formatHourLabel("invalid")).toBe("")
   })
 
   it("formats channel message time concisely for today and older dates", () => {

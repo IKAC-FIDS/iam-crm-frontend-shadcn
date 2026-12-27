@@ -6,18 +6,32 @@ import {
   type KeyboardEvent,
 } from "react"
 import {
+  Archive,
+  ArrowLeft,
   ArrowRight,
   Files,
   Hash,
   LockKeyhole,
   MessageCircleMore,
+  MoreHorizontal,
+  Pencil,
   Plus,
+  Search,
+  SlidersHorizontal,
+  Trash2,
   UsersRound,
 } from "lucide-react"
 import { useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 
 import { Button } from "@workspace/ui/components/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
+import { Input } from "@workspace/ui/components/input"
 import {
   Sheet,
   SheetContent,
@@ -27,9 +41,9 @@ import {
 } from "@workspace/ui/components/sheet"
 import { cn } from "@workspace/ui/lib/utils"
 
-import { EmptyState } from "@/components/shared/EmptyState"
 import { EntityListPage } from "@/components/shared/EntityListPage"
 import { ErrorState } from "@/components/shared/ErrorState"
+import { IdentityAvatar } from "@/components/shared/IdentityAvatar"
 import { LoadingState } from "@/components/shared/LoadingState"
 import { StatusBadge } from "@/components/shared/StatusBadge"
 import { SurfaceCard } from "@/components/shared/SurfaceCard"
@@ -38,26 +52,37 @@ import { EntityConversationPanel } from "@/features/conversations/components/Ent
 import { getApiErrorMessage } from "@/lib/apiResponse"
 import { useAuthStore } from "@/store/authStore"
 
+import { CollaborationAiPlaceholderCards } from "../components/CollaborationAiPlaceholderCards"
+import {
+  ArchivedChannelsDialog,
+  ChannelArchiveConfirmDialog,
+} from "../components/CollaborationArchiveDialogs"
+import { CollaborationAttentionPanel } from "../components/CollaborationAttentionPanel"
+import { CollaborationChannelSwitcher } from "../components/CollaborationChannelSwitcher"
 import {
   CollaborationEntityDialog,
   type CollaborationDialogValue,
 } from "../components/CollaborationEntityDialog"
 import { CollaborationMembersPanel } from "../components/CollaborationMembersPanel"
 import { CollaborationNavigation } from "../components/CollaborationNavigation"
+import { CollaborationPulseCard } from "../components/CollaborationPulseCard"
 import {
+  useCollaborationAttention,
+  useCollaborationChannelSummary,
   useCollaborationMutations,
+  useCollaborationOverview,
   useCollaborationTopics,
   usePresenceHeartbeat,
 } from "../hooks/useCollaboration"
 import type {
+  CollaborationAttentionItem,
   CollaborationChannel,
   CollaborationTopic,
   CollaborationTopicCategory,
 } from "../types/collaboration.types"
 import {
-  firstChannelInCategory,
-  getCollaborationCategoryStats,
-  getCollaborationOverviewStats,
+  findChannelInTopics,
+  getCategoryStatsFromOverview,
   resolveCollaborationSelection,
   type CollaborationChannelView,
 } from "../utils/collaborationModel"
@@ -111,12 +136,18 @@ export function CollaborationPage() {
   const permissions = user?.permissions
   const [searchParams, setSearchParams] = useSearchParams()
   const topics = useCollaborationTopics()
+  const overview = useCollaborationOverview()
+  const attention = useCollaborationAttention(20)
   const mutations = useCollaborationMutations()
-  const isMobile = useMediaQuery("(max-width: 767px)")
   const isWide = useMediaQuery("(min-width: 1536px)")
   const [dialog, setDialog] = useState<DialogState>(null)
+  const [archivedOpen, setArchivedOpen] = useState(false)
+  const [archiveChannelTarget, setArchiveChannelTarget] =
+    useState<CollaborationChannel | null>(null)
   const [membersSheetOpen, setMembersSheetOpen] = useState(false)
   const [membersColumnVisible, setMembersColumnVisible] = useState(true)
+  const [overviewSearch, setOverviewSearch] = useState("")
+  const [attentionOnly, setAttentionOnly] = useState(false)
   const joinRequestedRef = useRef<Set<string>>(new Set())
 
   const topicList = useMemo(() => topics.data?.data ?? [], [topics.data])
@@ -124,29 +155,54 @@ export function CollaborationPage() {
     () => resolveCollaborationSelection(topicList, searchParams),
     [searchParams, topicList]
   )
-  const {
-    category,
-    selected,
-    tab,
-    requestedChannelId,
-  } = selectedState
-  const selectedChannelId = selected?.channel.id ?? ""
-  const selectedChannel = selected?.channel
-  const selectedTopic = selected?.topic
-  const mobileListView = isMobile && !requestedChannelId
+  const { category, tab, requestedChannelId } = selectedState
+  const requestedChannel = requestedChannelId
+    ? findChannelInTopics(topicList, requestedChannelId)
+    : null
+  const focusedChannel = requestedChannel?.channel
+  const focusedTopic = requestedChannel?.topic
+  const focusedChannelId = focusedChannel?.id ?? ""
+  const focusMessageId = searchParams.get("message")?.trim() || undefined
 
+  const channelSummary = useCollaborationChannelSummary(
+    focusedChannelId,
+    Boolean(focusedChannelId)
+  )
   const categoryStats = useMemo(
-    () => getCollaborationCategoryStats(topicList),
-    [topicList]
+    () => getCategoryStatsFromOverview(overview.data),
+    [overview.data]
   )
-  const overview = useMemo(
+  const today = overview.data?.today
+  const attentionItems = useMemo(
+    () => attention.data?.items ?? [],
+    [attention.data?.items]
+  )
+  const attentionChannelIds = useMemo(
+    () => new Set(attentionItems.map((item) => item.channelId)),
+    [attentionItems]
+  )
+  const questionChannelIds = useMemo(
     () =>
-      getCollaborationOverviewStats(
-        topicList,
-        topics.data?.totalUnreadCount
+      new Set(
+        attentionItems
+          .filter((item) => item.kind === "UNANSWERED_QUESTION")
+          .map((item) => item.channelId)
       ),
-    [topicList, topics.data?.totalUnreadCount]
+    [attentionItems]
   )
+  const overviewTopics = useMemo(() => {
+    if (!attentionOnly) return topicList
+    return topicList
+      .map((topic) => ({
+        ...topic,
+        channels: topic.channels.filter(
+          (channel) =>
+            channel.unreadCount > 0 ||
+            attentionChannelIds.has(channel.id)
+        ),
+      }))
+      .filter((topic) => topic.channels.length > 0)
+  }, [attentionChannelIds, attentionOnly, topicList])
 
   const canCreateTopic = has(permissions, "collaboration:topic:create")
   const canCreateChannel = has(permissions, "collaboration:channel:create")
@@ -156,12 +212,13 @@ export function CollaborationPage() {
   const canDeleteChannel = has(permissions, "collaboration:channel:delete")
   const canManageMembers =
     has(permissions, "collaboration:member:manage") &&
-    Boolean(selectedChannelId)
+    Boolean(focusedChannelId)
 
   function updateParams(patch: {
     category?: CollaborationTopicCategory
     channel?: string
     tab?: CollaborationChannelView
+    message?: string
   }) {
     const next = new URLSearchParams(searchParams)
     if (patch.category !== undefined) next.set("category", patch.category)
@@ -170,64 +227,77 @@ export function CollaborationPage() {
       else next.delete("channel")
     }
     if (patch.tab !== undefined) next.set("tab", patch.tab)
+    if (patch.message !== undefined) {
+      if (patch.message) next.set("message", patch.message)
+      else next.delete("message")
+    }
     setSearchParams(next)
   }
 
   function handleCategoryChange(nextCategory: CollaborationTopicCategory) {
-    const currentBelongs = topicList.some(
-      (topic) =>
-        topic.category === nextCategory &&
-        topic.channels.some(
-          (channel) => channel.id === selectedChannelId
-        )
-    )
-    const targetChannel = currentBelongs
-      ? selectedChannelId
-      : (firstChannelInCategory(topicList, nextCategory)?.channel.id ?? "")
-    if (isMobile && !requestedChannelId) {
-      updateParams({ category: nextCategory, channel: "" })
-      return
-    }
-    updateParams({ category: nextCategory, channel: targetChannel })
+    updateParams({
+      category: nextCategory,
+      channel: "",
+      message: "",
+    })
   }
 
   function handleSelectChannel(
     channel: CollaborationChannel,
     topic: CollaborationTopic
   ) {
+    setMembersSheetOpen(false)
     updateParams({
       category: topic.category,
       channel: channel.id,
       tab: "conversation",
+      message: "",
     })
   }
 
-  function handleTabChange(nextTab: CollaborationChannelView) {
-    updateParams({ tab: nextTab })
+  function handleBackToOverview() {
+    setMembersSheetOpen(false)
+    updateParams({ channel: "", message: "" })
   }
 
-  // Public channels require an explicit join call; fire it once per channel in
-  // the background without blocking opening the conversation.
+  function handleTabChange(nextTab: CollaborationChannelView) {
+    updateParams({
+      tab: nextTab,
+      ...(nextTab === "files" ? { message: "" } : {}),
+    })
+  }
+
+  function handleOpenAttentionItem(item: CollaborationAttentionItem) {
+    setMembersSheetOpen(false)
+    updateParams({
+      category: item.category,
+      channel: item.channelId,
+      tab: "conversation",
+      message:
+        item.kind === "UNANSWERED_QUESTION" ? item.messageId : "",
+    })
+  }
+
   useEffect(() => {
-    if (!selectedChannel || mobileListView) return
+    if (!focusedChannel) return
     if (
-      selectedChannel.visibility !== "PUBLIC" ||
-      selectedChannel.isMember ||
-      joinRequestedRef.current.has(selectedChannel.id)
+      focusedChannel.visibility !== "PUBLIC" ||
+      focusedChannel.isMember ||
+      joinRequestedRef.current.has(focusedChannel.id)
     ) {
       return
     }
-    joinRequestedRef.current.add(selectedChannel.id)
+    joinRequestedRef.current.add(focusedChannel.id)
     const joinMutation = mutations.joinChannel
     if (!joinMutation?.mutateAsync) return
     void joinMutation
-      .mutateAsync(selectedChannel.id)
+      .mutateAsync(focusedChannel.id)
       .catch((error: unknown) => {
         toast.error(
           getApiErrorMessage(error, "عضویت در کانال انجام نشد.")
         )
       })
-  }, [mobileListView, mutations.joinChannel, selectedChannel])
+  }, [focusedChannel, mutations.joinChannel])
 
   async function submit(value: CollaborationDialogValue) {
     if (!dialog) return
@@ -251,26 +321,50 @@ export function CollaborationPage() {
             updateParams({
               category: created.category ?? category,
               channel: createdChannelId,
+              tab: "conversation",
+              message: "",
             })
           }
         }
-      } else if (dialog.channel)
+      } else if (dialog.channel) {
         await mutations.updateChannel.mutateAsync({
           id: dialog.channel.id,
           name: value.name,
           description: value.description,
           visibility: value.visibility,
+          topicId: value.topicId,
         })
-      else if (dialog.topic) {
+        const targetTopic = topicList.find(
+          (topic) => topic.id === value.topicId
+        )
+        if (
+          targetTopic &&
+          targetTopic.category !== category &&
+          focusedChannelId === dialog.channel.id
+        ) {
+          updateParams({
+            category: targetTopic.category,
+            channel: dialog.channel.id,
+            tab,
+            message: "",
+          })
+        }
+      } else if (dialog.topic) {
+        const targetTopicId = value.topicId ?? dialog.topic.id
+        const targetTopic =
+          topicList.find((topic) => topic.id === targetTopicId) ??
+          dialog.topic
         const created = await mutations.createChannel.mutateAsync({
-          topicId: dialog.topic.id,
+          topicId: targetTopicId,
           name: value.name,
           description: value.description,
           visibility: value.visibility ?? "PUBLIC",
         })
         updateParams({
-          category: dialog.topic.category,
+          category: targetTopic.category,
           channel: created.id,
+          tab: "conversation",
+          message: "",
         })
       }
       toast.success("تغییرات مرکز همکاری ذخیره شد")
@@ -285,389 +379,545 @@ export function CollaborationPage() {
     toast.success("موضوع بایگانی شد")
   }
 
-  async function archiveChannel(channel: CollaborationChannel) {
-    await mutations.archiveChannel.mutateAsync(channel.id)
-    toast.success("کانال بایگانی شد")
+  async function requestArchiveChannel(channel: CollaborationChannel) {
+    setArchiveChannelTarget(channel)
   }
 
-  const statValue = (value: number, ready: boolean) =>
-    ready ? numberFormatter.format(value) : "—"
+  async function confirmArchiveChannel() {
+    if (!archiveChannelTarget) return
+    try {
+      await mutations.archiveChannel.mutateAsync(archiveChannelTarget.id)
+      toast.success("کانال بایگانی شد")
+      if (focusedChannelId === archiveChannelTarget.id) {
+        updateParams({ channel: "", message: "" })
+      }
+      setArchiveChannelTarget(null)
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "بایگانی کانال انجام نشد"))
+    }
+  }
 
-  return (
-    <EntityListPage className="collaboration-page min-w-0">
-      <SurfaceCard className="dashboard-reveal p-3 sm:p-4">
+  const memberCount =
+    channelSummary.data?.memberCount ?? focusedChannel?.memberCount ?? 0
+  const onlineCount = channelSummary.data?.onlineCount
+  const filesCount = channelSummary.data?.artifactCounts.total
+  const membersPreview = channelSummary.data?.membersPreview ?? []
+  const topicOptions = useMemo(
+    () =>
+      topicList.map((topic) => ({
+        id: topic.id,
+        name: topic.name,
+        category: topic.category,
+      })),
+    [topicList]
+  )
+
+  function renderOverview() {
+    const focusSearch = () => {
+      const input = document.getElementById(
+        "collaboration-overview-search"
+      ) as HTMLInputElement | null
+      input?.focus()
+      input?.scrollIntoView?.({ block: "center", behavior: "smooth" })
+    }
+    return (
+      <div className="collaboration-overview flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--app-primary-soft)] text-[var(--app-primary)]">
-              <MessageCircleMore className="size-4.5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg leading-6 font-extrabold tracking-tight text-[var(--app-heading)] sm:text-xl">
-                  مرکز همکاری
-                </h1>
-                <StatusBadge size="xs" tone="primary" dot={false}>
-                  همکاری سازمانی
-                </StatusBadge>
-              </div>
-              <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--app-text-secondary)]">
-                موضوع‌ها، کانال‌ها و گفتگوهای تیم فروش در یک فضای متمرکز
-              </p>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl leading-8 font-extrabold tracking-tight text-[var(--app-heading)]">
+                مرکز همکاری
+              </h1>
+              <StatusBadge size="xs" tone="primary" dot={false}>
+                همکاری سازمانی
+              </StatusBadge>
             </div>
+            <p className="mt-1 text-[11px] text-[var(--app-text-secondary)]">
+              موضوع‌ها، کانال‌ها و گفتگوهای سازمان در یک فضای یکپارچه
+            </p>
           </div>
-          {canCreateTopic ? (
+          <div className="flex items-center gap-2">
             <Button
               type="button"
-              className="h-9 gap-1.5 rounded-[10px] px-3 text-xs"
-              onClick={() => setDialog({ mode: "topic" })}
+              variant="outline"
+              size="icon"
+              className="h-10 w-10 rounded-xl md:hidden"
+              aria-label="جست‌وجو در مرکز همکاری"
+              onClick={focusSearch}
             >
-              <Plus className="size-4" aria-hidden="true" />
-              ایجاد موضوع
+              <Search className="size-4" aria-hidden="true" />
             </Button>
-          ) : null}
+            {canDeleteChannel ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-10 gap-1.5 rounded-xl px-3 text-xs"
+                onClick={() => setArchivedOpen(true)}
+              >
+                <Archive className="size-4" aria-hidden="true" />
+                بایگانی‌ها
+              </Button>
+            ) : null}
+            {canCreateTopic ? (
+              <Button
+                type="button"
+                className="h-10 gap-1.5 rounded-xl px-4 text-xs shadow-[var(--app-shadow-card)]"
+                onClick={() => setDialog({ mode: "topic" })}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                ایجاد موضوع
+              </Button>
+            ) : null}
+          </div>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-[var(--app-divider)] pt-2 text-[11px] text-[var(--app-text-secondary)]">
-          <span>
-            موضوع‌ها:{" "}
-            <strong className="font-bold text-[var(--app-heading)] tabular-nums">
-              {statValue(overview.topicCount, Boolean(topics.data))}
-            </strong>
-          </span>
-          <span>
-            کانال‌ها:{" "}
-            <strong className="font-bold text-[var(--app-heading)] tabular-nums">
-              {statValue(overview.channelCount, Boolean(topics.data))}
-            </strong>
-          </span>
-          <span>
-            پیام‌های خوانده‌نشده:{" "}
-            <strong className="font-bold text-[var(--app-primary)] tabular-nums">
-              {statValue(overview.unreadCount, Boolean(topics.data))}
-            </strong>
-          </span>
-          <span className="ms-auto hidden sm:inline">
-            {category === "TENDER" ? "مناقصات" : "داخلی"}:{" "}
-            {numberFormatter.format(
-              categoryStats[category].topicCount
-            )}{" "}
-            موضوع ·{" "}
-            {numberFormatter.format(
-              categoryStats[category].channelCount
-            )}{" "}
-            کانال
-          </span>
-        </div>
-      </SurfaceCard>
 
-      {topics.isLoading ? (
-        <div className="grid min-w-0 gap-4 md:h-[calc(100dvh-16.5rem)] md:min-h-[520px] md:grid-cols-[300px_minmax(0,1fr)]">
-          <SurfaceCard className="flex flex-col gap-3 p-3">
-            <div className="h-9 animate-pulse rounded-lg bg-[var(--secondary)]/60 motion-reduce:animate-none" />
-            <LoadingState rows={6} />
-          </SurfaceCard>
-          <SurfaceCard className="flex flex-col p-4">
-            <LoadingState rows={6} />
-          </SurfaceCard>
-        </div>
-      ) : topics.isError ? (
-        <div className="grid min-w-0 gap-4 md:grid-cols-[300px_minmax(0,1fr)]">
-          <ErrorState
-            title="دریافت موضوع‌ها ناموفق بود"
-            description="لطفاً دوباره تلاش کنید."
-            retryLabel="تلاش دوباره"
-            onRetry={() => void topics.refetch()}
-          />
-          <SurfaceCard className="grid min-h-64 place-items-center p-6 text-center text-xs text-[var(--app-text-secondary)]">
-            برای مشاهده گفتگو ابتدا موضوع‌ها را بارگذاری کنید.
-          </SurfaceCard>
-        </div>
-      ) : (
-        <div
-          className={cn(
-            "grid min-w-0 gap-4 md:h-[calc(100dvh-16.5rem)] md:min-h-[520px]",
-            isWide && membersColumnVisible && selected
-              ? "2xl:grid-cols-[300px_minmax(0,1fr)_290px]"
-              : "2xl:grid-cols-[300px_minmax(0,1fr)]"
-          )}
-        >
-          <CollaborationNavigation
-            className={cn(
-              "h-[calc(100dvh-17rem)] min-h-[420px] md:h-full",
-              mobileListView
-                ? "flex md:flex"
-                : "hidden md:flex"
-            )}
-            topics={topicList}
-            category={category}
-            selectedChannelId={selectedChannelId}
-            canCreateChannel={canCreateChannel}
-            canUpdateTopic={canUpdateTopic}
-            canDeleteTopic={canDeleteTopic}
-            canUpdateChannel={canUpdateChannel}
-            canDeleteChannel={canDeleteChannel}
-            onCategoryChange={handleCategoryChange}
-            onSelectChannel={handleSelectChannel}
-            onEditTopic={(topic) => setDialog({ mode: "topic", topic })}
-            onArchiveTopic={archiveTopic}
-            onCreateChannel={(topic) =>
-              setDialog({ mode: "channel", topic })
-            }
-            onEditChannel={(channel) =>
-              setDialog({
-                mode: "channel",
-                channel,
-                topic: selectedTopic,
-              })
-            }
-            onArchiveChannel={archiveChannel}
-          />
-
-          <section
-            className={cn(
-              "min-h-0 min-w-0 flex-col",
-              mobileListView ? "hidden md:flex" : "flex"
-            )}
-          >
-            {selected && selectedTopic ? (
-              <SurfaceCard className="flex h-[calc(100dvh-17rem)] min-h-[380px] min-w-0 flex-col overflow-hidden md:h-full">
-                <header className="flex-none border-b border-[var(--app-divider)] px-3 pt-3 pb-2 sm:px-4">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex min-w-0 items-start gap-2">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        className="mt-0.5 size-8 shrink-0 rounded-lg md:hidden"
-                        aria-label="همه کانال‌ها"
-                        title="بازگشت به فهرست کانال‌ها"
-                        onClick={() =>
-                          updateParams({ channel: "" })
-                        }
-                      >
-                        <ArrowRight
-                          className="size-4"
-                          aria-hidden="true"
-                        />
-                      </Button>
-                      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--app-primary-soft)] text-[var(--app-primary)]">
-                        {selectedChannel?.visibility === "PRIVATE" ? (
-                          <LockKeyhole
-                            className="size-4"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <Hash className="size-4" aria-hidden="true" />
+        <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-center">
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ["TENDER", "مناقصات"],
+                ["INTERNAL", "داخلی"],
+              ] as const
+            ).map(([value, label]) => {
+              const active = category === value
+              const stats = categoryStats?.[value]
+              return (
+                <Button
+                  key={value}
+                  type="button"
+                  variant="ghost"
+                  aria-pressed={active}
+                  className={cn(
+                    "h-auto w-full items-center justify-between gap-2 rounded-2xl border p-3 text-start font-normal transition-colors",
+                    active
+                      ? "border-[var(--app-primary)]/45 bg-[var(--app-surface)] text-[var(--app-heading)] shadow-[var(--app-shadow-card)] hover:bg-[var(--app-surface)]"
+                      : "border-[var(--app-divider)] bg-[var(--app-surface)]/55 text-[var(--app-text-secondary)] hover:bg-[var(--app-surface)]"
+                  )}
+                  onClick={() => handleCategoryChange(value)}
+                >
+                  <span className="flex min-w-0 flex-col items-start gap-1">
+                    <span className="flex items-center gap-1.5 text-xs font-bold">
+                      <span
+                        className={cn(
+                          "size-2 rounded-full",
+                          active
+                            ? "bg-[var(--app-primary)]"
+                            : "border border-[var(--app-divider)] bg-transparent"
                         )}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <h2
-                            className="truncate text-sm font-bold text-[var(--app-heading)]"
-                            title={selectedChannel?.name}
-                          >
-                            {selectedChannel?.name}
-                          </h2>
-                          {selectedChannel?.visibility === "PRIVATE" ? (
-                            <StatusBadge size="xs" tone="neutral" dot={false}>
-                              خصوصی
-                            </StatusBadge>
-                          ) : null}
-                          {(selectedChannel?.unreadCount ?? 0) > 0 ? (
-                            <StatusBadge size="xs" tone="info">
-                              {numberFormatter.format(
-                                selectedChannel?.unreadCount ?? 0
-                              )}{" "}
-                              خوانده‌نشده
-                            </StatusBadge>
-                          ) : null}
-                        </div>
-                        <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--app-text-secondary)]">
-                          {selectedTopic.name}
-                          {selectedChannel?.description
-                            ? ` · ${selectedChannel.description}`
-                            : ""}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5">
+                        aria-hidden="true"
+                      />
+                      {label}
+                    </span>
+                    <span className="text-[10px] tabular-nums">
+                      {stats
+                        ? `${numberFormatter.format(stats.topicCount)} موضوع، ${numberFormatter.format(stats.unreadCount)} خوانده‌نشده`
+                        : "—"}
+                    </span>
+                  </span>
+                  <ArrowLeft
+                    className={cn(
+                      "size-3.5 shrink-0",
+                      active
+                        ? "text-[var(--app-primary)]"
+                        : "text-[var(--app-icon-muted)]"
+                    )}
+                    aria-hidden="true"
+                  />
+                </Button>
+              )
+            })}
+          </div>
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search
+                className="pointer-events-none absolute end-3 top-1/2 size-3.5 -translate-y-1/2 text-[var(--app-icon-muted)]"
+                aria-hidden="true"
+              />
+              <Input
+                id="collaboration-overview-search"
+                value={overviewSearch}
+                onChange={(event) => setOverviewSearch(event.target.value)}
+                placeholder="جست‌وجو در موضوع‌ها و کانال‌ها"
+                aria-label="جست‌وجو در موضوع‌ها و کانال‌ها"
+                className="h-10 rounded-xl border-[var(--app-divider)] bg-[var(--app-surface)] pe-9 text-xs"
+              />
+            </div>
+            <Button
+              type="button"
+              variant={attentionOnly ? "default" : "outline"}
+              size="sm"
+              aria-pressed={attentionOnly}
+              className={cn(
+                "h-10 shrink-0 gap-1.5 rounded-xl px-3 text-[10px]",
+                !attentionOnly &&
+                  "border-[var(--app-divider)] bg-[var(--app-surface)]"
+              )}
+              onClick={() => setAttentionOnly((value) => !value)}
+            >
+              <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+              نیازمند توجه
+              <span className="rounded-full bg-[var(--app-background)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--app-heading)] tabular-nums">
+                {typeof today?.attentionCount === "number"
+                  ? numberFormatter.format(today.attentionCount)
+                  : "—"}
+              </span>
+            </Button>
+          </div>
+        </div>
+
+        <CollaborationPulseCard
+          data={overview.data}
+          isLoading={overview.isLoading}
+          isError={overview.isError}
+          onRetry={() => void overview.refetch()}
+        />
+
+        <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="min-w-0">
+            {topics.isLoading ? (
+              <SurfaceCard className="p-4">
+                <LoadingState rows={6} />
+              </SurfaceCard>
+            ) : topics.isError ? (
+              <ErrorState
+                title="دریافت موضوع‌ها ناموفق بود"
+                description="لطفاً دوباره تلاش کنید."
+                retryLabel="تلاش دوباره"
+                onRetry={() => void topics.refetch()}
+              />
+            ) : (
+              <CollaborationNavigation
+                showControls={false}
+                topics={overviewTopics}
+                category={category}
+                selectedChannelId=""
+                searchValue={overviewSearch}
+                onSearchChange={setOverviewSearch}
+                questionChannelIds={questionChannelIds}
+                canCreateChannel={canCreateChannel}
+                canUpdateTopic={canUpdateTopic}
+                canDeleteTopic={canDeleteTopic}
+                canUpdateChannel={canUpdateChannel}
+                canDeleteChannel={canDeleteChannel}
+                onCategoryChange={handleCategoryChange}
+                onSelectChannel={handleSelectChannel}
+                onEditTopic={(topic) => setDialog({ mode: "topic", topic })}
+                onArchiveTopic={archiveTopic}
+                onCreateChannel={(topic) =>
+                  setDialog({ mode: "channel", topic })
+                }
+                onEditChannel={(channel, topic) =>
+                  setDialog({
+                    mode: "channel",
+                    channel,
+                    topic,
+                  })
+                }
+                onArchiveChannel={requestArchiveChannel}
+              />
+            )}
+          </div>
+          <aside className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-4">
+            <CollaborationAttentionPanel
+              data={attention.data}
+              isLoading={attention.isLoading}
+              isError={attention.isError}
+              onRetry={() => void attention.refetch()}
+              onOpenItem={handleOpenAttentionItem}
+            />
+            <CollaborationAiPlaceholderCards />
+          </aside>
+        </div>
+      </div>
+    )
+  }
+
+  function renderFocus(channel: CollaborationChannel, topic: CollaborationTopic) {
+    return (
+      <div className="flex min-h-0 min-w-0 flex-col gap-3 h-[calc(100dvh-8.5rem)] min-h-[540px]">
+        <SurfaceCard className="flex-none overflow-hidden">
+          <div className="flex flex-wrap items-start justify-between gap-3 px-3 pt-3 sm:px-4">
+            <div className="flex min-w-0 items-start gap-2.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="mt-0.5 size-8 shrink-0 rounded-xl md:hidden"
+                aria-label="همه کانال‌ها"
+                title="بازگشت به مرکز همکاری"
+                onClick={handleBackToOverview}
+              >
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Button>
+              <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--app-primary-soft)] text-[var(--app-primary)]">
+                {channel.visibility === "PRIVATE" ? (
+                  <LockKeyhole className="size-4" aria-hidden="true" />
+                ) : (
+                  <Hash className="size-4" aria-hidden="true" />
+                )}
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h1
+                    className="truncate text-base font-extrabold text-[var(--app-heading)] sm:text-lg"
+                    title={channel.name}
+                  >
+                    {channel.name}
+                  </h1>
+                  {channel.visibility === "PRIVATE" ? (
+                    <StatusBadge size="xs" tone="neutral" dot={false}>
+                      خصوصی
+                    </StatusBadge>
+                  ) : null}
+                  {channel.unreadCount > 0 ? (
+                    <span className="rounded-full bg-[var(--app-primary-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--app-primary)] tabular-nums">
+                      {numberFormatter.format(channel.unreadCount)} خوانده‌نشده
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--app-text-secondary)]">
+                  {topic.name}
+                  {channel.description ? ` · ${channel.description}` : ""}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <CollaborationChannelSwitcher
+                topics={topicList}
+                selectedChannelId={channel.id}
+                onSelectChannel={handleSelectChannel}
+                onBackToOverview={handleBackToOverview}
+              />
+              {membersPreview.length ? (
+                <div className="hidden items-center sm:flex">
+                  {membersPreview.slice(0, 4).map((member) => (
+                    <IdentityAvatar
+                      key={member.userId}
+                      name={member.fullName}
+                      mediaPath={`/users/${member.userId}/avatar`}
+                      hasMedia={Boolean(member.avatarObjectKey)}
+                      mediaVersion={member.avatarObjectKey}
+                      className="-ms-2 size-7 rounded-full border-2 border-[var(--app-surface)] text-[9px] first:ms-0"
+                    />
+                  ))}
+                </div>
+              ) : null}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 rounded-xl px-2.5 text-[11px]"
+                aria-expanded={isWide ? membersColumnVisible : membersSheetOpen}
+                aria-controls="collaboration-members-panel"
+                title={
+                  onlineCount !== undefined
+                    ? `${numberFormatter.format(onlineCount)} آنلاین`
+                    : undefined
+                }
+                onClick={() => {
+                  if (isWide) {
+                    setMembersColumnVisible((value) => !value)
+                  } else {
+                    setMembersSheetOpen(true)
+                  }
+                }}
+              >
+                <UsersRound className="size-3.5" aria-hidden="true" />
+                <span>اعضا ({numberFormatter.format(memberCount)})</span>
+                {onlineCount !== undefined ? (
+                  <span className="hidden text-[10px] font-normal text-[var(--app-text-secondary)] sm:inline">
+                    · {numberFormatter.format(onlineCount)} آنلاین
+                  </span>
+                ) : null}
+              </Button>
+              {canUpdateChannel || canDeleteChannel ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
                       <Button
                         type="button"
                         variant="outline"
-                        size="sm"
-                        className="h-8 gap-1 rounded-lg px-2 text-[11px]"
-                        aria-expanded={
-                          isWide
-                            ? membersColumnVisible
-                            : membersSheetOpen
-                        }
-                        aria-controls="collaboration-members-panel"
-                        onClick={() => {
-                          if (isWide) {
-                            setMembersColumnVisible((value) => !value)
-                          } else {
-                            setMembersSheetOpen(true)
-                          }
-                        }}
-                      >
-                        <UsersRound
-                          className="size-3.5"
-                          aria-hidden="true"
-                        />
-                        اعضا (
-                        {numberFormatter.format(
-                          selectedChannel?.memberCount ?? 0
-                        )}
-                        )
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div
-                    role="tablist"
-                    aria-label="محتوای کانال"
-                    className="mt-2 flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-[var(--app-divider)] bg-[var(--app-background)] p-0.5"
+                        size="icon-sm"
+                        className="size-8 rounded-xl"
+                        aria-label="عملیات کانال"
+                      />
+                    }
                   >
-                    {(
-                      [
-                        ["conversation", "گفتگو", MessageCircleMore],
-                        ["files", "فایل‌ها و لینک‌ها", Files],
-                      ] as const
-                    ).map(([value, label, Icon], index) => {
-                      const selectedTab = tab === value
-                      return (
-                        <Button
-                          key={value}
-                          type="button"
-                          role="tab"
-                          id={`collaboration-tab-${value}`}
-                          aria-selected={selectedTab}
-                          aria-controls={`collaboration-panel-${value}`}
-                          tabIndex={selectedTab ? 0 : -1}
-                          variant="ghost"
-                          size="sm"
-                          className={cn(
-                            "h-7 shrink-0 gap-1 rounded-md px-2 text-[11px]",
-                            selectedTab
-                              ? "bg-[var(--app-surface)] text-[var(--app-primary)] shadow-[var(--app-shadow-card)] hover:bg-[var(--app-surface)]"
-                              : "text-[var(--app-text-secondary)] hover:bg-[var(--app-background)] hover:text-[var(--app-heading)]"
-                          )}
-                          onClick={() => handleTabChange(value)}
-                          onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
-                            if (
-                              event.key !== "ArrowRight" &&
-                              event.key !== "ArrowLeft" &&
-                              event.key !== "Home" &&
-                              event.key !== "End"
-                            ) {
-                              return
-                            }
-                            event.preventDefault()
-                            const nextIndex =
-                              event.key === "Home"
-                                ? 0
-                                : event.key === "End"
-                                  ? 1
-                                  : event.key === "ArrowRight"
-                                    ? (index - 1 + 2) % 2
-                                    : (index + 1) % 2
-                            const nextValue =
-                              nextIndex === 0 ? "conversation" : "files"
-                            handleTabChange(nextValue)
-                            document
-                              .getElementById(
-                                `collaboration-tab-${nextValue}`
-                              )
-                              ?.focus()
-                          }}
-                        >
-                          <Icon
-                            className="size-3.5"
-                            aria-hidden="true"
-                          />
-                          {label}
-                        </Button>
-                      )
-                    })}
-                  </div>
-                </header>
-
-                <div className="min-h-0 flex-1 overflow-hidden">
-                  {tab === "conversation" ? (
-                    <div
-                      role="tabpanel"
-                      id="collaboration-panel-conversation"
-                      aria-labelledby="collaboration-tab-conversation"
-                      className="h-full min-h-0"
-                    >
-                      <EntityConversationPanel
-                        key={selectedChannelId}
-                        entityType="COLLABORATION_CHANNEL"
-                        entityId={selectedChannelId}
-                        title={selectedChannel?.name}
-                        description={
-                          selectedChannel?.description ||
-                          `گفتگوی ${selectedTopic.name}`
-                        }
-                        showStatus={false}
-                        embedded
-                      />
-                    </div>
-                  ) : (
-                    <div
-                      role="tabpanel"
-                      id="collaboration-panel-files"
-                      aria-labelledby="collaboration-tab-files"
-                      className="h-full min-h-0 overflow-y-auto p-3"
-                    >
-                      <ArtifactPanel
-                        key={selectedChannelId}
-                        entityType="COLLABORATION_CHANNEL"
-                        entityId={selectedChannelId}
-                        title="فایل‌ها و لینک‌ها"
-                        emptyTitle="هنوز فایل یا لینکی برای این کانال ثبت نشده است"
-                        emptyDescription="برای اشتراک مستندات، فایل بارگذاری کنید یا یک مرجع خارجی اضافه کنید."
-                      />
-                    </div>
-                  )}
-                </div>
-              </SurfaceCard>
-            ) : (
-              <SurfaceCard className="grid min-h-[380px] flex-1 place-items-center p-6 text-center md:h-full">
-                <EmptyState
-                  icon={MessageCircleMore}
-                  title="یک کانال را انتخاب کنید"
-                  description="برای آغاز گفتگو، از فهرست کانال‌ها انتخاب کنید."
-                  action={
-                    canCreateChannel && topicList[0] ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        className="rounded-lg text-xs"
+                    <MoreHorizontal
+                      className="size-4"
+                      aria-hidden="true"
+                    />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    dir="rtl"
+                    className="min-w-44 rounded-xl"
+                  >
+                    {canUpdateChannel ? (
+                      <DropdownMenuItem
+                        className="text-xs"
                         onClick={() =>
                           setDialog({
                             mode: "channel",
-                            topic: topicList[0],
+                            channel,
+                            topic,
                           })
                         }
                       >
-                        <Plus className="size-4" aria-hidden="true" />
-                        ایجاد کانال
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              </SurfaceCard>
-            )}
-          </section>
+                        <Pencil className="size-3.5" aria-hidden="true" />
+                        ویرایش کانال
+                      </DropdownMenuItem>
+                    ) : null}
+                    {canDeleteChannel ? (
+                      <DropdownMenuItem
+                        variant="destructive"
+                        className="text-xs"
+                        onClick={() => void requestArchiveChannel(channel)}
+                      >
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                        بایگانی کانال
+                      </DropdownMenuItem>
+                    ) : null}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : null}
+            </div>
+          </div>
 
-          {isWide && membersColumnVisible && selected ? (
+          <div
+            role="tablist"
+            aria-label="محتوای کانال"
+            className="mt-2 flex w-full items-center gap-1 overflow-x-auto border-t border-[var(--app-divider)] px-2 sm:px-3"
+          >
+            {(
+              [
+                ["conversation", "گفتگو", MessageCircleMore],
+                ["files", "فایل‌ها و لینک‌ها", Files],
+              ] as const
+            ).map(([value, label, Icon], index) => {
+              const selectedTab = tab === value
+              return (
+                <Button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  id={`collaboration-tab-${value}`}
+                  aria-selected={selectedTab}
+                  aria-label={label}
+                  aria-controls={`collaboration-panel-${value}`}
+                  tabIndex={selectedTab ? 0 : -1}
+                  variant="ghost"
+                  size="sm"
+                  className={cn(
+                    "h-9 shrink-0 gap-1.5 rounded-none border-b-2 px-2.5 text-[11px]",
+                    selectedTab
+                      ? "border-[var(--app-primary)] text-[var(--app-primary)] hover:bg-transparent"
+                      : "border-transparent text-[var(--app-text-secondary)] hover:bg-[var(--app-background)] hover:text-[var(--app-heading)]"
+                  )}
+                  onClick={() => handleTabChange(value)}
+                  onKeyDown={(
+                    event: KeyboardEvent<HTMLButtonElement>
+                  ) => {
+                    if (
+                      event.key !== "ArrowRight" &&
+                      event.key !== "ArrowLeft" &&
+                      event.key !== "Home" &&
+                      event.key !== "End"
+                    ) {
+                      return
+                    }
+                    event.preventDefault()
+                    const nextIndex =
+                      event.key === "Home"
+                        ? 0
+                        : event.key === "End"
+                          ? 1
+                          : event.key === "ArrowRight"
+                            ? (index - 1 + 2) % 2
+                            : (index + 1) % 2
+                    const nextValue =
+                      nextIndex === 0 ? "conversation" : "files"
+                    handleTabChange(nextValue)
+                    document
+                      .getElementById(`collaboration-tab-${nextValue}`)
+                      ?.focus()
+                  }}
+                >
+                  <Icon className="size-3.5" aria-hidden="true" />
+                  {label}
+                  {value === "conversation" && channel.unreadCount > 0 ? (
+                    <span className="rounded-full bg-[var(--app-primary-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--app-primary)] tabular-nums">
+                      {numberFormatter.format(channel.unreadCount)}
+                    </span>
+                  ) : null}
+                  {value === "files" &&
+                  typeof filesCount === "number" ? (
+                    <span className="rounded-full bg-[var(--app-background)] px-1.5 py-0.5 text-[10px] tabular-nums">
+                      {numberFormatter.format(filesCount)}
+                    </span>
+                  ) : null}
+                </Button>
+              )
+            })}
+          </div>
+        </SurfaceCard>
+
+        <div
+          className={cn(
+            "grid min-h-0 min-w-0 flex-1 gap-4",
+            isWide && membersColumnVisible && focusedChannel
+              ? "2xl:grid-cols-[minmax(0,1fr)_290px]"
+              : "grid-cols-1"
+          )}
+        >
+          <div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
+            {tab === "conversation" ? (
+              <div
+                role="tabpanel"
+                id="collaboration-panel-conversation"
+                aria-labelledby="collaboration-tab-conversation"
+                className="flex h-full min-h-0 flex-1 flex-col overflow-hidden"
+              >
+                <EntityConversationPanel
+                  key={channel.id}
+                  entityType="COLLABORATION_CHANNEL"
+                  entityId={channel.id}
+                  title={channel.name}
+                  description={channel.description || `گفتگوی ${topic.name}`}
+                  showStatus={false}
+                  embedded
+                  focusMessageId={focusMessageId}
+                />
+              </div>
+            ) : (
+              <div
+                role="tabpanel"
+                id="collaboration-panel-files"
+                aria-labelledby="collaboration-tab-files"
+                className="min-h-0 flex-1 overflow-y-auto p-0 sm:p-1"
+              >
+                <ArtifactPanel
+                  key={channel.id}
+                  entityType="COLLABORATION_CHANNEL"
+                  entityId={channel.id}
+                  title="فایل‌ها و لینک‌های کانال"
+                  emptyTitle="هنوز فایل یا لینکی برای این کانال ثبت نشده است"
+                  emptyDescription="برای اشتراک مستندات، فایل بارگذاری کنید یا یک مرجع خارجی اضافه کنید."
+                />
+              </div>
+            )}
+          </div>
+
+          {isWide && membersColumnVisible && focusedChannel ? (
             <aside
               id="collaboration-members-panel"
               className="hidden min-h-0 2xl:flex 2xl:flex-col"
             >
               <CollaborationMembersPanel
-                key={selectedChannelId}
-                channelId={selectedChannelId}
+                key={channel.id}
+                channelId={channel.id}
                 canManage={canManageMembers}
                 currentUserId={user?.id}
                 className="h-full"
@@ -675,7 +925,15 @@ export function CollaborationPage() {
             </aside>
           ) : null}
         </div>
-      )}
+      </div>
+    )
+  }
+
+  return (
+    <EntityListPage className="collaboration-page min-w-0">
+      {focusedChannel && focusedTopic
+        ? renderFocus(focusedChannel, focusedTopic)
+        : renderOverview()}
 
       <Sheet
         open={!isWide && membersSheetOpen}
@@ -684,7 +942,7 @@ export function CollaborationPage() {
         <SheetContent
           side="left"
           dir="rtl"
-          className="w-[min(340px,92vw)] gap-0 p-0 sm:max-w-sm"
+          className="w-[min(360px,94vw)] gap-0 border-0 bg-[var(--app-background)] p-0 shadow-[var(--app-shadow-elevated)] sm:max-w-sm"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>اعضای کانال</SheetTitle>
@@ -692,11 +950,11 @@ export function CollaborationPage() {
               فهرست اعضای کانال و وضعیت حضور آن‌ها
             </SheetDescription>
           </SheetHeader>
-          {!isWide && membersSheetOpen && selected ? (
+          {!isWide && membersSheetOpen && focusedChannelId ? (
             <div className="min-h-0 flex-1 overflow-hidden p-2">
               <CollaborationMembersPanel
-                key={selectedChannelId}
-                channelId={selectedChannelId}
+                key={focusedChannelId}
+                channelId={focusedChannelId}
                 canManage={canManageMembers}
                 currentUserId={user?.id}
                 className="h-full border-0 shadow-none"
@@ -705,6 +963,22 @@ export function CollaborationPage() {
           ) : null}
         </SheetContent>
       </Sheet>
+
+      <ChannelArchiveConfirmDialog
+        channel={archiveChannelTarget}
+        pending={mutations.archiveChannel.isPending}
+        onClose={() => {
+          if (!mutations.archiveChannel.isPending) {
+            setArchiveChannelTarget(null)
+          }
+        }}
+        onConfirm={confirmArchiveChannel}
+      />
+
+      <ArchivedChannelsDialog
+        open={archivedOpen}
+        onClose={() => setArchivedOpen(false)}
+      />
 
       <CollaborationEntityDialog
         key={
@@ -726,9 +1000,12 @@ export function CollaborationPage() {
                   name: dialog.channel.name,
                   description: dialog.channel.description ?? undefined,
                   visibility: dialog.channel.visibility,
+                  topicId: dialog.topic?.id ?? dialog.channel.topicId,
                 }
               : undefined
         }
+        defaultTopicId={dialog?.topic?.id}
+        topicOptions={topicOptions}
         pending={
           mutations.createTopic.isPending ||
           mutations.updateTopic.isPending ||

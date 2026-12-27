@@ -96,13 +96,19 @@ export function ConversationComposer({
   const composer = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const debouncedMentionSearch = useDebouncedValue(mentionSearch, 250)
+  const isChannel = entityType === "COLLABORATION_CHANNEL"
+  const mentionChannelId = isChannel ? entityId : undefined
   const mentionOptions = useQuery({
-    queryKey: ["conversation-mention-options", debouncedMentionSearch],
-    queryFn: () => getConversationMentionOptions(debouncedMentionSearch),
+    queryKey: [
+      "conversation-mention-options",
+      mentionChannelId ?? null,
+      debouncedMentionSearch,
+    ],
+    queryFn: () =>
+      getConversationMentionOptions(debouncedMentionSearch, mentionChannelId),
     enabled: mentionOpen && !editing,
     staleTime: 30_000,
   })
-  const isChannel = entityType === "COLLABORATION_CHANNEL"
   const textareaId = `conversation-${entityType}-${entityId}`
 
   useEffect(() => {
@@ -229,7 +235,8 @@ export function ConversationComposer({
   }
 
   return (
-    <div className="flex-none border-t border-[var(--app-divider)] bg-[var(--app-background)]/45 p-3 sm:px-4">
+    <div className="flex-none px-3 pb-3 sm:px-4 sm:pb-4">
+      <div className="rounded-2xl border border-[var(--app-divider)] bg-[var(--app-surface)] p-3 shadow-[var(--app-shadow-card)]">
       {botMode ? (
         <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-[var(--app-primary-soft)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--app-primary)]">
           <span className="flex items-center gap-1.5">
@@ -272,7 +279,7 @@ export function ConversationComposer({
           <div
             role="group"
             aria-label="نوع پیام"
-            className="inline-flex rounded-lg border border-[var(--app-divider)] bg-[var(--app-surface)] p-0.5"
+            className="inline-flex rounded-xl border border-[var(--app-divider)] bg-[var(--app-background)] p-0.5"
           >
             {(
               [
@@ -615,7 +622,7 @@ export function ConversationComposer({
                   ? "پرسش خود را از دستیار CRM بنویسید..."
                   : "یادداشت یا پرسش خود را بنویسید..."
           }
-          className="min-h-[64px] w-full resize-y rounded-xl border border-[var(--app-divider)] bg-[var(--app-surface)] px-3 py-2 text-sm leading-6 outline-none focus-visible:border-[var(--app-primary)] focus-visible:ring-2 focus-visible:ring-[var(--app-primary)]/15"
+          className="min-h-[56px] w-full resize-none border-0 bg-transparent px-0 py-1 text-sm leading-6 outline-none focus-visible:ring-0"
         />
       </div>
 
@@ -630,7 +637,7 @@ export function ConversationComposer({
         </div>
         <Button
           type="button"
-          className="h-8 gap-1.5 rounded-lg px-3 text-xs"
+          className="h-9 gap-1.5 rounded-xl px-4 text-xs"
           disabled={!canSubmit || submitting}
           onClick={() => void submit()}
         >
@@ -652,6 +659,7 @@ export function ConversationComposer({
                 ? "ذخیره"
                 : "ارسال"}
         </Button>
+      </div>
       </div>
     </div>
   )

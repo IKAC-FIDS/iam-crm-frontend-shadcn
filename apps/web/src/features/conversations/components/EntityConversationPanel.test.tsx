@@ -179,6 +179,82 @@ describe("EntityConversationPanel", () => {
     expect(screen.getByText("پیام تازه از سرور")).toBeInTheDocument()
   })
 
+  it("places the unread divider from lastReadAt and cached messages", () => {
+    mocks.data = {
+      ...(mocks.data as object),
+      messages: [
+        {
+          id: "old-1",
+          threadId: "t1",
+          authorId: "user-2",
+          author: { id: "user-2", fullName: "همکار" },
+          senderType: "USER",
+          type: "COMMENT",
+          body: "پیام قدیمی",
+          createdAt: "2026-12-01T08:00:00.000Z",
+          references: [],
+          attachments: [],
+        },
+        {
+          id: "new-1",
+          threadId: "t1",
+          authorId: "user-2",
+          author: { id: "user-2", fullName: "همکار" },
+          senderType: "USER",
+          type: "COMMENT",
+          body: "پیام تازه‌تر",
+          createdAt: "2026-12-01T10:00:00.000Z",
+          references: [],
+          attachments: [],
+        },
+      ],
+      unreadCount: 1,
+      lastReadAt: "2026-12-01T09:00:00.000Z",
+    }
+    render(
+      <EntityConversationPanel
+        entityType="COLLABORATION_CHANNEL"
+        entityId="channel-1"
+      />
+    )
+    const divider = screen.getByText(/پیام‌های نخوانده از ساعت/)
+    expect(divider).toBeInTheDocument()
+    const newMessage = document.getElementById("conversation-message-new-1")!
+    const oldMessage = document.getElementById("conversation-message-old-1")!
+    expect(newMessage).toHaveTextContent("پیام‌های نخوانده از ساعت")
+    expect(oldMessage).not.toHaveTextContent("پیام‌های نخوانده از ساعت")
+  })
+
+  it("focuses and highlights a message requested by the attention desk", () => {
+    mocks.data = {
+      ...(mocks.data as object),
+      messages: [
+        {
+          id: "focus-1",
+          threadId: "t1",
+          authorId: "user-2",
+          author: { id: "user-2", fullName: "همکار" },
+          senderType: "USER",
+          type: "QUESTION",
+          body: "پرسش مهم",
+          createdAt: "2026-12-01T08:00:00.000Z",
+          references: [],
+          attachments: [],
+        },
+      ],
+    }
+    render(
+      <EntityConversationPanel
+        entityType="COLLABORATION_CHANNEL"
+        entityId="channel-1"
+        focusMessageId="focus-1"
+      />
+    )
+    const target = document.getElementById("conversation-message-focus-1")!
+    expect(target).toHaveClass("ring-2")
+    expect(document.activeElement).toBe(target)
+  })
+
   it("shows the sending state for optimistic messages", () => {
     mocks.data = {
       ...(mocks.data as object),

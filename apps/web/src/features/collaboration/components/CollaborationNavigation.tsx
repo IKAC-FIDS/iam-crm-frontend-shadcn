@@ -1,6 +1,7 @@
 import { useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import type { LucideIcon } from "lucide-react"
 import {
+  Building2,
   ChevronDown,
   ChevronLeft,
   Hash,
@@ -25,7 +26,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { toast } from "sonner"
 
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog"
-import { SurfaceCard } from "@/components/shared/SurfaceCard"
+import { StatusBadge } from "@/components/shared/StatusBadge"
 import { getApiErrorMessage } from "@/lib/apiResponse"
 import type {
   CollaborationChannel,
@@ -35,7 +36,7 @@ import type {
 import {
   filterCollaborationTopics,
   formatChannelLastMessageTime,
-  getCollaborationCategoryStats,
+  type CategoryStats,
 } from "../utils/collaborationModel"
 
 const numberFormatter = new Intl.NumberFormat("fa-IR", {
@@ -163,6 +164,8 @@ function ChannelPreview({
 export function CollaborationNavigation({
   topics,
   category,
+  categoryStats,
+  totalTopicCount,
   selectedChannelId,
   canCreateChannel,
   canUpdateTopic,
@@ -176,10 +179,16 @@ export function CollaborationNavigation({
   onCreateChannel,
   onEditChannel,
   onArchiveChannel,
+  showControls = true,
+  searchValue,
+  onSearchChange,
+  questionChannelIds,
   className,
 }: {
   topics: CollaborationTopic[]
   category: CollaborationTopicCategory
+  categoryStats?: Partial<Record<CollaborationTopicCategory, CategoryStats>>
+  totalTopicCount?: number
   selectedChannelId: string
   canCreateChannel: boolean
   canUpdateTopic: boolean
@@ -194,16 +203,18 @@ export function CollaborationNavigation({
   onEditTopic: (topic: CollaborationTopic) => void
   onArchiveTopic: (topic: CollaborationTopic) => Promise<unknown>
   onCreateChannel: (topic: CollaborationTopic) => void
-  onEditChannel: (channel: CollaborationChannel) => void
+  onEditChannel: (channel: CollaborationChannel, topic: CollaborationTopic) => void
   onArchiveChannel: (channel: CollaborationChannel) => Promise<unknown>
+  showControls?: boolean
+  searchValue?: string
+  onSearchChange?: (value: string) => void
+  questionChannelIds?: ReadonlySet<string>
   className?: string
 }) {
-  const [search, setSearch] = useState("")
+  const [internalSearch, setInternalSearch] = useState("")
+  const search = searchValue ?? internalSearch
+  const setSearch = onSearchChange ?? setInternalSearch
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
-  const stats = useMemo(
-    () => getCollaborationCategoryStats(topics),
-    [topics]
-  )
   const filteredTopics = useMemo(
     () => filterCollaborationTopics(topics, category, search),
     [category, search, topics]
@@ -246,19 +257,24 @@ export function CollaborationNavigation({
   }
 
   return (
-    <SurfaceCard
+    <div
       className={cn(
-        "flex min-h-0 flex-col overflow-hidden 2xl:sticky 2xl:top-4 2xl:h-full",
+        showControls
+          ? "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--app-radius-card)] border border-[var(--app-divider)] bg-[var(--app-surface)] shadow-[var(--app-shadow-card)]"
+          : "flex min-w-0 flex-col gap-3",
         className
       )}
     >
+      {showControls ? (
       <div className="border-b border-[var(--app-divider)] p-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[var(--app-heading)]">
             موضوع‌ها و کانال‌ها
           </h2>
           <span className="text-[11px] text-[var(--app-text-secondary)] tabular-nums">
-            {numberFormatter.format(topics.length)} موضوع
+            {typeof totalTopicCount === "number"
+              ? `${numberFormatter.format(totalTopicCount)} موضوع`
+              : "—"}
           </span>
         </div>
         <div
@@ -267,7 +283,7 @@ export function CollaborationNavigation({
           aria-label="دسته موضوع‌ها"
         >
           {tabs.map((tab, index) => {
-            const categoryStats = stats[tab.value]
+            const stats = categoryStats?.[tab.value]
             const selected = category === tab.value
             return (
               <Button
@@ -278,7 +294,11 @@ export function CollaborationNavigation({
                 role="tab"
                 aria-selected={selected}
                 aria-label={tab.label}
-                title={`${tab.label}: ${categoryStats.topicCount} موضوع، ${categoryStats.channelCount} کانال${categoryStats.unreadCount ? `، ${categoryStats.unreadCount} خوانده‌نشده` : ""}`}
+                title={
+                  stats
+                    ? `${tab.label}: ${stats.topicCount} موضوع، ${stats.channelCount} کانال${stats.unreadCount ? `، ${stats.unreadCount} خوانده‌نشده` : ""}${stats.openQuestionCount ? `، ${stats.openQuestionCount} پرسش باز` : ""}`
+                    : tab.label
+                }
                 tabIndex={selected ? 0 : -1}
                 className="h-auto flex-col gap-0.5 rounded-lg px-2 py-1.5"
                 onClick={() => onCategoryChange(tab.value)}
@@ -286,9 +306,9 @@ export function CollaborationNavigation({
               >
                 <span className="flex items-center gap-1.5 text-xs font-semibold">
                   {tab.label}
-                  {categoryStats.unreadCount > 0 ? (
+                  {stats && stats.unreadCount > 0 ? (
                     <span className="rounded-full bg-[var(--destructive-foreground)] px-1.5 text-[10px] text-[var(--on-primary)] tabular-nums">
-                      {numberFormatter.format(categoryStats.unreadCount)}
+                      {numberFormatter.format(stats.unreadCount)}
                     </span>
                   ) : null}
                 </span>
@@ -300,8 +320,9 @@ export function CollaborationNavigation({
                       : "text-[var(--app-text-secondary)]"
                   )}
                 >
-                  {numberFormatter.format(categoryStats.topicCount)} موضوع ·{" "}
-                  {numberFormatter.format(categoryStats.channelCount)} کانال
+                  {stats
+                    ? `${numberFormatter.format(stats.topicCount)} موضوع · ${numberFormatter.format(stats.channelCount)} کانال${stats.openQuestionCount ? ` · ${numberFormatter.format(stats.openQuestionCount)} پرسش` : ""}`
+                    : "—"}
                 </span>
               </Button>
             )
@@ -333,10 +354,16 @@ export function CollaborationNavigation({
           ) : null}
         </div>
       </div>
+      ) : null}
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
+      <div
+        className={cn(
+          "min-h-0 flex-1",
+          showControls ? "overflow-y-auto p-2.5" : "overflow-visible p-0"
+        )}
+      >
         {filteredTopics.length ? (
-          <div className="grid gap-2">
+          <div className="grid gap-3">
             {filteredTopics.map((topic) => {
               const isCollapsed = collapsed.has(topic.id)
               const topicActions: RowAction[] = []
@@ -370,47 +397,78 @@ export function CollaborationNavigation({
               return (
                 <section
                   key={topic.id}
-                  className="overflow-hidden rounded-xl border border-[var(--app-divider)]"
+                  className="overflow-hidden rounded-2xl border border-[var(--app-divider)] bg-[var(--app-surface)] shadow-[var(--app-shadow-card)]"
                 >
-                  <div className="collab-message flex items-center gap-0.5 bg-[var(--app-surface)] px-1.5 py-1.5">
+                  <div className="collab-message flex items-center gap-0.5 px-2.5 py-2">
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-auto min-w-0 flex-1 items-center justify-start gap-1.5 whitespace-normal rounded-lg px-1.5 py-1 text-start font-normal hover:bg-[var(--app-background)] aria-expanded:bg-transparent"
+                      className="h-auto min-w-0 flex-1 items-center justify-start gap-2 whitespace-normal rounded-xl px-1 py-1 text-start font-normal hover:bg-transparent aria-expanded:bg-transparent"
                       onClick={() => toggleTopic(topic.id)}
                       aria-expanded={!isCollapsed}
                     >
+                      <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-[var(--app-divider)] bg-[var(--app-background)] text-[var(--app-primary)]">
+                        <Building2 className="size-4" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                          <span
+                            className="min-w-0 max-w-full truncate text-sm font-bold text-[var(--app-heading)]"
+                            title={topic.name}
+                          >
+                            {topic.name}
+                          </span>
+                          {topic.unreadCount ? (
+                            <span className="shrink-0 rounded-full bg-[var(--app-primary-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--app-primary)] tabular-nums">
+                              {numberFormatter.format(topic.unreadCount)}{" "}
+                              خوانده‌نشده
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="mt-0.5 flex items-center gap-1.5 text-[10px] text-[var(--app-text-secondary)]">
+                          <span className="rounded-full border border-[var(--app-divider)] bg-[var(--app-background)] px-1.5 py-0.5 tabular-nums">
+                            {numberFormatter.format(topic.channels.length)} کانال
+                          </span>
+                          {isCollapsed ? (
+                            <span>باز کردن موضوع</span>
+                          ) : (
+                            <span>نمایش کانال‌ها</span>
+                          )}
+                        </span>
+                      </span>
                       {isCollapsed ? (
                         <ChevronLeft
-                          className="size-3.5 shrink-0"
+                          className="size-3.5 shrink-0 text-[var(--app-text-secondary)]"
                           aria-hidden="true"
                         />
                       ) : (
                         <ChevronDown
-                          className="size-3.5 shrink-0"
+                          className="size-3.5 shrink-0 text-[var(--app-text-secondary)]"
                           aria-hidden="true"
                         />
                       )}
-                      <span
-                        className="min-w-0 flex-1 truncate text-xs font-bold text-[var(--app-heading)]"
-                        title={topic.name}
-                      >
-                        {topic.name}
-                      </span>
-                      {topic.unreadCount ? (
-                        <span className="shrink-0 rounded-full bg-[var(--app-primary-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--app-primary)] tabular-nums">
-                          {numberFormatter.format(topic.unreadCount)}
-                        </span>
-                      ) : null}
                     </Button>
+                    {canCreateChannel ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="size-7 shrink-0 rounded-lg"
+                        aria-label={`ایجاد کانال در ${topic.name}`}
+                        title="ایجاد کانال"
+                        onClick={() => onCreateChannel(topic)}
+                      >
+                        <Plus className="size-3.5" aria-hidden="true" />
+                      </Button>
+                    ) : null}
                     <div className="collab-hover-actions shrink-0">
                       <RowActionMenu actions={topicActions} />
                     </div>
                   </div>
 
                   {!isCollapsed ? (
-                    <div className="grid gap-1 border-t border-[var(--app-divider)] p-1.5">
+                    <div className="grid gap-1.5 border-t border-[var(--app-divider)] p-2">
                       {topic.channels.length ? (
                         topic.channels.map((channel) => {
                           const selected =
@@ -421,7 +479,7 @@ export function CollaborationNavigation({
                               id: "edit",
                               label: "ویرایش کانال",
                               icon: Pencil,
-                              onAction: () => onEditChannel(channel),
+                              onAction: () => onEditChannel(channel, topic),
                             })
                           if (canDeleteChannel)
                             channelActions.push({
@@ -430,20 +488,22 @@ export function CollaborationNavigation({
                               icon: Trash2,
                               danger: true,
                               onAction: () => onArchiveChannel(channel),
-                              confirmation: {
-                                title: "بایگانی کانال؟",
-                                description:
-                                  "کانال از فهرست فعال خارج می‌شود؛ سابقه گفتگو حذف نخواهد شد.",
-                              },
                             })
+                          const needsAnswer =
+                            questionChannelIds?.has(channel.id) ?? false
                           return (
                             <div
                               key={channel.id}
                               className={cn(
-                                "collab-message group flex items-start rounded-lg border border-transparent transition-colors",
+                                "collab-message group flex items-start rounded-xl border border-s-[3px] transition-colors",
+                                needsAnswer
+                                  ? "border-s-[var(--warning)] border-y-[var(--app-divider)] border-e-[var(--app-divider)] bg-[var(--warning-light)]/20"
+                                  : channel.unreadCount > 0
+                                    ? "border-s-[var(--app-primary)] border-y-[var(--app-divider)] border-e-[var(--app-divider)] bg-[var(--app-primary-soft)]/25"
+                                    : "border-s-transparent border-y-[var(--app-divider)] border-e-[var(--app-divider)] bg-[var(--app-surface)]",
                                 selected
-                                  ? "border-[var(--app-primary)]/20 bg-[var(--app-primary-soft)]/70 text-[var(--app-primary)]"
-                                  : "hover:bg-[var(--app-background)]"
+                                  ? "border-s-[var(--app-primary)] bg-[var(--app-primary-soft)]/50"
+                                  : "hover:border-s-[var(--app-primary)]/50 hover:bg-[var(--app-background)]/60"
                               )}
                             >
                               <Button
@@ -454,9 +514,9 @@ export function CollaborationNavigation({
                                   onSelectChannel(channel, topic)
                                 }
                                 aria-current={selected ? "page" : undefined}
-                                className="h-auto min-w-0 flex-1 items-start justify-start gap-2 whitespace-normal rounded-lg px-2 py-1.5 text-start font-normal hover:bg-transparent"
+                                className="h-auto min-w-0 flex-1 items-start justify-start gap-2 whitespace-normal rounded-xl px-2.5 py-2 text-start font-normal hover:bg-transparent"
                               >
-                                <span className="mt-0.5 shrink-0">
+                                <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg border border-[var(--app-divider)] bg-[var(--app-background)] text-[var(--app-text-secondary)]">
                                   {channel.visibility === "PRIVATE" ? (
                                     <LockKeyhole
                                       className="size-3.5"
@@ -470,13 +530,22 @@ export function CollaborationNavigation({
                                   )}
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                  <span className="flex min-w-0 items-center gap-1.5">
+                                  <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                                     <span
-                                      className="min-w-0 flex-1 truncate text-xs font-semibold"
+                                      className="min-w-0 max-w-full flex-1 truncate text-xs font-bold text-[var(--app-heading)]"
                                       title={channel.name}
                                     >
                                       {channel.name}
                                     </span>
+                                    {needsAnswer ? (
+                                      <StatusBadge
+                                        size="xs"
+                                        tone="warning"
+                                        dot={false}
+                                      >
+                                        نیازمند پاسخ
+                                      </StatusBadge>
+                                    ) : null}
                                     {channel.unreadCount > 0 ? (
                                       <span
                                         className="shrink-0 rounded-full bg-[var(--app-primary)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--app-on-primary)] tabular-nums"
@@ -489,7 +558,7 @@ export function CollaborationNavigation({
                                     ) : null}
                                   </span>
                                   <ChannelPreview channel={channel} />
-                                  <span className="mt-0.5 flex items-center gap-1 text-[10px] text-[var(--app-text-secondary)]">
+                                  <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-[var(--app-text-secondary)]">
                                     <UsersRound
                                       className="size-2.5"
                                       aria-hidden="true"
@@ -502,14 +571,14 @@ export function CollaborationNavigation({
                                     </span>
                                     {!channel.isMember &&
                                     channel.visibility === "PUBLIC" ? (
-                                      <span className="ms-1 rounded-full bg-[var(--app-background)] px-1.5 py-0.5">
+                                      <span className="rounded-full border border-[var(--app-divider)] bg-[var(--app-background)] px-1.5 py-0.5">
                                         عضویت خودکار
                                       </span>
                                     ) : null}
                                   </span>
                                 </span>
                               </Button>
-                              <div className="collab-hover-actions shrink-0 pt-0.5 pe-0.5">
+                              <div className="collab-hover-actions shrink-0 pt-1 pe-1">
                                 <RowActionMenu actions={channelActions} />
                               </div>
                             </div>
@@ -550,6 +619,6 @@ export function CollaborationNavigation({
           </div>
         )}
       </div>
-    </SurfaceCard>
+    </div>
   )
 }

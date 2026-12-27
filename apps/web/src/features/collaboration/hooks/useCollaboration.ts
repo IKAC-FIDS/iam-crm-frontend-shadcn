@@ -4,21 +4,29 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useQueryScope } from "@/lib/queryScope"
 
 import {
+  addCollaborationChannelMembers,
   addCollaborationMember,
   archiveCollaborationChannel,
   archiveCollaborationTopic,
   createCollaborationChannel,
   createCollaborationTopic,
+  getCollaborationArchived,
+  getCollaborationAttention,
   getCollaborationChannel,
+  getCollaborationChannelSummary,
   getCollaborationMembers,
+  getCollaborationOverview,
   getCollaborationTopics,
   joinCollaborationChannel,
   removeCollaborationMember,
+  restoreCollaborationChannel,
   sendPresenceHeartbeat,
   updateCollaborationChannel,
+  updateCollaborationMemberRole,
   updateCollaborationTopic,
 } from "../api/collaboration.api"
 import type {
+  CollaborationRole,
   CollaborationTopicCategory,
   CollaborationTopicsResponse,
   CollaborationVisibility,
@@ -32,8 +40,13 @@ import {
 
 export const collaborationKeys = {
   all: ["collaboration"] as const,
+  overview: ["collaboration", "overview"] as const,
+  attention: ["collaboration", "attention"] as const,
+  archived: ["collaboration", "archived"] as const,
   topics: ["collaboration", "topics"] as const,
   channel: (id: string) => ["collaboration", "channels", id] as const,
+  summary: (id: string) =>
+    ["collaboration", "channels", id, "summary"] as const,
   members: (id: string) =>
     ["collaboration", "channels", id, "members"] as const,
 }
@@ -46,6 +59,54 @@ export function useCollaborationTopics() {
     refetchInterval: () =>
       document.visibilityState === "visible" ? 60_000 : false,
     refetchIntervalInBackground: false,
+  })
+}
+
+export function useCollaborationOverview() {
+  const scope = useQueryScope()
+  return useQuery({
+    queryKey: [...collaborationKeys.overview, scope],
+    queryFn: getCollaborationOverview,
+    refetchInterval: () =>
+      document.visibilityState === "visible" ? 60_000 : false,
+    refetchIntervalInBackground: false,
+  })
+}
+
+export function useCollaborationAttention(limit = 20, enabled = true) {
+  const scope = useQueryScope()
+  return useQuery({
+    queryKey: [...collaborationKeys.attention, scope, limit],
+    queryFn: () => getCollaborationAttention(limit),
+    enabled,
+    refetchInterval: () =>
+      document.visibilityState === "visible" ? 60_000 : false,
+    refetchIntervalInBackground: false,
+  })
+}
+
+export function useCollaborationChannelSummary(
+  channelId: string,
+  enabled = true
+) {
+  const scope = useQueryScope()
+  return useQuery({
+    queryKey: [...collaborationKeys.summary(channelId), scope],
+    queryFn: () => getCollaborationChannelSummary(channelId),
+    enabled: Boolean(channelId) && enabled,
+    refetchInterval: () =>
+      document.visibilityState === "visible" ? 45_000 : false,
+    refetchIntervalInBackground: false,
+  })
+}
+
+export function useCollaborationArchived(enabled = true) {
+  const scope = useQueryScope()
+  return useQuery({
+    queryKey: [...collaborationKeys.archived, scope],
+    queryFn: getCollaborationArchived,
+    enabled,
+    staleTime: 15_000,
   })
 }
 
@@ -77,6 +138,22 @@ export function useCollaborationMutations() {
   const refreshTopics = () =>
     client.invalidateQueries({ queryKey: collaborationKeys.topics })
 
+  const refreshInsights = () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: collaborationKeys.overview }),
+      client.invalidateQueries({ queryKey: collaborationKeys.attention }),
+    ])
+
+  const invalidateSummary = (channelId: string) =>
+    client.invalidateQueries({
+      queryKey: collaborationKeys.summary(channelId),
+    })
+
+  const invalidateMembers = (channelId: string) =>
+    client.invalidateQueries({
+      queryKey: collaborationKeys.members(channelId),
+    })
+
   const updateTopicsCache = (
     updater: (
       current: CollaborationTopicsResponse
@@ -91,7 +168,7 @@ export function useCollaborationMutations() {
   return {
     createTopic: useMutation({
       mutationFn: createCollaborationTopic,
-      onSuccess: refreshTopics,
+      onSuccess: () => Promise.all([refreshTopics(), refreshInsights()]),
     }),
     updateTopic: useMutation({
       mutationFn: ({
@@ -103,11 +180,16 @@ export function useCollaborationMutations() {
         description?: string
         category?: CollaborationTopicCategory
       }) => updateCollaborationTopic(id, payload),
-      onSuccess: refreshTopics,
+      onSuccess: () => Promise.all([refreshTopics(), refreshInsights()]),
     }),
     archiveTopic: useMutation({
       mutationFn: archiveCollaborationTopic,
-      onSuccess: refreshTopics,
+      onSuccess: () =>
+        Promise.all([
+          refreshTopics(),
+          refreshInsights(),
+          client.invalidateQueries({ queryKey: collaborationKeys.archived }),
+        ]),
     }),
     createChannel: useMutation({
       mutationFn: ({
@@ -121,7 +203,7 @@ export function useCollaborationMutations() {
         description?: string
         visibility: CollaborationVisibility
       }) => createCollaborationChannel(topicId, { name, description, visibility }),
-      onSuccess: refreshTopics,
+      onSuccess: () => Promise.all([refreshTopics(), refreshInsights()]),
     }),
     updateChannel: useMutation({
       mutationFn: ({
@@ -132,12 +214,30 @@ export function useCollaborationMutations() {
         name?: string
         description?: string
         visibility?: CollaborationVisibility
+        topicId?: string
       }) => updateCollaborationChannel(id, payload),
-      onSuccess: refreshTopics,
+      onSuccess: (_result, { id }) =>
+        Promise.all([refreshTopics(), refreshInsights(), invalidateSummary(id)]),
     }),
     archiveChannel: useMutation({
       mutationFn: archiveCollaborationChannel,
-      onSuccess: refreshTopics,
+      onSuccess: (_result, channelId) =>
+        Promise.all([
+          refreshTopics(),
+          refreshInsights(),
+          invalidateSummary(channelId),
+          client.invalidateQueries({ queryKey: collaborationKeys.archived }),
+        ]),
+    }),
+    restoreChannel: useMutation({
+      mutationFn: restoreCollaborationChannel,
+      onSuccess: (_result, channelId) =>
+        Promise.all([
+          refreshTopics(),
+          refreshInsights(),
+          invalidateSummary(channelId),
+          client.invalidateQueries({ queryKey: collaborationKeys.archived }),
+        ]),
     }),
     joinChannel: useMutation({
       mutationFn: (channelId: string) => joinCollaborationChannel(channelId),
@@ -160,10 +260,52 @@ export function useCollaborationMutations() {
           (current) =>
             applyChannelMemberCountDelta(current, channelId, 1) ?? current
         )
-        return client.invalidateQueries({
-          queryKey: collaborationKeys.members(channelId),
-        })
+        return Promise.all([
+          invalidateMembers(channelId),
+          invalidateSummary(channelId),
+        ])
       },
+    }),
+    addMembers: useMutation({
+      mutationFn: ({
+        channelId,
+        userIds,
+        role,
+      }: {
+        channelId: string
+        userIds: string[]
+        role?: CollaborationRole
+      }) => addCollaborationChannelMembers(channelId, userIds, role),
+      onSuccess: (result, { channelId }) => {
+        const addedCount = result?.addedUserIds?.length ?? 0
+        if (addedCount > 0) {
+          updateTopicsCache(
+            (current) =>
+              applyChannelMemberCountDelta(current, channelId, addedCount) ??
+              current
+          )
+        }
+        return Promise.all([
+          invalidateMembers(channelId),
+          invalidateSummary(channelId),
+        ])
+      },
+    }),
+    updateMemberRole: useMutation({
+      mutationFn: ({
+        channelId,
+        userId,
+        role,
+      }: {
+        channelId: string
+        userId: string
+        role: CollaborationRole
+      }) => updateCollaborationMemberRole(channelId, userId, role),
+      onSuccess: (_result, { channelId }) =>
+        Promise.all([
+          invalidateMembers(channelId),
+          invalidateSummary(channelId),
+        ]),
     }),
     removeMember: useMutation({
       mutationFn: ({
@@ -178,9 +320,10 @@ export function useCollaborationMutations() {
           (current) =>
             applyChannelMemberCountDelta(current, channelId, -1) ?? current
         )
-        return client.invalidateQueries({
-          queryKey: collaborationKeys.members(channelId),
-        })
+        return Promise.all([
+          invalidateMembers(channelId),
+          invalidateSummary(channelId),
+        ])
       },
     }),
   }

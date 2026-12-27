@@ -51,6 +51,7 @@ export type ConversationResponse = {
   } | null
   messages: ConversationMessage[]
   unreadCount: number
+  lastReadAt?: string | null
   syncedAt?: string
   meta: {
     total: number
@@ -66,6 +67,7 @@ export type ConversationChangesResponse = {
   thread: ConversationResponse["thread"]
   messages: ConversationMessage[]
   unreadCount: number
+  lastReadAt?: string | null
   syncedAt: string
 }
 

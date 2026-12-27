@@ -156,6 +156,7 @@ describe("conversation sync helpers", () => {
         }),
       ],
       unreadCount: 3,
+      lastReadAt: "2026-12-04T09:00:00.000Z",
       syncedAt: "2026-12-04T10:00:01.000Z",
     }
     const result = applyConversationChanges(current, changes)
@@ -177,6 +178,7 @@ describe("conversation sync helpers", () => {
       deletedAt: "2026-12-04T09:30:00.000Z",
     })
     expect(firstPage.unreadCount).toBe(3)
+    expect(firstPage.lastReadAt).toBe("2026-12-04T09:00:00.000Z")
     expect(firstPage.syncedAt).toBe("2026-12-04T10:00:01.000Z")
     expect(firstPage.thread?.status).toBe("RESOLVED")
     expect(
@@ -258,8 +260,12 @@ describe("conversation sync helpers", () => {
       deletedAt: "2026-12-02T12:00:00.000Z",
     })
 
-    const read = markConversationReadInCache(deleted)!
+    const read = markConversationReadInCache(
+      deleted,
+      "2026-12-02T13:00:00.000Z"
+    )!
     expect(read.pages[0].unreadCount).toBe(0)
+    expect(read.pages[0].lastReadAt).toBe("2026-12-02T13:00:00.000Z")
 
     const status = updateConversationThreadStatusInCache(
       read,

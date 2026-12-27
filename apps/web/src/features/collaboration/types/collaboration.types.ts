@@ -59,3 +59,124 @@ export type CollaborationMember = {
     lastSeenAt?: string | null
   }
 }
+
+export type CollaborationTodayStats = {
+  topicCount: number
+  channelCount: number
+  unreadCount: number
+  unreadChannelCount: number
+  openQuestionCount: number
+  attentionCount: number
+}
+
+export type CollaborationCategoryOverview = {
+  category: CollaborationTopicCategory
+  topicCount: number
+  channelCount: number
+  unreadCount: number
+  openQuestionCount: number
+}
+
+export type CollaborationActivityHour = {
+  hourStart: string
+  messageCount: number
+  questionCount: number
+  unansweredCount: number
+}
+
+export type CollaborationOverview = {
+  generatedAt: string
+  today: CollaborationTodayStats
+  categories: CollaborationCategoryOverview[]
+  activity24h: CollaborationActivityHour[]
+  peakUnanswered: { hourStart: string; count: number } | null
+}
+
+export type CollaborationAttentionTotals = {
+  total: number
+  unansweredQuestions: number
+  unreadChannels: number
+}
+
+type CollaborationAttentionBase = {
+  id: string
+  channelId: string
+  channelName: string
+  topicId: string
+  topicName: string
+  category: CollaborationTopicCategory
+  visibility: CollaborationVisibility
+  unreadCount: number
+  suggestedAction: "OPEN_CHANNEL"
+}
+
+export type CollaborationUnansweredAttentionItem =
+  CollaborationAttentionBase & {
+    kind: "UNANSWERED_QUESTION"
+    messageId: string
+    excerpt: string
+    author: { id: string; fullName: string } | null
+    createdAt: string
+    waitingMinutes: number
+  }
+
+export type CollaborationUnreadChannelAttentionItem =
+  CollaborationAttentionBase & {
+    kind: "UNREAD_CHANNEL"
+    lastMessage: CollaborationLastMessage | null
+    createdAt: string | null
+    waitingMinutes: number | null
+  }
+
+export type CollaborationAttentionItem =
+  | CollaborationUnansweredAttentionItem
+  | CollaborationUnreadChannelAttentionItem
+
+export type CollaborationAttentionResponse = {
+  generatedAt: string
+  totals: CollaborationAttentionTotals
+  items: CollaborationAttentionItem[]
+}
+
+export type CollaborationChannelSummary = {
+  channelId: string
+  generatedAt: string
+  memberCount: number
+  onlineCount: number
+  awayCount: number
+  membersPreview: Array<{
+    userId: string
+    fullName: string
+    avatarObjectKey?: string | null
+    role: CollaborationRole
+    presence: PresenceStatus
+  }>
+  messageCount: number
+  unreadCount: number
+  openQuestionCount: number
+  artifactCounts: {
+    total: number
+    image: number
+    document: number
+    link: number
+  }
+}
+
+export type CollaborationArchivedChannel = {
+  id: string
+  name: string
+  description?: string | null
+  visibility: CollaborationVisibility
+  archivedAt: string
+  topic: {
+    id: string
+    name: string
+    category: CollaborationTopicCategory
+  }
+}
+
+export type CollaborationBulkAddMembersResponse = {
+  channelId: string
+  addedUserIds: string[]
+  skippedUserIds: string[]
+}

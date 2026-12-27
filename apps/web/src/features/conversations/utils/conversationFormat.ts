@@ -17,6 +17,12 @@ const sizeFormatter = new Intl.NumberFormat("fa-IR", {
   maximumFractionDigits: 1,
 })
 
+const dayFormatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+})
+
 export function formatConversationDateTime(value?: string | null) {
   if (!value) return ""
   const date = new Date(value)
@@ -29,6 +35,21 @@ export function formatConversationTime(value?: string | null) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ""
   return timeFormatter.format(date)
+}
+
+export function formatConversationDay(
+  value?: string | null,
+  now: Date = new Date()
+) {
+  if (!value) return ""
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ""
+  const sameDay =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate()
+  const label = dayFormatter.format(date)
+  return sameDay ? `امروز، ${label}` : label
 }
 
 export function formatConversationFileSize(value?: number | null) {

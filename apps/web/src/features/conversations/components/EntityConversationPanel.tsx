@@ -39,6 +39,7 @@ type EntityConversationPanelProps = {
   showStatus?: boolean
   /** Renders inside a parent-owned card/header (used by collaboration channels). */
   embedded?: boolean
+  focusMessageId?: string
 }
 
 export function EntityConversationPanel(props: EntityConversationPanelProps) {
@@ -58,6 +59,7 @@ function EntityConversationPanelInner({
   description = "پرسش‌ها و هماهنگی‌های داخلی این مورد",
   showStatus = true,
   embedded = false,
+  focusMessageId,
 }: EntityConversationPanelProps) {
   const user = useAuthStore((state) => state.user)
   const query = useConversation(entityType, entityId, enabled)
@@ -101,6 +103,30 @@ function EntityConversationPanelInner({
     readGuardRef.current = signature
     readMutate()
   }, [enabled, latestPage, messages, readMutate, readPending])
+
+  const fetchNextPage = query.fetchNextPage
+  const hasNextPage = Boolean(query.hasNextPage)
+  const isFetchingNextPage = Boolean(query.isFetchingNextPage)
+  const hasFocusedMessage = Boolean(
+    focusMessageId && messages.some((message) => message.id === focusMessageId)
+  )
+  useEffect(() => {
+    if (
+      !focusMessageId ||
+      hasFocusedMessage ||
+      !hasNextPage ||
+      isFetchingNextPage
+    ) {
+      return
+    }
+    void fetchNextPage()
+  }, [
+    fetchNextPage,
+    focusMessageId,
+    hasFocusedMessage,
+    hasNextPage,
+    isFetchingNextPage,
+  ])
 
   const canModerate =
     user?.role === "ADMIN" || user?.role === "MANAGER"
@@ -275,37 +301,47 @@ function EntityConversationPanelInner({
         </header>
       ) : null}
 
-      <ConversationMessageList
-        key={`messages:${entityKey}`}
-        entityKey={entityKey}
-        messages={messages}
-        currentUserId={user?.id}
-        canModerate={canModerate}
-        answeredQuestionIds={answeredQuestionIds}
-        initialUnreadCount={Math.max(0, latestPage?.unreadCount ?? 0)}
-        hasNextPage={Boolean(query.hasNextPage)}
-        isFetchingNextPage={Boolean(query.isFetchingNextPage)}
-        onLoadOlder={
-          query.fetchNextPage ? () => query.fetchNextPage!() : undefined
+      <div
+        className={
+          embedded
+            ? "mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col"
+            : "flex min-h-0 flex-1 flex-col"
         }
-        onReply={handleReply}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-        bounded={!embedded}
-        composerTextareaId={textareaId}
-      />
+      >
+        <ConversationMessageList
+          key={`messages:${entityKey}`}
+          entityKey={entityKey}
+          messages={messages}
+          currentUserId={user?.id}
+          canModerate={canModerate}
+          answeredQuestionIds={answeredQuestionIds}
+          initialUnreadCount={Math.max(0, latestPage?.unreadCount ?? 0)}
+          lastReadAt={latestPage?.lastReadAt ?? null}
+          focusMessageId={focusMessageId}
+          hasNextPage={Boolean(query.hasNextPage)}
+          isFetchingNextPage={Boolean(query.isFetchingNextPage)}
+          onLoadOlder={
+            query.fetchNextPage ? () => query.fetchNextPage!() : undefined
+          }
+          onReply={handleReply}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          bounded={!embedded}
+          composerTextareaId={textareaId}
+        />
 
-      <ConversationComposer
-        key={`composer:${entityKey}:${editing?.id ?? replyTo?.id ?? "root"}`}
-        entityType={entityType}
-        entityId={entityId}
-        replyTo={replyTo}
-        editing={editing}
-        pending={pending}
-        onCancelContext={handleCancelContext}
-        onSubmitted={handleSubmitted}
-        onSubmit={handleSubmit}
-      />
+        <ConversationComposer
+          key={`composer:${entityKey}:${editing?.id ?? replyTo?.id ?? "root"}`}
+          entityType={entityType}
+          entityId={entityId}
+          replyTo={replyTo}
+          editing={editing}
+          pending={pending}
+          onCancelContext={handleCancelContext}
+          onSubmitted={handleSubmitted}
+          onSubmit={handleSubmit}
+        />
+      </div>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

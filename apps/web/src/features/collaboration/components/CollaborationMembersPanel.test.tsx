@@ -14,7 +14,8 @@ import { CollaborationMembersPanel } from "./CollaborationMembersPanel"
 
 const mocks = vi.hoisted(() => ({
   members: vi.fn(),
-  addMember: vi.fn(),
+  addMembers: vi.fn(),
+  updateMemberRole: vi.fn(),
   removeMember: vi.fn(),
   mentionOptions: vi.fn(),
   success: vi.fn(),
@@ -24,7 +25,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../hooks/useCollaboration", () => ({
   useCollaborationMembers: (...args: unknown[]) => mocks.members(...args),
   useCollaborationMutations: () => ({
-    addMember: { mutateAsync: mocks.addMember },
+    addMembers: { mutateAsync: mocks.addMembers },
+    updateMemberRole: { mutateAsync: mocks.updateMemberRole },
     removeMember: { mutateAsync: mocks.removeMember },
   }),
 }))
@@ -99,11 +101,17 @@ function renderPanel(
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mocks.addMember.mockResolvedValue({})
+  mocks.addMembers.mockResolvedValue({
+    channelId: "channel-1",
+    addedUserIds: ["user-new", "user-new-2"],
+    skippedUserIds: [],
+  })
+  mocks.updateMemberRole.mockResolvedValue({})
   mocks.removeMember.mockResolvedValue({})
   mocks.mentionOptions.mockResolvedValue([
-    { id: "user-existing", fullName: "عضو آنلاین", email: "self@example.test" },
+    { id: "user-self", fullName: "عضو آنلاین", email: "self@example.test" },
     { id: "user-new", fullName: "کاربر جدید", email: "new@example.test" },
+    { id: "user-new-2", fullName: "کاربر دوم", email: "new2@example.test" },
   ])
   mocks.members.mockReturnValue({
     data: { data: membersFixture() },
@@ -150,10 +158,6 @@ describe("CollaborationMembersPanel", () => {
     const user = userEvent.setup()
     renderPanel()
 
-    expect(
-      screen.queryByRole("button", { name: "عملیات عضو مالک آفلاین" })
-    ).not.toBeInTheDocument()
-
     await user.click(
       screen.getByRole("button", { name: "عملیات عضو مدیر آنلاین" })
     )
@@ -173,28 +177,78 @@ describe("CollaborationMembersPanel", () => {
     expect(mocks.success).toHaveBeenCalledWith("عضو از کانال حذف شد.")
   })
 
-  it("loads add-member options only after opening the popover and adds a candidate", async () => {
+  it("does not offer removing an OWNER", async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    await user.click(
+      screen.getByRole("button", { name: "عملیات عضو مالک آفلاین" })
+    )
+    expect(
+      await screen.findByRole("menuitem", { name: "تبدیل به مدیر" })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("menuitem", { name: "حذف عضو" })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("menuitem", { name: "انتقال مالکیت" })
+    ).not.toBeInTheDocument()
+  })
+
+  it("changes a member role and reports the last-owner error toast", async () => {
+    const user = userEvent.setup()
+    mocks.updateMemberRole.mockRejectedValueOnce(
+      new Error("نقش آخرین مالک قابل تغییر نیست.")
+    )
+    renderPanel()
+    await user.click(
+      screen.getByRole("button", { name: "عملیات عضو مالک آفلاین" })
+    )
+    await user.click(
+      await screen.findByRole("menuitem", { name: "تبدیل به مدیر" })
+    )
+    await waitFor(() =>
+      expect(mocks.updateMemberRole).toHaveBeenCalledWith({
+        channelId: "channel-1",
+        userId: "user-owner",
+        role: "ADMIN",
+      })
+    )
+    expect(mocks.error).toHaveBeenCalledWith(
+      "نقش آخرین مالک قابل تغییر نیست."
+    )
+  })
+
+  it("loads add-member options after opening and bulk-adds selected candidates in one request", async () => {
     const user = userEvent.setup()
     renderPanel()
     expect(mocks.mentionOptions).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole("button", { name: "افزودن عضو" }))
-    const candidate = await screen.findByRole("button", {
-      name: /کاربر جدید/,
+    const first = await screen.findByRole("checkbox", {
+      name: "انتخاب کاربر جدید",
+    })
+    const second = screen.getByRole("checkbox", {
+      name: "انتخاب کاربر دوم",
     })
     expect(mocks.mentionOptions).toHaveBeenCalled()
     expect(
-      screen.queryByRole("button", { name: "عضو آنلاین" })
+      screen.queryByRole("checkbox", { name: "انتخاب عضو آنلاین" })
     ).not.toBeInTheDocument()
 
-    await user.click(candidate)
+    await user.click(first)
+    await user.click(second)
+    await user.click(
+      screen.getByRole("button", { name: /افزودن ۲ عضو انتخاب‌شده/ })
+    )
+
     await waitFor(() =>
-      expect(mocks.addMember).toHaveBeenCalledWith({
+      expect(mocks.addMembers).toHaveBeenCalledWith({
         channelId: "channel-1",
-        userId: "user-new",
+        userIds: ["user-new", "user-new-2"],
       })
     )
-    expect(mocks.success).toHaveBeenCalledWith("عضو به کانال اضافه شد.")
+    expect(mocks.addMembers).toHaveBeenCalledTimes(1)
+    expect(mocks.success).toHaveBeenCalledWith("۲ عضو به کانال اضافه شد.")
   })
 
   it("hides management controls when the user cannot manage members", () => {

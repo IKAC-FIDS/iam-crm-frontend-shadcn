@@ -1,6 +1,7 @@
 import {
   memo,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -9,10 +10,15 @@ import {
 import { ArrowDown, MessageSquareText } from "lucide-react"
 
 import { Button } from "@workspace/ui/components/button"
+import { cn } from "@workspace/ui/lib/utils"
 
 import { EmptyState } from "@/components/shared/EmptyState"
 
 import type { ConversationMessage } from "../types/conversation.types"
+import {
+  formatConversationDay,
+  formatConversationTime,
+} from "../utils/conversationFormat"
 import { compareConversationMessages } from "../utils/conversationSync"
 import { ConversationMessageItem } from "./ConversationMessageItem"
 
@@ -42,6 +48,8 @@ export type ConversationMessageListProps = {
   canModerate: boolean
   answeredQuestionIds: Set<string>
   initialUnreadCount: number
+  lastReadAt?: string | null
+  focusMessageId?: string
   hasNextPage?: boolean
   isFetchingNextPage?: boolean
   onLoadOlder?: () => Promise<unknown>
@@ -52,6 +60,41 @@ export type ConversationMessageListProps = {
   composerTextareaId?: string
 }
 
+function getInitialUnreadMarker(
+  messages: ConversationMessage[],
+  initialUnreadCount: number,
+  lastReadAt: string | null | undefined,
+  currentUserId: string | undefined
+): { id: string; label: string } | null {
+  const sorted = [...messages].sort(compareConversationMessages)
+  if (!sorted.length) return null
+  const lastReadTime = lastReadAt ? Date.parse(lastReadAt) : Number.NaN
+  if (Number.isFinite(lastReadTime)) {
+    const firstUnread = sorted.find((message) => {
+      const createdAt = Date.parse(message.createdAt)
+      return (
+        Number.isFinite(createdAt) &&
+        createdAt > lastReadTime &&
+        (message.authorId !== currentUserId ||
+          message.senderType === "ASSISTANT")
+      )
+    })
+    if (!firstUnread) return null
+    return {
+      id: firstUnread.id,
+      label: `پیام‌های نخوانده از ساعت ${formatConversationTime(lastReadAt)}`,
+    }
+  }
+  if (initialUnreadCount > 0) {
+    const index = Math.max(0, sorted.length - initialUnreadCount)
+    return {
+      id: sorted[index]?.id ?? sorted[0].id,
+      label: "پیام‌های نخوانده",
+    }
+  }
+  return null
+}
+
 export const ConversationMessageList = memo(function ConversationMessageList({
   entityKey,
   messages,
@@ -59,6 +102,8 @@ export const ConversationMessageList = memo(function ConversationMessageList({
   canModerate,
   answeredQuestionIds,
   initialUnreadCount: initialUnreadCountProp,
+  lastReadAt,
+  focusMessageId,
   hasNextPage = false,
   isFetchingNextPage = false,
   onLoadOlder,
@@ -69,11 +114,15 @@ export const ConversationMessageList = memo(function ConversationMessageList({
   composerTextareaId,
 }: ConversationMessageListProps) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [unreadMarkerId] = useState<string | null>(() => {
-    if (initialUnreadCountProp <= 0 || !messages.length) return null
-    const index = Math.max(0, messages.length - initialUnreadCountProp)
-    return messages[index]?.id ?? null
-  })
+  const [unreadMarker] = useState(() =>
+    getInitialUnreadMarker(
+      messages,
+      initialUnreadCountProp,
+      lastReadAt,
+      currentUserId
+    )
+  )
+  const handledFocusRef = useRef<string | null>(null)
   const [showJump, setShowJump] = useState(false)
   const wasAtBottomRef = useRef(true)
   const initializedKeyRef = useRef("")
@@ -125,6 +174,23 @@ export const ConversationMessageList = memo(function ConversationMessageList({
     previousMessagesRef.current = messages
   }, [messages, entityKey])
 
+  useEffect(() => {
+    if (!focusMessageId || handledFocusRef.current === focusMessageId) return
+    const target = document.getElementById(
+      `conversation-message-${focusMessageId}`
+    )
+    if (!target) return
+    handledFocusRef.current = focusMessageId
+    const reduced = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)"
+    ).matches
+    target.scrollIntoView?.({
+      block: "center",
+      behavior: reduced ? "auto" : "smooth",
+    })
+    target.focus?.({ preventScroll: true })
+  }, [focusMessageId, messages])
+
   const handleScroll = useCallback(() => {
     const element = containerRef.current
     if (!element) return
@@ -165,10 +231,21 @@ export const ConversationMessageList = memo(function ConversationMessageList({
 
   const items = useMemo(() => {
     const sorted = [...messages].sort(compareConversationMessages)
-    return sorted.map((message, index) => ({
-      message,
-      groupedWithPrevious: shouldGroup(sorted[index - 1], message),
-    }))
+    return sorted.map((message, index) => {
+      const previous = sorted[index - 1]
+      const messageDate = new Date(message.createdAt)
+      const previousDate = previous ? new Date(previous.createdAt) : null
+      const showDateSeparator =
+        !previousDate ||
+        Number.isNaN(messageDate.getTime()) ||
+        Number.isNaN(previousDate.getTime()) ||
+        messageDate.toDateString() !== previousDate.toDateString()
+      return {
+        message,
+        groupedWithPrevious: shouldGroup(previous, message),
+        showDateSeparator,
+      }
+    })
   }, [messages])
 
   return (
@@ -200,27 +277,47 @@ export const ConversationMessageList = memo(function ConversationMessageList({
 
         {items.length ? (
           <div className="grid gap-1.5">
-            {items.map(({ message, groupedWithPrevious }) => (
-              <div key={message.id} className="min-w-0">
-                {message.id === unreadMarkerId ? (
-                  <div className="my-2 flex items-center gap-2 text-[11px] font-medium text-[var(--app-primary)]">
-                    <span className="h-px flex-1 bg-[var(--app-divider)]" />
-                    پیام‌های نخوانده
-                    <span className="h-px flex-1 bg-[var(--app-divider)]" />
-                  </div>
-                ) : null}
-                <ConversationMessageItem
-                  message={message}
-                  currentUserId={currentUserId}
-                  canModerate={canModerate}
-                  answered={answeredQuestionIds.has(message.id)}
-                  groupedWithPrevious={groupedWithPrevious}
-                  onReply={onReply}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                />
-              </div>
-            ))}
+            {items.map(
+              ({ message, groupedWithPrevious, showDateSeparator }) => {
+              const focused = message.id === focusMessageId
+              return (
+                <div
+                  key={message.id}
+                  id={`conversation-message-${message.id}`}
+                  tabIndex={focused ? -1 : undefined}
+                  className={cn(
+                    "min-w-0 rounded-xl transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-focus)]",
+                    focused &&
+                      "ring-2 ring-[var(--app-primary)]/40 ring-offset-2 ring-offset-[var(--app-surface)]"
+                  )}
+                >
+                  {showDateSeparator ? (
+                    <div className="my-2 flex justify-center">
+                      <span className="rounded-full border border-[var(--app-divider)] bg-[var(--app-surface)]/85 px-3 py-1 text-[10px] text-[var(--app-text-secondary)]">
+                        {formatConversationDay(message.createdAt)}
+                      </span>
+                    </div>
+                  ) : null}
+                  {unreadMarker && message.id === unreadMarker.id ? (
+                    <div className="my-2 flex items-center gap-2 text-[11px] font-medium text-[var(--app-primary)]">
+                      <span className="h-px flex-1 bg-[var(--app-divider)]" />
+                      {unreadMarker.label}
+                      <span className="h-px flex-1 bg-[var(--app-divider)]" />
+                    </div>
+                  ) : null}
+                  <ConversationMessageItem
+                    message={message}
+                    currentUserId={currentUserId}
+                    canModerate={canModerate}
+                    answered={answeredQuestionIds.has(message.id)}
+                    groupedWithPrevious={groupedWithPrevious}
+                    onReply={onReply}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                  />
+                </div>
+              )
+            })}
           </div>
         ) : (
           <EmptyState

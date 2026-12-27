@@ -92,3 +92,30 @@ it("unlinks without deleting the artifact", async () => {
   await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/artifacts/a1/links/l1"))
   expect(api.delete).not.toHaveBeenCalledWith("/artifacts/a1")
 })
+
+it("uses server facets for file-kind tabs and sends fileKind when filtering", async () => {
+  vi.mocked(api.get).mockResolvedValue(
+    response({
+      data: [artifact],
+      meta: { total: 1, page: 1, limit: 10, totalPages: 1, hasNext: false, hasPrevious: false },
+      facets: { all: 9, image: 2, document: 4, link: 3 },
+    })
+  )
+  render(<ArtifactPanel entityType="TASK" entityId="00000000-0000-4000-8000-000000000001" />, { wrapper })
+  expect(await screen.findByRole("button", { name: /همه \(۹\)/ })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /تصویر \(۲\)/ })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /سند \(۴\)/ })).toBeInTheDocument()
+  const linkTab = screen.getByRole("button", { name: /لینک \(۳\)/ })
+  expect(linkTab).toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole("button", { name: /تصویر \(۲\)/ }))
+  await waitFor(() =>
+    expect(api.get).toHaveBeenLastCalledWith("/artifacts", {
+      params: expect.objectContaining({
+        entityType: "TASK",
+        entityId: "00000000-0000-4000-8000-000000000001",
+        fileKind: "IMAGE",
+      }),
+    })
+  )
+})

@@ -1,6 +1,7 @@
 import type {
   CollaborationChannel,
   CollaborationLastMessage,
+  CollaborationOverview,
   CollaborationTopic,
   CollaborationTopicCategory,
   CollaborationTopicsResponse,
@@ -12,6 +13,7 @@ export type CategoryStats = {
   topicCount: number
   channelCount: number
   unreadCount: number
+  openQuestionCount?: number
 }
 
 export const EMPTY_CATEGORY_STATS: CategoryStats = {
@@ -36,6 +38,26 @@ export function getCollaborationCategoryStats(
       (sum, channel) => sum + Math.max(0, channel.unreadCount || 0),
       0
     )
+  }
+  return stats
+}
+
+export function getCategoryStatsFromOverview(
+  overview: CollaborationOverview | undefined
+): Record<CollaborationTopicCategory, CategoryStats> | undefined {
+  if (!overview) return undefined
+  const stats: Record<CollaborationTopicCategory, CategoryStats> = {
+    TENDER: { ...EMPTY_CATEGORY_STATS },
+    INTERNAL: { ...EMPTY_CATEGORY_STATS },
+  }
+  for (const category of overview.categories) {
+    if (!stats[category.category]) continue
+    stats[category.category] = {
+      topicCount: category.topicCount,
+      channelCount: category.channelCount,
+      unreadCount: category.unreadCount,
+      openQuestionCount: category.openQuestionCount,
+    }
   }
   return stats
 }
@@ -176,10 +198,34 @@ const faTimeFormatter = new Intl.DateTimeFormat("fa-IR", {
   minute: "2-digit",
   hourCycle: "h23",
 })
+const faHourFormatter = new Intl.DateTimeFormat("fa-IR", {
+  hour: "2-digit",
+  hourCycle: "h23",
+})
 const faShortDateFormatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
   month: "short",
   day: "numeric",
 })
+
+export function formatWaitingMinutes(minutes: number | null | undefined) {
+  if (typeof minutes !== "number" || !Number.isFinite(minutes)) return ""
+  const value = Math.max(0, Math.round(minutes))
+  if (value < 60) {
+    return `${value.toLocaleString("fa-IR")} دقیقه`
+  }
+  const hours = Math.floor(value / 60)
+  if (hours < 24) {
+    return `${hours.toLocaleString("fa-IR")} ساعت`
+  }
+  return `${Math.floor(hours / 24).toLocaleString("fa-IR")} روز`
+}
+
+export function formatHourLabel(value: string | null | undefined) {
+  if (!value) return ""
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ""
+  return faHourFormatter.format(date)
+}
 
 export function formatChannelLastMessageTime(
   value: string | null | undefined,

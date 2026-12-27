@@ -84,9 +84,15 @@ export async function downloadConversationAttachment(id: string, name: string) {
   const url = URL.createObjectURL(response.data); const anchor = document.createElement("a"); anchor.href = url; anchor.download = name; anchor.click(); URL.revokeObjectURL(url)
 }
 
-export async function getConversationMentionOptions(search: string) {
+export async function getConversationMentionOptions(
+  search: string,
+  channelId?: string
+) {
   const response = await api.get("/conversations/mention-options", {
-    params: { search: search.trim() || undefined },
+    params: {
+      search: search.trim() || undefined,
+      ...(channelId ? { channelId } : {}),
+    },
   })
   const result = unwrapApiResponse<unknown>(response.data)
   if (Array.isArray(result)) return result as ConversationMentionOption[]

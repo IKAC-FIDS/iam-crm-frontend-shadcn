@@ -103,6 +103,17 @@ function invalidateCompanyHub(client: QueryClient, type: ConversationEntityType)
   })
 }
 
+function invalidateCollaborationInsights(
+  client: QueryClient,
+  type: ConversationEntityType,
+  id: string
+) {
+  if (type !== "COLLABORATION_CHANNEL") return
+  void client.invalidateQueries({ queryKey: collaborationKeys.overview })
+  void client.invalidateQueries({ queryKey: collaborationKeys.attention })
+  void client.invalidateQueries({ queryKey: collaborationKeys.summary(id) })
+}
+
 export function useConversation(
   type: ConversationEntityType,
   id: string,
@@ -315,6 +326,7 @@ export function useConversationMutations(
         })
         applyTopicsLastMessage(message)
         invalidateCompanyHub(client, type)
+        invalidateCollaborationInsights(client, type, id)
       },
     }),
     bot: useMutation({
@@ -333,13 +345,17 @@ export function useConversationMutations(
           appendConversationMessages(current, [result.request, result.response])
         )
         applyTopicsLastMessage(result.response)
+        invalidateCompanyHub(client, type)
+        invalidateCollaborationInsights(client, type, id)
       },
     }),
     read: useMutation({
       mutationFn: () => markConversationRead(type, id),
-      onSuccess: () => {
+      onSuccess: (result) => {
+        const lastReadAt =
+          result?.lastReadAt ?? new Date().toISOString()
         setConversationData((current) =>
-          markConversationReadInCache(current)
+          markConversationReadInCache(current, lastReadAt)
         )
         if (type === "COLLABORATION_CHANNEL") {
           updateCollaborationTopicsCache(client, (current) => {
@@ -347,6 +363,7 @@ export function useConversationMutations(
           })
         }
         invalidateCompanyHub(client, type)
+        invalidateCollaborationInsights(client, type, id)
       },
     }),
     edit: useMutation({
@@ -357,6 +374,7 @@ export function useConversationMutations(
           replaceConversationMessage(current, message.id, message)
         )
         invalidateCompanyHub(client, type)
+        invalidateCollaborationInsights(client, type, id)
       },
     }),
     remove: useMutation({
@@ -370,6 +388,7 @@ export function useConversationMutations(
           )
         )
         invalidateCompanyHub(client, type)
+        invalidateCollaborationInsights(client, type, id)
       },
     }),
     status: useMutation({
@@ -390,6 +409,7 @@ export function useConversationMutations(
           )
         )
         invalidateCompanyHub(client, type)
+        invalidateCollaborationInsights(client, type, id)
       },
     }),
   }

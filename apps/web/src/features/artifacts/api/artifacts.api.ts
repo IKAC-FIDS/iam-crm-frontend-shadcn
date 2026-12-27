@@ -1,18 +1,41 @@
 import { api } from "@/lib/api"
 import { unwrapApiResponse } from "@/lib/apiResponse"
-import type { Artifact, ArtifactEntityType, ArtifactPage, ArtifactProvider, ArtifactRelationType, ArtifactType } from "../types/artifact.types"
+import type { Artifact, ArtifactEntityType, ArtifactFacets, ArtifactFileKind, ArtifactPage, ArtifactProvider, ArtifactRelationType, ArtifactType } from "../types/artifact.types"
 
-export async function getArtifacts(params: { entityType: ArtifactEntityType; entityId: string; page: number; limit: number; type?: ArtifactType; search?: string }) {
+function fallbackFacets(items: Artifact[]): ArtifactFacets {
+  const image = items.filter(
+    (item) => item.type === "FILE" && item.mimeType?.startsWith("image/")
+  ).length
+  const link = items.filter((item) => item.type === "EXTERNAL_URL").length
+  const file = items.filter((item) => item.type === "FILE").length
+  return {
+    all: file + link,
+    image,
+    document: Math.max(0, file - image),
+    link,
+  }
+}
+
+export async function getArtifacts(params: { entityType: ArtifactEntityType; entityId: string; page: number; limit: number; type?: ArtifactType; fileKind?: ArtifactFileKind; search?: string }) {
   const response = await api.get("/artifacts", { params })
 
   const raw = response.data as {
     success?: boolean
     data?: Artifact[]
     meta?: ArtifactPage["meta"]
+    facets?: Partial<ArtifactFacets>
+  }
+  const data = Array.isArray(raw.data) ? raw.data : []
+  const fallback = fallbackFacets(data)
+  const facets: ArtifactFacets = {
+    all: raw.facets?.all ?? fallback.all,
+    image: raw.facets?.image ?? fallback.image,
+    document: raw.facets?.document ?? fallback.document,
+    link: raw.facets?.link ?? fallback.link,
   }
 
   return {
-    data: Array.isArray(raw.data) ? raw.data : [],
+    data,
     meta: raw.meta ?? {
       total: 0,
       page: params.page,
@@ -21,6 +44,7 @@ export async function getArtifacts(params: { entityType: ArtifactEntityType; ent
       hasNext: false,
       hasPrevious: false,
     },
+    facets,
   }
 }
 

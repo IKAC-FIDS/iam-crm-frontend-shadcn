@@ -2,8 +2,14 @@ import { api } from "@/lib/api"
 import { unwrapApiResponse } from "@/lib/apiResponse"
 
 import type {
+  CollaborationArchivedChannel,
+  CollaborationAttentionResponse,
+  CollaborationBulkAddMembersResponse,
   CollaborationChannel,
+  CollaborationChannelSummary,
   CollaborationMember,
+  CollaborationOverview,
+  CollaborationRole,
   CollaborationTopic,
   CollaborationTopicCategory,
   CollaborationTopicsResponse,
@@ -15,6 +21,37 @@ export async function getCollaborationTopics(category?: CollaborationTopicCatego
     params: category ? { category } : undefined,
   })
   return unwrapApiResponse<CollaborationTopicsResponse>(response.data)
+}
+
+export async function getCollaborationOverview() {
+  const response = await api.get("/collaboration/overview")
+  return unwrapApiResponse<CollaborationOverview>(response.data)
+}
+
+export async function getCollaborationAttention(limit = 20) {
+  const response = await api.get("/collaboration/attention", {
+    params: { limit },
+  })
+  return unwrapApiResponse<CollaborationAttentionResponse>(response.data)
+}
+
+export async function getCollaborationChannelSummary(channelId: string) {
+  const response = await api.get(
+    `/collaboration/channels/${channelId}/summary`
+  )
+  return unwrapApiResponse<CollaborationChannelSummary>(response.data)
+}
+
+export async function getCollaborationArchived() {
+  const response = await api.get("/collaboration/archived")
+  return unwrapApiResponse<CollaborationArchivedChannel[]>(response.data)
+}
+
+export async function restoreCollaborationChannel(channelId: string) {
+  const response = await api.post(
+    `/collaboration/channels/${channelId}/restore`
+  )
+  return unwrapApiResponse<CollaborationChannel>(response.data)
 }
 
 export async function createCollaborationTopic(payload: {
@@ -64,6 +101,7 @@ export async function updateCollaborationChannel(
     name?: string
     description?: string
     visibility?: CollaborationVisibility
+    topicId?: string
   }
 ) {
   const response = await api.patch(`/collaboration/channels/${id}`, payload)
@@ -99,6 +137,30 @@ export async function addCollaborationMember(channelId: string, userId: string) 
     userId,
     role: "MEMBER",
   })
+  return unwrapApiResponse(response.data)
+}
+
+export async function addCollaborationChannelMembers(
+  channelId: string,
+  userIds: string[],
+  role: CollaborationRole = "MEMBER"
+) {
+  const response = await api.post(
+    `/collaboration/channels/${channelId}/members/bulk`,
+    { userIds, role }
+  )
+  return unwrapApiResponse<CollaborationBulkAddMembersResponse>(response.data)
+}
+
+export async function updateCollaborationMemberRole(
+  channelId: string,
+  userId: string,
+  role: CollaborationRole
+) {
+  const response = await api.patch(
+    `/collaboration/channels/${channelId}/members/${userId}`,
+    { role }
+  )
   return unwrapApiResponse(response.data)
 }
 

@@ -17,6 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
+import { cn } from "@workspace/ui/lib/utils"
 
 import { IdentityAvatar } from "@/components/shared/IdentityAvatar"
 import { StatusBadge } from "@/components/shared/StatusBadge"
@@ -105,14 +106,14 @@ function MessageAttachment({
 
   if (isImage) {
     return (
-      <div className="flex max-w-full items-center gap-1 rounded-lg border border-[var(--app-divider)] bg-[var(--app-surface)] pe-1 text-xs">
+      <div className="flex max-w-full items-center gap-1 rounded-xl border border-[var(--app-divider)] bg-[var(--app-surface)] pe-1 text-xs shadow-[var(--app-shadow-card)]">
         <button
           type="button"
           onClick={() => void openPreview()}
-          className="group flex min-w-0 items-center gap-2 rounded-lg p-1.5 text-start transition-colors hover:border-[var(--app-primary)]/40"
+          className="group flex min-w-0 items-center gap-2 rounded-xl p-1.5 text-start transition-colors hover:bg-[var(--app-background)]"
           aria-label={`پیش‌نمایش تصویر ${name}`}
         >
-          <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md bg-[var(--app-background)] text-[var(--app-text-secondary)]">
+          <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-[var(--app-background)] text-[var(--app-text-secondary)]">
             {previewUrl ? (
               <img
                 src={previewUrl}
@@ -124,10 +125,10 @@ function MessageAttachment({
             )}
           </span>
           <span className="min-w-0">
-            <span className="block max-w-40 truncate font-semibold text-[var(--app-heading)]">
+            <span className="block max-w-44 truncate text-[11px] font-semibold text-[var(--app-heading)]">
               {name}
             </span>
-            <span className="block text-[11px] text-[var(--app-text-secondary)]">
+            <span className="block text-[10px] text-[var(--app-text-secondary)]">
               {formatConversationFileSize(attachment.sizeBytes) || "تصویر"}
             </span>
           </span>
@@ -136,7 +137,7 @@ function MessageAttachment({
           type="button"
           variant="ghost"
           size="icon-sm"
-          className="size-7 shrink-0"
+          className="size-7 shrink-0 rounded-lg"
           aria-label={`دانلود ${name}`}
           onClick={() => void download()}
         >
@@ -147,11 +148,11 @@ function MessageAttachment({
   }
 
   return (
-    <div className="flex max-w-full items-center gap-1 rounded-lg border border-[var(--app-divider)] bg-[var(--app-surface)] pe-1 text-xs">
+    <div className="flex max-w-full items-center gap-1 rounded-xl border border-[var(--app-divider)] bg-[var(--app-surface)] pe-1 text-xs shadow-[var(--app-shadow-card)]">
       <button
         type="button"
         onClick={() => void download()}
-        className="flex min-w-0 items-center gap-2 rounded-lg p-2 text-start hover:bg-[var(--app-background)]"
+        className="flex min-w-0 items-center gap-2 rounded-xl p-2 text-start hover:bg-[var(--app-background)]"
         title={name}
       >
         <FileText
@@ -159,11 +160,11 @@ function MessageAttachment({
           aria-hidden="true"
         />
         <span className="min-w-0">
-          <span className="block max-w-44 truncate font-semibold text-[var(--app-heading)]">
+          <span className="block max-w-48 truncate text-[11px] font-semibold text-[var(--app-heading)]">
             {name}
           </span>
           {formatConversationFileSize(attachment.sizeBytes) ? (
-            <span className="block text-[11px] text-[var(--app-text-secondary)]">
+            <span className="block text-[10px] text-[var(--app-text-secondary)]">
               {formatConversationFileSize(attachment.sizeBytes)}
             </span>
           ) : null}
@@ -173,7 +174,7 @@ function MessageAttachment({
         type="button"
         variant="ghost"
         size="icon-sm"
-        className="size-7 shrink-0"
+        className="size-7 shrink-0 rounded-lg"
         aria-label={`دانلود ${name}`}
         onClick={() => void download()}
       >
@@ -206,179 +207,201 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
     (message.authorId === currentUserId || canModerate)
   const hasActions = canReply || canManage
 
-  const toneClass = assistantMessage
-    ? "border-[var(--app-primary)]/20 bg-[var(--app-primary-soft)]/35"
-    : question
-      ? "border-s-[3px] border-s-[var(--warning)] border-y-[var(--app-divider)] border-e-[var(--app-divider)] bg-[var(--warning-light)]/25"
-      : "border-[var(--app-divider)] bg-[var(--app-background)]/45"
-
   return (
     <article
       aria-label={`پیام ${authorName}`}
-      className={`collab-message group relative min-w-0 rounded-xl border px-3 py-2 ${toneClass} ${deleted ? "border-dashed opacity-80" : ""}`}
+      className={cn(
+        "collab-message group relative flex min-w-0 items-start gap-2 px-1",
+        groupedWithPrevious ? "mt-0.5" : "mt-2"
+      )}
     >
-      <div className="flex items-start gap-2">
-        {assistantMessage ? (
-          <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[var(--app-primary-soft)] text-[var(--app-primary)]">
-            <Bot className="size-4" aria-hidden="true" />
-          </span>
-        ) : groupedWithPrevious ? (
-          <span className="size-8 shrink-0" aria-hidden="true" />
-        ) : (
-          <IdentityAvatar
-            name={authorName}
-            mediaPath={`/users/${message.author?.id}/avatar`}
-            hasMedia={Boolean(message.author?.avatarObjectKey)}
-            mediaVersion={message.author?.avatarObjectKey}
-            className="size-8 rounded-xl text-[11px]"
-          />
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            {!groupedWithPrevious ? (
-              <strong className="truncate text-xs font-bold text-[var(--app-heading)]">
-                {authorName}
-              </strong>
-            ) : null}
-            <time
-              dateTime={message.createdAt}
-              title={formatConversationDateTime(message.createdAt)}
-              className="text-[11px] text-[var(--app-text-secondary)] tabular-nums"
-            >
-              {formatConversationDateTime(message.createdAt)}
-            </time>
-            {message.editedAt ? (
-              <StatusBadge size="xs" tone="neutral" dot={false}>
-                ویرایش‌شده
-              </StatusBadge>
-            ) : null}
-            {question ? (
-              <StatusBadge
-                size="xs"
-                tone={answered ? "success" : "warning"}
-              >
-                {answered ? "پاسخ داده شد" : "نیازمند پاسخ"}
-              </StatusBadge>
-            ) : message.type === "ANSWER" ? (
-              <StatusBadge size="xs" tone="info">
-                پاسخ
-              </StatusBadge>
-            ) : null}
-            {assistantMessage ? (
-              <StatusBadge size="xs" tone="info" dot={false}>
-                AI
-              </StatusBadge>
-            ) : null}
-            {message.botStatus === "FAILED" ? (
-              <StatusBadge size="xs" tone="danger">
-                پاسخ دستیار ناموفق بود
-              </StatusBadge>
-            ) : null}
-            {message.localStatus === "SENDING" ? (
-              <StatusBadge size="xs" tone="neutral">
-                در حال ارسال
-              </StatusBadge>
-            ) : null}
-          </div>
+      {assistantMessage ? (
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-[var(--app-primary-soft)] text-[var(--app-primary)]">
+          <Bot className="size-4" aria-hidden="true" />
+        </span>
+      ) : groupedWithPrevious ? (
+        <span className="size-8 shrink-0" aria-hidden="true" />
+      ) : (
+        <IdentityAvatar
+          name={authorName}
+          mediaPath={`/users/${message.author?.id}/avatar`}
+          hasMedia={Boolean(message.author?.avatarObjectKey)}
+          mediaVersion={message.author?.avatarObjectKey}
+          className="mt-0.5 size-8 rounded-full text-[11px]"
+        />
+      )}
 
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          {!groupedWithPrevious ? (
+            <strong className="truncate text-xs font-bold text-[var(--app-heading)]">
+              {authorName}
+            </strong>
+          ) : null}
+          <time
+            dateTime={message.createdAt}
+            title={formatConversationDateTime(message.createdAt)}
+            className="text-[10px] text-[var(--app-text-secondary)] tabular-nums"
+          >
+            {formatConversationDateTime(message.createdAt)}
+          </time>
+          {message.editedAt ? (
+            <StatusBadge size="xs" tone="neutral" dot={false}>
+              ویرایش‌شده
+            </StatusBadge>
+          ) : null}
+          {assistantMessage ? (
+            <StatusBadge size="xs" tone="info" dot={false}>
+              AI
+            </StatusBadge>
+          ) : null}
+          {message.botStatus === "FAILED" ? (
+            <StatusBadge size="xs" tone="danger">
+              پاسخ دستیار ناموفق بود
+            </StatusBadge>
+          ) : null}
+          {message.localStatus === "SENDING" ? (
+            <StatusBadge size="xs" tone="neutral">
+              در حال ارسال
+            </StatusBadge>
+          ) : null}
+        </div>
+
+        <div
+          className={cn(
+            "mt-1 w-fit max-w-full rounded-2xl border px-3 py-2",
+            assistantMessage
+              ? "border-[var(--app-divider)] bg-[var(--app-background)]/85"
+              : question
+                ? "border-[var(--warning)]/45 border-s-[3px] border-s-[var(--warning)] bg-[var(--warning-light)]/25"
+                : "border-[var(--app-divider)]/80 bg-[var(--app-surface)]/85",
+            deleted && "border-dashed opacity-80"
+          )}
+        >
           {message.parentMessage ? (
-            <div className="mt-1.5 rounded-md border-s-2 border-[var(--app-primary)] bg-[var(--app-surface)] px-2 py-1.5 text-[11px] break-words whitespace-pre-wrap text-[var(--app-text-secondary)]">
+            <div className="mb-2 rounded-lg border-s-2 border-[var(--app-primary)] bg-[var(--app-background)]/80 px-2 py-1.5 text-[11px] break-words whitespace-pre-wrap text-[var(--app-text-secondary)]">
               <span className="font-bold text-[var(--app-heading)]">
                 {message.parentMessage.author.fullName}:{" "}
               </span>
               {message.parentMessage.body}
             </div>
           ) : null}
-
           <p
-            className={`mt-1.5 text-sm leading-6 break-words whitespace-pre-wrap ${deleted ? "text-[var(--app-text-secondary)] italic" : "text-[var(--app-text-primary)]"}`}
+            className={cn(
+              "text-sm leading-6 break-words whitespace-pre-wrap",
+              deleted
+                ? "text-[var(--app-text-secondary)] italic"
+                : "text-[var(--app-text-primary)]"
+            )}
           >
             {deleted ? "این پیام حذف شده است." : message.body}
           </p>
-
-          {message.references?.length ? (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {message.references.map((reference) => (
-                <a
-                  key={reference.id}
-                  href={referencePath(
-                    reference.referenceType,
-                    reference.referenceId
-                  )}
-                  className="max-w-full truncate rounded-full bg-[var(--app-primary-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--app-primary)] hover:underline"
-                >
-                  {reference.labelSnapshot}
-                </a>
-              ))}
-            </div>
-          ) : null}
-
-          {message.attachments?.length ? (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {message.attachments.map((attachment) => (
-                <MessageAttachment
-                  key={attachment.id}
-                  attachment={attachment}
-                />
-              ))}
-            </div>
-          ) : null}
         </div>
 
-        {hasActions ? (
-          <div className="collab-hover-actions shrink-0">
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="size-7 rounded-lg"
-                    aria-label="عملیات پیام"
-                  />
-                }
+        {question || message.type === "ANSWER" ? (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {question ? (
+              <>
+                <StatusBadge size="xs" tone="warning" dot={false}>
+                  پرسش
+                </StatusBadge>
+                <StatusBadge
+                  size="xs"
+                  tone={answered ? "success" : "warning"}
+                >
+                  {answered ? "پاسخ داده شد" : "نیازمند پاسخ"}
+                </StatusBadge>
+              </>
+            ) : (
+              <StatusBadge size="xs" tone="info" dot={false}>
+                پاسخ
+              </StatusBadge>
+            )}
+          </div>
+        ) : null}
+
+        {message.references?.length ? (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {message.references.map((reference) => (
+              <a
+                key={reference.id}
+                href={referencePath(
+                  reference.referenceType,
+                  reference.referenceId
+                )}
+                className="max-w-full truncate rounded-full border border-[var(--app-divider)] bg-[var(--app-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--app-primary)] hover:bg-[var(--app-primary-soft)]"
               >
-                <MoreHorizontal className="size-4" aria-hidden="true" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                dir="rtl"
-                className="min-w-40 rounded-xl"
-              >
-                {canReply ? (
-                  <DropdownMenuItem
-                    className="text-xs"
-                    onClick={() => onReply(message)}
-                  >
-                    <Reply className="size-3.5" aria-hidden="true" />
-                    پاسخ به پیام
-                  </DropdownMenuItem>
-                ) : null}
-                {canManage ? (
-                  <>
-                    <DropdownMenuItem
-                      className="text-xs"
-                      onClick={() => onEdit(message)}
-                    >
-                      <Pencil className="size-3.5" aria-hidden="true" />
-                      ویرایش پیام
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      variant="destructive"
-                      className="text-xs"
-                      onClick={() => onDelete(message)}
-                    >
-                      <Trash2 className="size-3.5" aria-hidden="true" />
-                      حذف پیام
-                    </DropdownMenuItem>
-                  </>
-                ) : null}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                {reference.labelSnapshot}
+              </a>
+            ))}
+          </div>
+        ) : null}
+
+        {message.attachments?.length ? (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {message.attachments.map((attachment) => (
+              <MessageAttachment
+                key={attachment.id}
+                attachment={attachment}
+              />
+            ))}
           </div>
         ) : null}
       </div>
+
+      {hasActions ? (
+        <div className="collab-hover-actions mt-0.5 shrink-0">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="size-7 rounded-lg"
+                  aria-label="عملیات پیام"
+                />
+              }
+            >
+              <MoreHorizontal className="size-4" aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              dir="rtl"
+              className="min-w-40 rounded-xl"
+            >
+              {canReply ? (
+                <DropdownMenuItem
+                  className="text-xs"
+                  onClick={() => onReply(message)}
+                >
+                  <Reply className="size-3.5" aria-hidden="true" />
+                  پاسخ به پیام
+                </DropdownMenuItem>
+              ) : null}
+              {canManage ? (
+                <>
+                  <DropdownMenuItem
+                    className="text-xs"
+                    onClick={() => onEdit(message)}
+                  >
+                    <Pencil className="size-3.5" aria-hidden="true" />
+                    ویرایش پیام
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    className="text-xs"
+                    onClick={() => onDelete(message)}
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                    حذف پیام
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      ) : null}
     </article>
   )
 })

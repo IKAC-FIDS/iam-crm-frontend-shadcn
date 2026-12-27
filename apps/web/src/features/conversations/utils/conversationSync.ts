@@ -128,6 +128,7 @@ export function applyConversationChanges(
     for (const message of page.messages) newerIds.add(message.id)
   }
   first.unreadCount = Math.max(0, changes.unreadCount ?? 0)
+  if (changes.lastReadAt !== undefined) first.lastReadAt = changes.lastReadAt
   if (changes.thread !== undefined) first.thread = changes.thread
   if (changes.syncedAt) first.syncedAt = changes.syncedAt
   return { data: next, hasNewMessages }
@@ -201,11 +202,15 @@ export function markConversationMessageDeleted(
 }
 
 export function markConversationReadInCache(
-  data: ConversationInfiniteData | undefined
+  data: ConversationInfiniteData | undefined,
+  lastReadAt?: string | null
 ): ConversationInfiniteData | undefined {
   const next = cloneInfiniteData(data)
   if (!next) return data
-  for (const page of next.pages) page.unreadCount = 0
+  for (const page of next.pages) {
+    page.unreadCount = 0
+    if (lastReadAt !== undefined) page.lastReadAt = lastReadAt
+  }
   return next
 }
 
