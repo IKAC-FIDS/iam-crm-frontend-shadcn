@@ -25,10 +25,9 @@ import {
 import {
   AttentionPanel,
   DashboardSkeleton,
-  DataQualityCard,
   LatestActivitiesPanel,
-  SalesChannelsCard,
 } from "../components/DashboardPanels"
+import { IndustrySalesCard } from "../components/IndustrySalesCard"
 import {
   OpportunityStatusDonut,
   OpportunityTrendChart,
@@ -39,7 +38,6 @@ import {
 } from "../hooks/useDashboard"
 import type { DashboardSummaryQuery } from "../types/dashboard.types"
 import {
-  buildSalesChannelSegments,
   getComparisonPeriodLabel,
   getGlobalPeriodLabel,
   isQuickRange,
@@ -130,6 +128,12 @@ export function DashboardPage() {
       requests.push(
         queryClient.invalidateQueries({ queryKey: operationsKeys.all })
       )
+    if (canViewReports && canViewFinancials && canViewOpportunities)
+      requests.push(
+        queryClient.invalidateQueries({
+          queryKey: ["dashboard", "industry-sales"],
+        })
+      )
     if (!requests.length) return
     setManualRefreshing(true)
     try {
@@ -158,6 +162,12 @@ export function DashboardPage() {
     if (canViewOperationsWorkspace)
       requests.push(
         queryClient.invalidateQueries({ queryKey: operationsKeys.all })
+      )
+    if (canViewReports && canViewFinancials && canViewOpportunities)
+      requests.push(
+        queryClient.invalidateQueries({
+          queryKey: ["dashboard", "industry-sales"],
+        })
       )
     await Promise.all(requests)
   }
@@ -196,11 +206,6 @@ export function DashboardPage() {
 
   const periodLabel = getGlobalPeriodLabel(filters.rangeKey, filters, summary)
   const comparisonRange = getComparisonPeriodLabel(summary)
-  const showQualityCard = Boolean(summary?.dataQuality)
-  const showChannelsCard =
-    canViewFinancials &&
-    Boolean(summary) &&
-    buildSalesChannelSegments(summary?.salesChannels).segments.length > 0
 
   return (
     <div className="grid min-w-0 gap-4 pb-6 sm:gap-5">
@@ -280,14 +285,6 @@ export function DashboardPage() {
                 canViewOpportunities={canViewOpportunities}
               />
 
-              <AttentionPanel
-                summary={summary}
-                canViewFinancials={canViewFinancials}
-                canViewOpportunities={canViewOpportunities}
-                canViewTasks={canViewTasks}
-                canViewMeetings={canViewMeetings}
-              />
-
               <section
                 aria-label="تحلیل روند و ترکیب سبد"
                 className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,0.8fr)]"
@@ -306,29 +303,40 @@ export function DashboardPage() {
             </>
           ) : null}
 
-          <LatestActivitiesPanel
-            query={activitiesQuery}
-            canViewActivities={canViewActivities}
-            canViewCompanies={canViewCompanies}
-            canViewOpportunities={canViewOpportunities}
-          />
-
-          {summary && (showQualityCard || showChannelsCard) ? (
-            <section
-              aria-label="داده‌های تکمیلی داشبورد"
-              className={`grid min-w-0 gap-4 ${
-                showQualityCard && showChannelsCard ? "xl:grid-cols-2" : ""
-              }`}
-            >
-              <DataQualityCard
-                summary={summary}
-                canViewReports={canViewReports}
-              />
-              <SalesChannelsCard
+          <div
+            className={`grid min-w-0 gap-4 ${
+              summary || summaryQuery.isPending ? "xl:grid-cols-2" : ""
+            }`}
+          >
+            {summary ? (
+              <AttentionPanel
                 summary={summary}
                 canViewFinancials={canViewFinancials}
+                canViewOpportunities={canViewOpportunities}
+                canViewTasks={canViewTasks}
+                canViewMeetings={canViewMeetings}
               />
-            </section>
+            ) : summaryQuery.isPending ? (
+              <SurfaceCard
+                className="min-h-64 animate-pulse bg-[var(--secondary)]/55 motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            ) : null}
+
+            <LatestActivitiesPanel
+              query={activitiesQuery}
+              canViewActivities={canViewActivities}
+              canViewCompanies={canViewCompanies}
+              canViewOpportunities={canViewOpportunities}
+            />
+          </div>
+
+          {summary && canViewFinancials && canViewOpportunities ? (
+            <IndustrySalesCard
+              summary={summary}
+              ownershipScope={filters.ownershipScope}
+              enabled
+            />
           ) : null}
         </>
       )}

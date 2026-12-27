@@ -42,6 +42,10 @@ vi.mock("@/features/operations/components/OperationsWorkspace", () => ({
   OperationsWorkspace: () => <div data-testid="operations-workspace" />,
 }))
 
+vi.mock("../components/IndustrySalesCard", () => ({
+  IndustrySalesCard: () => <div data-testid="industry-sales-card" />,
+}))
+
 vi.mock(
   "@/features/activities/components/ActivityPersianDateRangePicker",
   () => ({
@@ -116,15 +120,14 @@ describe("dashboard financial visibility", () => {
       screen.getByRole("heading", { name: "ترکیب سبد فرصت‌ها" })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("heading", { name: "سلامت داده و قیمت‌گذاری" })
-    ).toBeInTheDocument()
-    expect(
       screen.getAllByText("نمایش ارزش مالی نیازمند مجوز مالی است").length
     ).toBeGreaterThanOrEqual(2)
     expect(screen.getByText(/۴ فرصت فعال داری/)).toBeInTheDocument()
     expect(screen.queryByText(/میلیارد ریال/)).toBeNull()
     expect(screen.queryByRole("button", { name: "ارزش" })).toBeNull()
     expect(screen.queryByText("ترکیب کانال‌های فروش")).toBeNull()
+    expect(screen.queryByText("سلامت داده و قیمت‌گذاری")).toBeNull()
+    expect(screen.queryByTestId("industry-sales-card")).toBeNull()
     expect(screen.queryByText("مبلغ:")).toBeNull()
     expect(screen.queryByText(/FINANCE_SHOULD_NOT_RENDER/)).toBeNull()
   })
@@ -142,9 +145,8 @@ describe("dashboard financial visibility", () => {
       screen.getAllByText(/۱۵٫۰ میلیارد ریال/).length
     ).toBeGreaterThanOrEqual(1)
     expect(
-      screen.getByRole("heading", { name: "ترکیب کانال‌های فروش" })
+      screen.getByTestId("industry-sales-card")
     ).toBeInTheDocument()
-    expect(screen.getByText("جمع فروش کانال‌ها")).toBeInTheDocument()
     expect(screen.getByText("مبلغ:")).toBeInTheDocument()
 
     const valueModeButton = screen.getByRole("button", { name: "ارزش" })

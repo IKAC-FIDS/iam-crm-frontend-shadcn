@@ -371,6 +371,118 @@ export function buildTrendPoints(
   }))
 }
 
+export interface IndustrySalesShareSegment {
+  key: string
+  label: string
+  count: number
+  valueIrr: number
+  percentage: number
+  colorVar: string
+}
+
+export interface IndustrySalesShare {
+  totalValueIrr: number
+  totalCount: number
+  industries: IndustrySalesShareSegment[]
+}
+
+export interface IndustrySalesOpportunityRow {
+  estimatedValue?: NumericValue
+  wonAt?: string | null
+  company?: { industry?: string | null } | null
+}
+
+const INDUSTRY_COLORS = [
+  "var(--primary)",
+  "var(--accent)",
+  "var(--warning)",
+  "var(--destructive)",
+  "color-mix(in srgb, var(--primary) 58%, var(--accent))",
+  "var(--text-muted)",
+] as const
+
+export function buildIndustrySalesShare(
+  rows: readonly IndustrySalesOpportunityRow[],
+  options: { startDate?: string | null; endDate?: string | null } = {}
+): IndustrySalesShare {
+  const start = options.startDate ? Date.parse(options.startDate) : Number.NaN
+  const end = options.endDate ? Date.parse(options.endDate) : Number.NaN
+  const byIndustry = new Map<
+    string,
+    { label: string; value: number; count: number }
+  >()
+  let totalCount = 0
+
+  for (const row of rows) {
+    const wonAt = row.wonAt ? Date.parse(row.wonAt) : Number.NaN
+    if (
+      !Number.isFinite(wonAt) ||
+      (Number.isFinite(start) && wonAt < start) ||
+      (Number.isFinite(end) && wonAt >= end)
+    ) {
+      continue
+    }
+    totalCount += 1
+    const value = parseFiniteNumber(row.estimatedValue)
+    if (value === null || value <= 0) continue
+    const label =
+      row.company?.industry?.trim() || redesign.industry.noIndustry
+    const existing = byIndustry.get(label)
+    if (existing) {
+      existing.value += value
+      existing.count += 1
+    } else {
+      byIndustry.set(label, { label, value, count: 1 })
+    }
+  }
+
+  const sorted = [...byIndustry.values()].sort(
+    (left, right) =>
+      right.value - left.value || left.label.localeCompare(right.label, "fa")
+  )
+  const totalValueIrr = sorted.reduce((sum, item) => sum + item.value, 0)
+  if (totalValueIrr <= 0) {
+    return { totalValueIrr: 0, totalCount, industries: [] }
+  }
+
+  return {
+    totalValueIrr,
+    totalCount,
+    industries: sorted.map((item, index) => ({
+      key: item.label,
+      label: item.label,
+      count: item.count,
+      valueIrr: item.value,
+      percentage: (item.value / totalValueIrr) * 100,
+      colorVar: INDUSTRY_COLORS[index % INDUSTRY_COLORS.length],
+    })),
+  }
+}
+
+export function groupIndustrySalesForChart(
+  share: IndustrySalesShare,
+  limit = 5
+) {
+  if (share.industries.length <= limit + 1) {
+    return share.industries
+  }
+  const visible = share.industries.slice(0, limit)
+  const rest = share.industries.slice(limit)
+  const value = rest.reduce((sum, item) => sum + item.valueIrr, 0)
+  const count = rest.reduce((sum, item) => sum + item.count, 0)
+  return [
+    ...visible,
+    {
+      key: "__other__",
+      label: redesign.industry.other,
+      count,
+      valueIrr: value,
+      percentage: (value / share.totalValueIrr) * 100,
+      colorVar: INDUSTRY_COLORS[INDUSTRY_COLORS.length - 1],
+    } satisfies IndustrySalesShareSegment,
+  ]
+}
+
 export function niceTrendMax(value: number) {
   if (!Number.isFinite(value) || value <= 0) return 1
   const magnitude = 10 ** Math.floor(Math.log10(value))

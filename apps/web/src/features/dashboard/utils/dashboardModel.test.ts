@@ -16,6 +16,7 @@ import {
 import {
   buildAttentionQueue,
   buildDashboardInsight,
+  buildIndustrySalesShare,
   buildMetricDelta,
   buildPortfolioSegments,
   buildSalesChannelSegments,
@@ -23,6 +24,7 @@ import {
   formatOverdueDuration,
   getAttentionTotals,
   groupActivitiesByDay,
+  groupIndustrySalesForChart,
   isAttentionTruncated,
   niceTrendMax,
   parseDashboardFilterState,
@@ -295,6 +297,120 @@ describe("dashboard sales channels", () => {
     ])
     expect(
       result.segments.reduce((sum, segment) => sum + segment.percentage, 0)
+    ).toBeCloseTo(100)
+  })
+})
+
+describe("dashboard industry sales share", () => {
+  const rows = [
+    {
+      estimatedValue: "6000000000",
+      wonAt: "2026-12-10T10:00:00.000Z",
+      company: { industry: "فناوری" },
+    },
+    {
+      estimatedValue: "2000000000",
+      wonAt: "2026-12-12T10:00:00.000Z",
+      company: { industry: "فناوری" },
+    },
+    {
+      estimatedValue: "2000000000",
+      wonAt: "2026-12-11T10:00:00.000Z",
+      company: null,
+    },
+    {
+      estimatedValue: "0",
+      wonAt: "2026-12-11T10:00:00.000Z",
+      company: { industry: "بانک" },
+    },
+    {
+      estimatedValue: "999",
+      wonAt: "2026-11-01T10:00:00.000Z",
+      company: { industry: "قدیمی" },
+    },
+    {
+      estimatedValue: "999",
+      wonAt: "2026-12-27T00:00:00.000Z",
+      company: { industry: "مرزی" },
+    },
+    {
+      estimatedValue: null,
+      wonAt: "2026-12-15T10:00:00.000Z",
+      company: { industry: "بدون ارزش" },
+    },
+    {
+      estimatedValue: "100",
+      wonAt: null,
+      company: { industry: "بدون تاریخ" },
+    },
+  ]
+
+  it("groups won sales by company industry within the period", () => {
+    const share = buildIndustrySalesShare(rows, {
+      startDate: "2026-11-28T00:00:00.000Z",
+      endDate: "2026-12-27T00:00:00.000Z",
+    })
+    expect(share.totalCount).toBe(5)
+    expect(share.totalValueIrr).toBe(10_000_000_000)
+    expect(share.industries.map((item) => item.label)).toEqual([
+      "فناوری",
+      "بدون صنعت",
+    ])
+    expect(share.industries[0]).toMatchObject({
+      count: 2,
+      valueIrr: 8_000_000_000,
+      percentage: 80,
+    })
+    expect(share.industries[1]).toMatchObject({
+      count: 1,
+      valueIrr: 2_000_000_000,
+      percentage: 20,
+    })
+    expect(
+      share.industries.reduce((sum, item) => sum + item.percentage, 0)
+    ).toBeCloseTo(100)
+  })
+
+  it("returns an empty share for no positive sales", () => {
+    const share = buildIndustrySalesShare(
+      [
+        {
+          estimatedValue: "0",
+          wonAt: "2026-12-10T10:00:00.000Z",
+          company: { industry: "فناوری" },
+        },
+      ],
+      {
+        startDate: "2026-11-28T00:00:00.000Z",
+        endDate: "2026-12-27T00:00:00.000Z",
+      }
+    )
+    expect(share.industries).toEqual([])
+    expect(share.totalValueIrr).toBe(0)
+    expect(share.totalCount).toBe(1)
+  })
+
+  it("aggregates tail industries into the other segment", () => {
+    const share = buildIndustrySalesShare(
+      Array.from({ length: 7 }, (_, index) => ({
+        estimatedValue: String((7 - index) * 1_000_000_000),
+        wonAt: "2026-12-10T10:00:00.000Z",
+        company: { industry: `صنعت ${index + 1}` },
+      })),
+      {
+        startDate: "2026-11-28T00:00:00.000Z",
+        endDate: "2026-12-27T00:00:00.000Z",
+      }
+    )
+    const grouped = groupIndustrySalesForChart(share, 5)
+    expect(grouped).toHaveLength(6)
+    expect(grouped.at(-1)).toMatchObject({
+      label: "سایر صنایع",
+      valueIrr: 3_000_000_000,
+      count: 2,
+    })
+    expect(
+      grouped.reduce((sum, item) => sum + item.percentage, 0)
     ).toBeCloseTo(100)
   })
 })

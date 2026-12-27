@@ -68,6 +68,10 @@ vi.mock("@/features/operations/components/OperationsWorkspace", () => ({
   OperationsWorkspace: () => <div data-testid="operations-workspace" />,
 }))
 
+vi.mock("../components/IndustrySalesCard", () => ({
+  IndustrySalesCard: () => <div data-testid="industry-sales-card" />,
+}))
+
 vi.mock(
   "@/features/activities/components/ActivityPersianDateRangePicker",
   () => ({
@@ -232,12 +236,27 @@ describe("DashboardPage", () => {
     expect(
       screen.getByRole("heading", { name: "ترکیب سبد فرصت‌ها" })
     ).toBeInTheDocument()
+    const trendHeading = screen.getByRole("heading", {
+      name: "روند ۱۲ ماهه فرصت‌ها",
+    })
+    const attentionHeading = screen.getByRole("heading", {
+      name: "نیازمند توجه",
+    })
+    expect(
+      trendHeading.compareDocumentPosition(attentionHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
     expect(screen.getAllByText("متوقف‌شده / سایر").length).toBeGreaterThan(0)
     expect(screen.getByText("خلاصه متنی نمودار")).toBeInTheDocument()
 
     expect(
       screen.getByRole("heading", { name: "آخرین فعالیت‌ها" })
     ).toBeInTheDocument()
+    expect(
+      attentionHeading.compareDocumentPosition(
+        screen.getByRole("heading", { name: "آخرین فعالیت‌ها" })
+      ) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
     expect(
       screen.getByRole("heading", { level: 3, name: "امروز" })
     ).toBeInTheDocument()
@@ -267,24 +286,13 @@ describe("DashboardPage", () => {
       )
     ).toBe(true)
 
+    expect(screen.getByTestId("industry-sales-card")).toBeInTheDocument()
     expect(
-      screen.getByRole("heading", { name: "سلامت داده و قیمت‌گذاری" })
-    ).toBeInTheDocument()
-    expect(screen.getByText("۹۲٫۵ از ۱۰۰")).toBeInTheDocument()
+      screen.queryByRole("heading", { name: "سلامت داده و قیمت‌گذاری" })
+    ).toBeNull()
     expect(
-      screen.getByText(/محصول دلاری نیازمند بازقیمت‌گذاری/)
-    ).toBeInTheDocument()
-    expect(screen.getByText(/۶۵۰/)).toBeInTheDocument()
-    expect(screen.getByText("اعتبار از:")).toBeInTheDocument()
-
-    expect(
-      screen.getByRole("heading", { name: "ترکیب کانال‌های فروش" })
-    ).toBeInTheDocument()
-    expect(screen.getByText("حضوری")).toBeInTheDocument()
-    expect(screen.getByText("دیجی‌کالا")).toBeInTheDocument()
-    expect(screen.getByText("سایر")).toBeInTheDocument()
-    expect(screen.getByText("جمع فروش کانال‌ها")).toBeInTheDocument()
-    expect(screen.getAllByText(/۳٫۵ میلیارد ریال/).length).toBeGreaterThan(0)
+      screen.queryByRole("heading", { name: "ترکیب کانال‌های فروش" })
+    ).toBeNull()
 
     expect(screen.queryByText(/FINANCE_SHOULD_NOT_RENDER/)).toBeNull()
     expect(screen.queryByRole("button", { name: "ثبت فعالیت" })).toBeNull()
@@ -553,6 +561,7 @@ describe("DashboardPage", () => {
     expect(
       screen.getByText("هنوز فعالیتی برای نمایش وجود ندارد")
     ).toBeInTheDocument()
+    expect(screen.getByTestId("industry-sales-card")).toBeInTheDocument()
     expect(
       screen.queryByRole("heading", { name: "سلامت داده و قیمت‌گذاری" })
     ).toBeNull()
