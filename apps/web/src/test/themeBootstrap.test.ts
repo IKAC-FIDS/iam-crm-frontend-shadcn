@@ -64,6 +64,52 @@ describe("theme bootstrap and design tokens", () => {
     }
   })
 
+  it("bootstraps the stored primary palette before first paint", () => {
+    const html = read("../../index.html")
+    const scriptStart = html.indexOf('localStorage.getItem("iam-crm-palette")')
+    const paletteApply = html.indexOf("dataset.palette")
+
+    expect(scriptStart).toBeGreaterThan(-1)
+    expect(scriptStart).toBeLessThan(html.indexOf("</head>"))
+    expect(paletteApply).toBeGreaterThan(scriptStart)
+    expect(html).toContain('storedPalette === "navy" ? "navy" : "green"')
+  })
+
+  it("defines light and dark navy palette tokens", () => {
+    const css = read("../../../../packages/ui/src/styles/globals.css").toLowerCase()
+    const lightStart = css.indexOf('html[data-palette="navy"]:not(.dark)')
+    const darkStart = css.indexOf('html.dark[data-palette="navy"]')
+    const baseStart = css.indexOf("@layer base", darkStart)
+    expect(lightStart).toBeGreaterThan(-1)
+    expect(darkStart).toBeGreaterThan(lightStart)
+    expect(baseStart).toBeGreaterThan(darkStart)
+    const lightNavy = css.slice(lightStart, darkStart)
+    const darkNavy = css.slice(darkStart, baseStart)
+
+    expect(css).toContain("--palette-green-swatch:")
+    expect(css).toContain("--palette-navy-swatch:")
+    for (const token of [
+      "--primary:",
+      "--on-primary:",
+      "--primary-soft:",
+      "--focus-ring:",
+      "--nav-bg:",
+      "--nav-border:",
+      "--nav-text:",
+      "--nav-muted:",
+      "--nav-active:",
+      "--nav-accent:",
+    ]) {
+      expect(lightNavy).toContain(token)
+      expect(darkNavy).toContain(token)
+    }
+    const primaryValue = (block: string) =>
+      block.match(/--primary:\s*([^;]+);/)?.[1]?.trim()
+    expect(primaryValue(lightNavy)).toBeTruthy()
+    expect(primaryValue(darkNavy)).toBeTruthy()
+    expect(primaryValue(lightNavy)).not.toBe(primaryValue(darkNavy))
+  })
+
   it("loads Vazirmatn locally with a 400-800 weight range and keeps the OFL license", () => {
     const appCss = read("../../src/styles/globals.css")
     const license = read("../../public/fonts/persian/OFL.txt")

@@ -2,6 +2,7 @@ import { NotificationBell } from "@/features/notifications/components/Notificati
 import { useAuthStore } from "@/store/authStore"
 import { MobileNavigation } from "./MobileNavigation"
 import { NavigationBreadcrumbs } from "./NavigationBreadcrumbs"
+import { PrimaryColorSelector } from "./PrimaryColorSelector"
 import { ThemeToggler } from "./ThemeToggler"
 
 export function AppHeader() {
@@ -21,6 +22,7 @@ export function AppHeader() {
           enabled={notificationsEnabled}
           className="portal-top-mobile"
         />
+        <PrimaryColorSelector className="portal-icon-btn portal-top-mobile" />
         <ThemeToggler className="portal-icon-btn portal-top-mobile" />
       </div>
     </header>

@@ -23,10 +23,14 @@
           document.documentElement.classList.add(resolved);
           document.documentElement.style.colorScheme = resolved;
           document.documentElement.dataset.theme = resolved;
+          const storedPalette = localStorage.getItem("iam-crm-palette");
+          document.documentElement.dataset.palette =
+            storedPalette === "navy" ? "navy" : "green";
           const meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute("content", resolved === "dark" ? "#0a1412" : "#eef1ef");
         } catch {
           document.documentElement.classList.add("light");
+          document.documentElement.dataset.palette = "green";
         }
       })();
     </script>

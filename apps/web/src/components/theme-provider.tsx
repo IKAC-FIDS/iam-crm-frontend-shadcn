@@ -2,12 +2,15 @@
 import * as React from "react"
 
 export type Theme = "dark" | "light" | "system"
+export type ThemePalette = "green" | "navy"
 type ResolvedTheme = "dark" | "light"
 
 type ThemeProviderProps = {
   children: React.ReactNode
   defaultTheme?: Theme
+  defaultPalette?: ThemePalette
   storageKey?: string
+  paletteStorageKey?: string
   disableTransitionOnChange?: boolean
 }
 
@@ -15,10 +18,13 @@ type ThemeProviderState = {
   theme: Theme
   resolvedTheme: ResolvedTheme
   setTheme: (theme: Theme) => void
+  palette: ThemePalette
+  setPalette: (palette: ThemePalette) => void
 }
 
 const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)"
 const THEME_VALUES: Theme[] = ["dark", "light", "system"]
+const PALETTE_VALUES: ThemePalette[] = ["green", "navy"]
 
 const ThemeProviderContext = React.createContext<
   ThemeProviderState | undefined
@@ -30,6 +36,14 @@ function isTheme(value: string | null): value is Theme {
   }
 
   return THEME_VALUES.includes(value as Theme)
+}
+
+function isPalette(value: string | null): value is ThemePalette {
+  if (value === null) {
+    return false
+  }
+
+  return PALETTE_VALUES.includes(value as ThemePalette)
 }
 
 function getSystemTheme(): ResolvedTheme {
@@ -62,7 +76,9 @@ function disableTransitionsTemporarily() {
 export function ThemeProvider({
   children,
   defaultTheme = "system",
+  defaultPalette = "green",
   storageKey = "iam-crm-theme",
+  paletteStorageKey = "iam-crm-palette",
   disableTransitionOnChange = true,
   ...props
 }: ThemeProviderProps) {
@@ -73,6 +89,14 @@ export function ThemeProvider({
     }
 
     return defaultTheme
+  })
+  const [palette, setPaletteState] = React.useState<ThemePalette>(() => {
+    const storedPalette = localStorage.getItem(paletteStorageKey)
+    if (isPalette(storedPalette)) {
+      return storedPalette
+    }
+
+    return defaultPalette
   })
   const [resolvedSystemTheme, setResolvedSystemTheme] =
     React.useState<ResolvedTheme>(() => getSystemTheme())
@@ -85,6 +109,14 @@ export function ThemeProvider({
       setThemeState(nextTheme)
     },
     [storageKey]
+  )
+
+  const setPalette = React.useCallback(
+    (nextPalette: ThemePalette) => {
+      localStorage.setItem(paletteStorageKey, nextPalette)
+      setPaletteState(nextPalette)
+    },
+    [paletteStorageKey]
   )
 
   const applyResolvedTheme = React.useCallback(
@@ -120,6 +152,10 @@ export function ThemeProvider({
     applyResolvedTheme(resolvedTheme)
   }, [resolvedTheme, applyResolvedTheme])
 
+  React.useLayoutEffect(() => {
+    document.documentElement.dataset.palette = palette
+  }, [palette])
+
   React.useEffect(() => {
     if (theme !== "system") {
       return undefined
@@ -143,6 +179,16 @@ export function ThemeProvider({
         return
       }
 
+      if (event.key === paletteStorageKey) {
+        if (isPalette(event.newValue)) {
+          setPaletteState(event.newValue)
+          return
+        }
+
+        setPaletteState(defaultPalette)
+        return
+      }
+
       if (event.key !== storageKey) {
         return
       }
@@ -160,15 +206,17 @@ export function ThemeProvider({
     return () => {
       window.removeEventListener("storage", handleStorageChange)
     }
-  }, [defaultTheme, storageKey])
+  }, [defaultPalette, defaultTheme, paletteStorageKey, storageKey])
 
   const value = React.useMemo(
     () => ({
       theme,
       resolvedTheme,
       setTheme,
+      palette,
+      setPalette,
     }),
-    [theme, resolvedTheme, setTheme]
+    [theme, resolvedTheme, setTheme, palette, setPalette]
   )
 
   return (

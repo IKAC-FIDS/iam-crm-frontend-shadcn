@@ -42,6 +42,7 @@ import { uiText } from "@/config/uiText"
 import { useAuthStore } from "@/store/authStore"
 
 import { ThemeToggler } from "./ThemeToggler"
+import { PrimaryColorSelector } from "./PrimaryColorSelector"
 
 const iconStroke = 1.65
 const accountTriggerId = "portal-account-trigger"
@@ -460,6 +461,7 @@ export function AppSidebar() {
               ) : null}
             </Link>
           ) : null}
+          <PrimaryColorSelector className="portal-utility-btn" />
           <ThemeToggler className="portal-utility-btn" />
         </div>
 
