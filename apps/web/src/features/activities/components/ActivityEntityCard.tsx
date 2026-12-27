@@ -137,7 +137,7 @@ export function ActivityEntityCard({
           mediaVersion={activity.company?.logoObjectKey}
           fallbackIcon={<ActivityIcon className="size-5" />}
           className="size-14 rounded-2xl text-lg"
-          imageClassName="object-contain bg-white p-1"
+          imageClassName="object-contain bg-[var(--app-surface)] p-1"
         />
       )}
       badges={badges}

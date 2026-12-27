@@ -140,7 +140,7 @@ export function PersonPositionDialog({
           className="grid gap-4 p-5"
         >
           {errors.root?.server?.message ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-[var(--destructive-foreground)]">
               {errors.root.server.message}
             </p>
           ) : null}
@@ -178,7 +178,7 @@ export function PersonPositionDialog({
             {text.currentQuestion}
           </label>
           {dateInvalid ? (
-            <p className="text-xs text-[var(--destructive)]">
+            <p className="text-xs text-[var(--destructive-foreground)]">
               {text.dateError}
             </p>
           ) : null}
@@ -192,7 +192,7 @@ export function PersonPositionDialog({
             />
           </Field>
           {error ? (
-            <p className="rounded-xl bg-[var(--destructive)]/5 p-3 text-xs text-[var(--destructive)]">
+            <p className="rounded-xl bg-[var(--destructive)]/5 p-3 text-xs text-[var(--destructive-foreground)]">
               {getApiErrorMessage(error, uiText.people.nested.mutationError)}
             </p>
           ) : null}
@@ -220,7 +220,7 @@ function Field({
       <span className="text-xs font-bold">{label}</span>
       {children}
       {error ? (
-        <span role="alert" className="text-xs text-destructive">
+        <span role="alert" className="text-xs text-[var(--destructive-foreground)]">
           {error}
         </span>
       ) : null}

@@ -96,7 +96,7 @@ export function PersonEmploymentDialog({
           className="grid gap-4 p-5"
         >
           {errors.root?.server?.message ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-[var(--destructive-foreground)]">
               {errors.root.server.message}
             </p>
           ) : null}
@@ -110,7 +110,7 @@ export function PersonEmploymentDialog({
               allowEmpty={false}
             />
             {errors.companyId?.message ? (
-              <span role="alert" className="text-xs text-destructive">
+              <span role="alert" className="text-xs text-[var(--destructive-foreground)]">
                 {errors.companyId.message}
               </span>
             ) : null}
@@ -126,7 +126,7 @@ export function PersonEmploymentDialog({
             />
           </label>
           {error ? (
-            <p className="rounded-xl bg-[var(--destructive)]/5 p-3 text-xs text-[var(--destructive)]">
+            <p className="rounded-xl bg-[var(--destructive)]/5 p-3 text-xs text-[var(--destructive-foreground)]">
               {getApiErrorMessage(error, uiText.people.nested.mutationError)}
             </p>
           ) : null}

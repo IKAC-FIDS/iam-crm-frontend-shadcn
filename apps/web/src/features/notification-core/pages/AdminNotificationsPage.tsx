@@ -339,7 +339,7 @@ function TemplatesTab({ events }: { events: string[] }) {
           <Button
             size="icon-sm"
             variant="ghost"
-            className="text-red-600"
+            className="text-[var(--destructive-foreground)]"
             onClick={() => {
               if (confirm("این نسخه غیرفعال شود؟ تاریخچه حذف نخواهد شد."))
                 remove.mutate(r.id)
@@ -660,7 +660,7 @@ function TemplateDialog({
           </div>
         </section>
         {preview.data ? (
-          <section className="grid gap-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-4 text-sm dark:border-blue-900 dark:bg-blue-950/20">
+          <section className="grid gap-3 rounded-2xl border border-[var(--info)]/25 bg-[var(--info-light)]/60 p-4 text-sm dark:border-[var(--info)]/25 dark:bg-[var(--info-light)]/20">
             <div className="flex items-center justify-between">
               <h3 className="font-black">پیش‌نمایش با داده نمونه</h3>
               <StatusBadge tone="neutral">نمونه؛ ذخیره نمی‌شود</StatusBadge>
@@ -673,7 +673,7 @@ function TemplateDialog({
             ) : null}
             <div className="whitespace-pre-wrap">{preview.data.body}</div>
             {preview.data.missingVariables.length ? (
-              <p className="text-amber-700">
+              <p className="text-[var(--warning-foreground)]">
                 متغیرهای بدون مقدار: {preview.data.missingVariables.join("، ")}
               </p>
             ) : null}
@@ -975,7 +975,7 @@ function PushSettingsForm({
           </FormField>
         </div>
         {initial.privateKeyConfigured ? (
-          <label className="flex min-h-11 items-center gap-2 text-sm text-destructive">
+          <label className="flex min-h-11 items-center gap-2 text-sm text-[var(--destructive-foreground)]">
             <Checkbox
               checked={clearPrivateKey}
               onChange={(event) => setClearPrivateKey(event.target.checked)}
@@ -1184,7 +1184,7 @@ function SmsSettingsForm({
           </FormField>
         </div>
         {initial.apiKeyConfigured ? (
-          <label className="flex min-h-11 items-center gap-2 text-sm text-red-700">
+          <label className="flex min-h-11 items-center gap-2 text-sm text-[var(--destructive-foreground)]">
             <Checkbox
               checked={clearApiKey}
               onChange={(e) => setClearApiKey(e.target.checked)}
@@ -1340,7 +1340,7 @@ function DeliveryDetailDialog({
             </section>
             {item.failureCode || item.failureMessage ? (
               <section className="rounded-2xl border border-destructive/25 bg-destructive/5 p-4">
-                <h3 className="font-bold text-destructive">آخرین خطا</h3>
+                <h3 className="font-bold text-[var(--destructive-foreground)]">آخرین خطا</h3>
                 <p className="mt-2 text-sm">{item.failureCode || "—"}</p>
                 <p className="mt-1 text-sm break-words text-muted-foreground">
                   {item.failureMessage || "—"}
@@ -1381,7 +1381,7 @@ function DeliveryDetailDialog({
                           </span>
                         </div>
                         {attempt.failureCode || attempt.failureReason ? (
-                          <p className="mt-2 text-xs break-words text-destructive">
+                          <p className="mt-2 text-xs break-words text-[var(--destructive-foreground)]">
                             {attempt.failureCategory
                               ? `${failureLabels[attempt.failureCategory] ?? attempt.failureCategory} · `
                               : ""}

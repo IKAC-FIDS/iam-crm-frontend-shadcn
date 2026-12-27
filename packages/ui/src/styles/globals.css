@@ -8,7 +8,7 @@
 @source "../**/*.{ts,tsx}";
 
 @theme inline {
-    --font-heading: var(--app-heading-font-family, var(--app-font-family, Tahoma, Arial, sans-serif));
+    --font-heading: var(--app-heading-font-family, var(--app-font-family, "Vazirmatn", Tahoma, Arial, sans-serif));
     --font-mono: var(--app-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
@@ -30,6 +30,7 @@
     --color-brand-foreground: var(--brand-foreground);
     --color-brand-soft: var(--brand-soft);
     --color-brand-soft-foreground: var(--brand-soft-foreground);
+    --color-brand-accent: var(--accent);
     --color-text-secondary: var(--text-secondary);
     --color-success: var(--success);
     --color-success-soft: var(--success-soft);
@@ -42,7 +43,9 @@
     --color-border: var(--border);
     --color-destructive: var(--destructive);
     --color-accent-foreground: var(--accent-foreground);
-    --color-accent: var(--accent);
+    /* Keep shadcn's `accent` utility as a subtle surface; the Neshane
+       decorative accent token is exposed as `brand-accent` above. */
+    --color-accent: var(--control-hover);
     --color-muted-foreground: var(--muted-foreground);
     --color-muted: var(--muted);
     --color-secondary-foreground: var(--secondary-foreground);
@@ -55,128 +58,190 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
-    --font-sans: var(--app-font-family, Tahoma, Arial, sans-serif);
+    --color-status-success: var(--status-success);
+    --color-status-warning: var(--status-warning);
+    --color-status-danger: var(--status-danger);
+    --color-nav-bg: var(--nav-bg);
+    --color-nav-border: var(--nav-border);
+    --color-nav-text: var(--nav-text);
+    --color-nav-muted: var(--nav-muted);
+    --color-nav-active: var(--nav-active);
+    --color-nav-accent: var(--nav-accent);
+    --color-surface: var(--surface);
+    --color-surface-muted: var(--surface-muted);
+    --color-text: var(--text);
+    --color-text-muted: var(--text-muted);
+    --radius-sm: 0.375rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 1rem;
+    --radius-2xl: 1.25rem;
+    --radius-3xl: 1.5rem;
+    --radius-4xl: 1.75rem;
+    --font-sans: var(--app-font-family, "Vazirmatn", Tahoma, Arial, sans-serif);
 }
 
 :root {
     color-scheme: light;
-    /* Canonical semantic color foundation. Application-facing --app-* names
-       alias these tokens in apps/web and must not redefine their values. */
-    --background: #fafaf9;
-    --foreground: #1c1917;
-    --card: #ffffff;
-    --card-foreground: #1c1917;
-    --popover: #ffffff;
-    --popover-foreground: #1c1917;
-    --primary: #1c1917;
-    --primary-foreground: #fafaf9;
-    --secondary: #f5f5f4;
-    --secondary-foreground: #292524;
-    --muted: #f5f5f4;
-    --muted-foreground: #78716c;
-    --accent: #f5f5f4;
-    --accent-foreground: #1c1917;
-    --destructive: #dc2626;
-    --border: #e7e5e4;
-    --input: #d6d3d1;
-    --ring: #2563eb;
-    --brand: #2563eb;
-    --brand-hover: #1d4ed8;
-    --brand-active: #1e40af;
-    --brand-foreground: #ffffff;
-    --brand-soft: #eff6ff;
-    --brand-soft-foreground: #1e3a8a;
-    --text-secondary: #57534e;
-    --success: #15803d;
-    --success-soft: #f0fdf4;
-    --warning: #b45309;
-    --warning-soft: #fffbeb;
-    --destructive-soft: #fef2f2;
-    --info: #2563eb;
-    --info-soft: #eff6ff;
-    --chart-1: #2563eb;
-    --chart-2: #57534e;
-    --chart-3: #78716c;
-    --chart-4: #a8a29e;
-    --chart-5: #16a34a;
-    --radius: 0.625rem;
-    --sidebar: #f5f5f4;
-    --sidebar-foreground: #1c1917;
-    --sidebar-primary: #1c1917;
-    --sidebar-primary-foreground: #fafaf9;
-    --sidebar-accent: #e7e5e4;
-    --sidebar-accent-foreground: #1c1917;
-    --sidebar-border: #e7e5e4;
-    --sidebar-ring: #2563eb;
+
+    /* Neshane design system semantic tokens (light). */
+    --bg: #eef1ef;
+    --surface: #ffffff;
+    --surface-muted: #f6f8f7;
+    --text: #0f1a18;
+    --text-muted: #586864;
+    --primary: #0b4f4a;
+    --on-primary: #ffffff;
+    --primary-soft: #e4efeb;
+    --accent: #d7e36b;
+    --warning: #a67834;
+    --danger: #b3402e;
+    --focus-ring: #0b4f4a;
+    --border: #dfe5e2;
+
+    /* Navigation stays deep green in both themes. */
+    --nav-bg: #0b2421;
+    --nav-border: #294640;
+    --nav-text: #e9f0ed;
+    --nav-muted: #a3b8af;
+    --nav-active: #1b3c34;
+    --nav-accent: #b7e368;
+
+    /* shadcn/Base UI compatibility aliases mapped to the tokens above. */
+    --background: var(--bg);
+    --foreground: var(--text);
+    --card: var(--surface);
+    --card-foreground: var(--text);
+    --popover: var(--surface);
+    --popover-foreground: var(--text);
+    --primary-foreground: var(--on-primary);
+    --secondary: var(--surface-muted);
+    --secondary-foreground: var(--text);
+    --muted: var(--surface-muted);
+    --muted-foreground: var(--text-muted);
+    --control-hover: var(--surface-muted);
+    --accent-foreground: var(--text);
+    --destructive: var(--danger);
+    --input: color-mix(in srgb, var(--border) 76%, var(--text-muted));
+    --ring: var(--focus-ring);
+
+    --brand: var(--primary);
+    --brand-hover: color-mix(in srgb, var(--primary) 86%, var(--text));
+    --brand-active: color-mix(in srgb, var(--primary) 78%, var(--text));
+    --brand-foreground: var(--on-primary);
+    --brand-soft: var(--primary-soft);
+    --brand-soft-foreground: color-mix(in srgb, var(--primary) 84%, var(--text));
+    --text-secondary: var(--text-muted);
+
+    /* Feedback is derived from the semantic palette; no decorative additions. */
+    --success: var(--primary);
+    --success-soft: color-mix(in srgb, var(--success) 12%, var(--surface));
+    --warning-soft: #f6ecd9;
+    --warning-foreground: color-mix(in srgb, var(--warning) 76%, var(--text));
+    --destructive-soft: #f8e6e2;
+    --destructive-foreground: color-mix(in srgb, var(--destructive) 76%, var(--text));
+    --info: var(--primary);
+    --info-soft: var(--primary-soft);
+    --status-success: color-mix(in srgb, var(--success) 78%, var(--text));
+    --status-warning: var(--warning-foreground);
+    --status-danger: var(--destructive-foreground);
+
+    --chart-1: var(--primary);
+    --chart-2: var(--warning);
+    --chart-3: var(--danger);
+    --chart-4: var(--text-muted);
+    --chart-5: var(--accent);
+    --radius: 0.75rem;
+
+    --sidebar: var(--nav-bg);
+    --sidebar-foreground: var(--nav-text);
+    --sidebar-primary: var(--nav-accent);
+    --sidebar-primary-foreground: var(--nav-bg);
+    --sidebar-accent: var(--nav-active);
+    --sidebar-accent-foreground: var(--nav-text);
+    --sidebar-border: var(--nav-border);
+    --sidebar-ring: var(--nav-accent);
 }
 
 .dark {
     color-scheme: dark;
-    --background: #17243a;
-    --foreground: #f8fafc;
-    --card: #21314a;
-    --card-foreground: #f8fafc;
-    --popover: #21314a;
-    --popover-foreground: #f8fafc;
-    --primary: #60a5fa;
-    --primary-foreground: #17243a;
-    --secondary: #2c405c;
-    --secondary-foreground: #f8fafc;
-    --muted: #2c405c;
-    --muted-foreground: #cbd5e1;
-    --accent: #2c405c;
-    --accent-foreground: #f8fafc;
-    --destructive: #f87171;
-    --border: #405675;
-    --input: #64748b;
-    --ring: #60a5fa;
-    --brand: #60a5fa;
-    --brand-hover: #93c5fd;
-    --brand-active: #3b82f6;
-    --brand-foreground: #17243a;
-    --brand-soft: #243b5a;
-    --brand-soft-foreground: #f8fafc;
-    --text-secondary: #cbd5e1;
-    --success: #4ade80;
-    --success-soft: color-mix(in srgb, var(--success) 14%, var(--card));
-    --warning: #fbbf24;
-    --warning-soft: color-mix(in srgb, var(--warning) 14%, var(--card));
-    --destructive-soft: color-mix(in srgb, var(--destructive) 14%, var(--card));
-    --info: #60a5fa;
-    --info-soft: color-mix(in srgb, var(--info) 14%, var(--card));
-    --chart-1: #60a5fa;
-    --chart-2: #4ade80;
-    --chart-3: #fbbf24;
-    --chart-4: #f87171;
-    --chart-5: #cbd5e1;
-    --sidebar: #21314a;
-    --sidebar-foreground: #f8fafc;
-    --sidebar-primary: #60a5fa;
-    --sidebar-primary-foreground: #17243a;
-    --sidebar-accent: #2c405c;
-    --sidebar-accent-foreground: #f8fafc;
-    --sidebar-border: #405675;
-    --sidebar-ring: #60a5fa;
+
+    --bg: #0a1412;
+    --surface: #101d1a;
+    --surface-muted: #162522;
+    --text: #e9f0ed;
+    --text-muted: #a6b3ac;
+    --primary: #5fc4b2;
+    --on-primary: #0a1412;
+    --primary-soft: #17352f;
+    --accent: #d7e36b;
+    --warning: #d6a24d;
+    --danger: #c25a4a;
+    --focus-ring: #5fc4b2;
+    --border: #22322e;
+
+    --nav-bg: #101d1a;
+    --nav-border: #22322e;
+    --nav-text: #e9f0ed;
+    --nav-muted: #a3b8af;
+    --nav-active: #203a32;
+    --nav-accent: #c9ee79;
+    --warning-soft: #322a1b;
+    --destructive-soft: #35201d;
+
+    --warning-foreground: color-mix(in srgb, var(--warning) 76%, var(--text));
+    --destructive-foreground: color-mix(in srgb, var(--destructive) 76%, var(--text));
+    --status-success: color-mix(in srgb, var(--success) 78%, var(--text));
+    --status-warning: var(--warning-foreground);
+    --status-danger: var(--destructive-foreground);
+    --chart-5: var(--accent);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    }
+  }
+  html {
+    color-scheme: light dark;
+  }
+  html.light {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
   body {
     @apply bg-background text-foreground;
-    }
+  }
   select,
   select option,
   select optgroup {
     background-color: var(--background);
     color: var(--foreground);
   }
+}
+
+/* Keyboard focus stays visible on links, buttons and form controls, including
+   controls whose utility classes otherwise clear the native outline. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+:is([data-slot="sidebar"], [data-sidebar="sidebar"]) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--nav-accent);
+  outline-offset: 3px;
+}
+
+/* Velora Theme Toggler: circular View Transition reveal. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
 }

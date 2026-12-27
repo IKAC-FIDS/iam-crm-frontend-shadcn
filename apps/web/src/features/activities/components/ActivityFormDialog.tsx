@@ -300,7 +300,7 @@ export function ActivityFormDialog({
         <form className="contents" noValidate onSubmit={handleSubmit(submit)}>
           <FormDialogBody>
             {errors.root?.server?.message ? (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-sm text-[var(--destructive-foreground)]">
                 {errors.root.server.message}
               </p>
             ) : null}
@@ -497,7 +497,7 @@ export function ActivityFormDialog({
                       />
                     )}
                     {opportunities.isError ? (
-                      <p className="mt-1 text-xs text-destructive">
+                      <p className="mt-1 text-xs text-[var(--destructive-foreground)]">
                         دریافت فرصت‌های این شرکت ناموفق بود.
                       </p>
                     ) : null}
@@ -600,7 +600,7 @@ function Field({
       </span>
       {children}
       {error ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-[var(--destructive-foreground)]">
           {error}
         </p>
       ) : null}

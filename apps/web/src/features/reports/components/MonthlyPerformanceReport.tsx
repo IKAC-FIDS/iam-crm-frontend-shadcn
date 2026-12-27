@@ -39,7 +39,7 @@ const summaryIcons: Record<string, typeof Target> = {
 }
 const deltaClass = (change: number | null) => change == null || change === 0
   ? 'text-[var(--app-text-secondary)]'
-  : change > 0 ? 'text-[var(--success)]' : 'text-[var(--destructive)]'
+  : change > 0 ? 'text-[var(--success)]' : 'text-[var(--destructive-foreground)]'
 const Delta = ({ change }: { change: number | null }) => {
   const Arrow = change == null || change === 0 ? null : change > 0 ? ArrowUp : ArrowDown
   return <span className={`inline-flex items-center gap-1 ${deltaClass(change)}`}>
@@ -55,7 +55,7 @@ function Customers({ member, onlyNew = false }: { member: MonthlyMember; onlyNew
     {customers.map((customer) => <li key={customer.id} className="rounded-xl border border-[var(--app-divider)] p-3">
       <div className="flex items-center gap-3">
         <IdentityAvatar name={customer.brandName || customer.legalName} mediaPath={`/companies/${customer.id}/logo`}
-          hasMedia={Boolean(customer.logoObjectKey)} mediaVersion={customer.logoObjectKey} className="size-10" imageClassName="object-contain bg-white" />
+          hasMedia={Boolean(customer.logoObjectKey)} mediaVersion={customer.logoObjectKey} className="size-10" imageClassName="object-contain bg-[var(--app-surface)]" />
         <div className="min-w-0 flex-1 text-sm">
           <Link className="font-bold text-[var(--app-primary)]" to={`/companies/${customer.id}`}>{customer.brandName || customer.legalName}</Link>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--app-text-secondary)]">
@@ -157,7 +157,7 @@ export function MonthlyPerformanceReport({ data }: { data: MonthlyReport }) {
         return <button key={id} type="button" className="flex items-center gap-3 rounded-xl border border-[var(--app-divider)] bg-[var(--app-background)] p-3 text-start transition hover:border-[var(--app-primary)]/40 hover:bg-[var(--app-primary-soft)]/40" onClick={() => openMember(id, leader.key)} aria-label={`جزئیات ${leader.label} ${winner.user.fullName}`}>
           <span className="relative shrink-0">
             <IdentityAvatar name={winner.user.fullName} mediaPath={`/users/${id}/avatar`} hasMedia={Boolean(winner.user.avatarObjectKey)} mediaVersion={winner.user.avatarObjectKey} className="size-12" />
-            {single ? <Crown aria-hidden="true" className="absolute -top-2 -end-1 size-5 -rotate-12 text-[var(--warning)]" /> : null}
+            {single ? <Crown aria-hidden="true" className="absolute -top-2 -end-1 size-5 -rotate-12 text-[var(--warning-foreground)]" /> : null}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-bold text-[var(--app-heading)]">{winner.user.fullName}</span>
@@ -174,20 +174,20 @@ export function MonthlyPerformanceReport({ data }: { data: MonthlyReport }) {
 
   const heroMonth = data.period.year.toLocaleString('fa-IR', { useGrouping: false })
   return <div className="grid gap-5">
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[var(--app-primary)] via-[var(--app-primary)] to-[var(--app-primary)]/60 p-5 text-white sm:p-6">
-      <div aria-hidden="true" className="pointer-events-none absolute -start-10 -top-10 size-44 rounded-full bg-white/10 blur-2xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-14 end-6 size-40 rounded-full bg-white/10 blur-2xl" />
+    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[var(--app-primary)] via-[var(--app-primary)] to-[var(--app-primary)]/60 p-5 text-[var(--on-primary)] sm:p-6">
+      <div aria-hidden="true" className="pointer-events-none absolute -start-10 -top-10 size-44 rounded-full bg-[color-mix(in_srgb,var(--nav-text)_10%,transparent)] blur-2xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-14 end-6 size-40 rounded-full bg-[color-mix(in_srgb,var(--nav-text)_10%,transparent)] blur-2xl" />
       <div className="relative flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25"><CalendarDays aria-hidden="true" className="size-5" /></span>
+          <span className="grid size-11 place-items-center rounded-xl bg-[color-mix(in_srgb,var(--nav-text)_15%,transparent)] ring-1 ring-[color-mix(in_srgb,var(--nav-text)_25%,transparent)]"><CalendarDays aria-hidden="true" className="size-5" /></span>
           <div>
             <p className="text-sm font-bold">{MONTHS[data.period.month - 1]} {heroMonth}</p>
-            <p className="mt-0.5 text-xs text-white/80">
+            <p className="mt-0.5 text-xs text-[color-mix(in_srgb,var(--nav-text)_80%,transparent)]">
               {data.period.partial ? 'ماه جاری · تا امروز' : 'ماه کامل'} · {data.period.timezone}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs ring-1 ring-white/25">
+        <div className="flex items-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--nav-text)_15%,transparent)] px-3 py-1.5 text-xs ring-1 ring-[color-mix(in_srgb,var(--nav-text)_25%,transparent)]">
           <Sparkles aria-hidden="true" className="size-4" />
           {format(data.members.length)} عضو فعال
         </div>

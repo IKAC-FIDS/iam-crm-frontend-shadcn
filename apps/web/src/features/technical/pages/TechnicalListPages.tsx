@@ -899,9 +899,9 @@ export function Deadline({ value }: { value?: string | null }) {
     days = Math.ceil((end.getTime() - Date.now()) / 86400000),
     tone =
       days < 0
-        ? "text-destructive"
+        ? "text-[var(--destructive-foreground)]"
         : days <= 3
-          ? "text-amber-700"
+          ? "text-[var(--warning-foreground)]"
           : "text-foreground"
   return (
     <span className={tone}>

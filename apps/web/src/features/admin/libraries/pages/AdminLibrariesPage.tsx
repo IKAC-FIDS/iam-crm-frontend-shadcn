@@ -498,7 +498,7 @@ function ProductForm({
         }
       />
       {errors[key]?.message ? (
-        <span role="alert" className="text-xs text-destructive">
+        <span role="alert" className="text-xs text-[var(--destructive-foreground)]">
           {errors[key].message}
         </span>
       ) : null}
@@ -587,12 +587,12 @@ function ProductForm({
           محصول فعال باشد
         </label>
         {errors.type?.message ? (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-[var(--destructive-foreground)]">
             {errors.type.message}
           </p>
         ) : null}
         {errors.root?.server?.message ? (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-[var(--destructive-foreground)]">
             {errors.root.server.message}
           </p>
         ) : null}
@@ -1013,7 +1013,7 @@ function LibraryItemEntityCard({
       actionLabel={`عملیات ${item.label}`}
       onClick={canManage ? onEdit : undefined}
       archived={!item.isActive}
-      accentColor={item.isActive ? "#22c55e" : "#64748b"}
+      accentColor={item.isActive ? "var(--success)" : "var(--text-muted)"}
       ariaLabel={`${section.label}: ${item.label}`}
     />
   )
@@ -1140,7 +1140,7 @@ function ProductEntityCard({
       actionLabel={`عملیات ${product.name}`}
       onClick={canEdit ? onEdit : undefined}
       archived={!product.isActive}
-      accentColor={product.isActive ? "#3b82f6" : "#64748b"}
+      accentColor={product.isActive ? "var(--primary)" : "var(--text-muted)"}
       ariaLabel={`محصول: ${product.name}`}
     />
   )

@@ -92,7 +92,7 @@ export function DynamicRequestForm({
           <div key={f.key} className="space-y-2">
             <Label htmlFor={f.key}>
               {f.label}
-              {required && <span className="text-destructive"> *</span>}
+              {required && <span className="text-[var(--destructive-foreground)]"> *</span>}
             </Label>
             {f.description && (
               <p className="text-xs text-muted-foreground">{f.description}</p>
@@ -103,7 +103,7 @@ export function DynamicRequestForm({
                 {value[f.key] ? <>
                   <span>{value[f.key] instanceof File ? (value[f.key] as File).name : names[String(value[f.key])] || "فایل ثبت‌شده"}</span>
                   {requestId && !names[String(value[f.key])] && <button type="button" className="mx-3 underline" onClick={() => void download(String(value[f.key]))}>دریافت فایل</button>}
-                  {!disabled && <button type="button" disabled={uploading} className="text-destructive" onClick={() => set(f.key, null)}>حذف فایل</button>}
+                  {!disabled && <button type="button" disabled={uploading} className="text-[var(--destructive-foreground)]" onClick={() => set(f.key, null)}>حذف فایل</button>}
                 </> : disabled && <span>فایلی ثبت نشده است</span>}
                 {!disabled && <Input id={f.key} type="file" disabled={uploading}
                   accept={f.type === "PDF" ? ".pdf" : ".jpg,.jpeg,.png"}
@@ -211,7 +211,7 @@ export function DynamicRequestForm({
               />
             )}
             {errors[f.key] && (
-              <p role="alert" className="text-xs text-destructive">
+              <p role="alert" className="text-xs text-[var(--destructive-foreground)]">
                 {errors[f.key]}
               </p>
             )}

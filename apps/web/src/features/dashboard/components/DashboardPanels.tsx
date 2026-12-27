@@ -47,7 +47,7 @@ export function AttentionPanel({
             item.company?.legalName ||
             text.types.opportunity,
           icon: AlertTriangle,
-          tone: "bg-[var(--warning-light)] text-[var(--warning)]",
+          tone: "bg-[var(--warning-light)] text-[var(--warning-foreground)]",
           route: "/opportunities",
         }))
       : []),
@@ -57,7 +57,7 @@ export function AttentionPanel({
           title: item.title,
           meta: item.assignedTo?.fullName || text.types.task,
           icon: CheckSquare2,
-          tone: "bg-[var(--destructive)]/10 text-[var(--destructive)]",
+          tone: "bg-[var(--destructive)]/10 text-[var(--destructive-foreground)]",
           route: "/tasks",
         }))
       : []),

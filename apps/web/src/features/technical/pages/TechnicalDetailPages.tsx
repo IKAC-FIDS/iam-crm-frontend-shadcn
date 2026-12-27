@@ -1021,18 +1021,18 @@ function TenderWorkflowPanels({ tender, permissions }: { tender: Tender; permiss
       </div>
       {tender.qualificationSummary ? <p className="mt-3 rounded-xl border p-3 text-sm">{tender.qualificationSummary}</p> : null}
       {qualificationNotes.length ? <dl className="mt-3 grid gap-2 md:grid-cols-3">{qualificationNotes.map(([label, value]) => <Meta key={label} label={`یادداشت ${label}`} value={value} />)}</dl> : null}
-      {tender.qualificationConditions ? <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm dark:bg-amber-950/20"><b>شرایط:</b> {tender.qualificationConditions}</p> : null}
+      {tender.qualificationConditions ? <p className="mt-2 rounded-xl bg-[var(--warning-light)] p-3 text-sm dark:bg-[var(--warning-light)]/20"><b>شرایط:</b> {tender.qualificationConditions}</p> : null}
       {tender.decisionReason ? <p className="mt-2 text-sm text-muted-foreground"><b>دلیل تصمیم:</b> {tender.decisionReason}</p> : null}
     </FormSection>
     </div>
     <div id="tender-readiness" className="scroll-mt-28">
     <FormSection title="آمادگی ارسال" description="این کنترل به‌صورت خودکار از روی اطلاعات مناقصه، الزامات، مدارک و دو تأییدیه محاسبه می‌شود.">
       {readiness ? <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,1fr)]">
-        <div className={`rounded-2xl border p-4 ${readiness.overallReady ? "border-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/20" : "border-amber-300 bg-amber-50/60 dark:bg-amber-950/20"}`}>
-          <div className="flex items-center gap-2 font-black">{readiness.overallReady ? <CheckCircle2 className="size-5 text-emerald-600" /> : <AlertTriangle className="size-5 text-amber-600" />}{readiness.overallReady ? "آماده ارسال" : "آماده ارسال نیست"}</div>
+        <div className={`rounded-2xl border p-4 ${readiness.overallReady ? "border-[var(--success)]/25 bg-[var(--success-soft)]/60 dark:bg-[var(--success-soft)]/20" : "border-[var(--warning)]/25 bg-[var(--warning-light)]/60 dark:bg-[var(--warning-light)]/20"}`}>
+          <div className="flex items-center gap-2 font-black">{readiness.overallReady ? <CheckCircle2 className="size-5 text-[var(--success)]" /> : <AlertTriangle className="size-5 text-[var(--warning-foreground)]" />}{readiness.overallReady ? "آماده ارسال" : "آماده ارسال نیست"}</div>
           <ul className="mt-3 grid gap-2 text-sm" aria-label="موانع آمادگی ارسال">
-            {readiness.blockers.map((issue) => <li key={issue.code} className="flex gap-2"><span className="font-black text-destructive" aria-hidden>×</span><span>{readinessIssueLabel(issue)}</span></li>)}
-            {readiness.warnings.map((issue) => <li key={issue.code} className="flex gap-2"><span className="font-black text-amber-600" aria-hidden>!</span><span>{readinessIssueLabel(issue)} <span className="text-muted-foreground">(هشدار)</span></span></li>)}
+            {readiness.blockers.map((issue) => <li key={issue.code} className="flex gap-2"><span className="font-black text-[var(--destructive-foreground)]" aria-hidden>×</span><span>{readinessIssueLabel(issue)}</span></li>)}
+            {readiness.warnings.map((issue) => <li key={issue.code} className="flex gap-2"><span className="font-black text-[var(--warning-foreground)]" aria-hidden>!</span><span>{readinessIssueLabel(issue)} <span className="text-muted-foreground">(هشدار)</span></span></li>)}
             {readiness.overallReady ? <li>تمام کنترل‌های الزامی با موفقیت عبور کرده‌اند.</li> : null}
           </ul>
         </div>
@@ -1054,7 +1054,7 @@ function TenderWorkflowPanels({ tender, permissions }: { tender: Tender; permiss
           <div className="flex flex-wrap items-center justify-between gap-2"><b>{type === "TECHNICAL" ? "بازبینی فنی" : "بازبینی تجاری"}</b><span className="rounded-full border px-2 py-1 text-xs font-bold">{reviewLabel[review?.status ?? "NOT_STARTED"]}</span></div>
           <dl className="mt-3 grid gap-2 text-sm"><div>بازبین: {relationName(review?.reviewer)}</div><div>درخواست: {faDate(review?.requestedAt)}</div><div>تصمیم: {faDate(review?.reviewedAt)}</div>{review?.comment ? <div>توضیح: {review.comment}</div> : null}</dl>
           {allowed && inStage ? <div className="mt-4 flex flex-wrap gap-2">{!review || review.status !== "PENDING" ? <Button size="sm" variant="outline" onClick={() => { mutations.requestReview.reset(); mutations.decideReview.reset(); setDialog({ type }); setComment(""); setReviewerId("") }}>درخواست بازبینی</Button> : <><Button size="sm" onClick={() => { mutations.requestReview.reset(); mutations.decideReview.reset(); setDialog({ type, reviewId: review.id, status: "APPROVED" }); setComment("") }}>تأیید</Button><Button size="sm" variant="destructive" onClick={() => { mutations.requestReview.reset(); mutations.decideReview.reset(); setDialog({ type, reviewId: review.id, status: "REJECTED" }); setComment("") }}>رد</Button></>}</div> : null}
-          {!inStage ? <p className="mt-4 rounded-xl bg-muted/50 p-3 text-xs leading-5 text-muted-foreground">این بخش پس از ورود مناقصه به مرحله «{type === "TECHNICAL" ? "بازبینی فنی" : "بازبینی تجاری"}» فعال می‌شود.</p> : !allowed ? <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 dark:bg-amber-950/20 dark:text-amber-200">برای اقدام، دسترسی «{permissionLabel}» لازم است.</p> : review?.status === "PENDING" ? <p className="mt-3 text-xs text-muted-foreground">درخواست ارسال شده و اکنون باید تأیید یا رد شود.</p> : null}
+          {!inStage ? <p className="mt-4 rounded-xl bg-muted/50 p-3 text-xs leading-5 text-muted-foreground">این بخش پس از ورود مناقصه به مرحله «{type === "TECHNICAL" ? "بازبینی فنی" : "بازبینی تجاری"}» فعال می‌شود.</p> : !allowed ? <p className="mt-4 rounded-xl bg-[var(--warning-light)] p-3 text-xs leading-5 text-[var(--warning-foreground)] dark:bg-[var(--warning-light)]/20 dark:text-[var(--warning-foreground)]">برای اقدام، دسترسی «{permissionLabel}» لازم است.</p> : review?.status === "PENDING" ? <p className="mt-3 text-xs text-muted-foreground">درخواست ارسال شده و اکنون باید تأیید یا رد شود.</p> : null}
         </article>
       })}</div>
     </FormSection>
@@ -1066,7 +1066,7 @@ function TenderWorkflowPanels({ tender, permissions }: { tender: Tender; permiss
       <form className="grid gap-3" onSubmit={async (e) => { e.preventDefault(); if (!dialog) return; try { if (dialog.reviewId && dialog.status) await mutations.decideReview.mutateAsync({ reviewId: dialog.reviewId, status: dialog.status, comment: comment || undefined, revision: tender.revision }); else await mutations.requestReview.mutateAsync({ type: dialog.type, reviewerId: reviewerId || undefined, comment: comment || undefined, revision: tender.revision }); setDialog(undefined) } catch { /* Mutation error is rendered below. */ } }}>
         {!dialog?.reviewId ? <label className="grid gap-1">بازبین<ScopedUserSelect value={reviewerId} onChange={(value) => setReviewerId(value || "")} ariaLabel="بازبین مناقصه" required /><span className="text-xs leading-5 text-muted-foreground">درخواست برای این فرد ثبت می‌شود و اعلان دریافت خواهد کرد.</span></label> : null}
         <FormField label="توضیح" required={dialog?.status === "REJECTED"} optional={dialog?.status !== "REJECTED"}>{(props) => <Textarea {...props} className="min-h-28" placeholder={dialog?.status === "REJECTED" ? "دلیل رد و اصلاحات موردنیاز را بنویسید" : "توضیح اختیاری برای بازبین یا نتیجه بررسی"} value={comment} onChange={(e) => setComment(e.target.value)} />}</FormField>
-        {mutations.requestReview.error || mutations.decideReview.error ? <p role="alert" className="text-sm text-destructive">{getApiErrorMessage(mutations.requestReview.error || mutations.decideReview.error, "ثبت بازبینی انجام نشد.")}</p> : null}
+        {mutations.requestReview.error || mutations.decideReview.error ? <p role="alert" className="text-sm text-[var(--destructive-foreground)]">{getApiErrorMessage(mutations.requestReview.error || mutations.decideReview.error, "ثبت بازبینی انجام نشد.")}</p> : null}
         <FormActions onCancel={() => setDialog(undefined)} pending={mutations.requestReview.isPending || mutations.decideReview.isPending} disabled={(!dialog?.reviewId && !reviewerId) || (dialog?.status === "REJECTED" && !comment.trim())} submitLabel={dialog?.reviewId ? "ثبت نتیجه بازبینی" : "ارسال درخواست بازبینی"} />
       </form>
     </ResponsiveModal>
@@ -1100,7 +1100,7 @@ function TenderWorkflowPanels({ tender, permissions }: { tender: Tender; permiss
         <FormField label="جمع‌بندی">{(props) => <Textarea {...props} value={qualification.qualificationSummary} onChange={(e) => setQualification({ ...qualification, qualificationSummary: e.target.value })} />}</FormField>
         {qualification.qualificationDecision === "CONDITIONAL_GO" ? <FormField label="شرایط ادامه" required>{(props) => <Textarea {...props} value={qualification.qualificationConditions} onChange={(e) => setQualification({ ...qualification, qualificationConditions: e.target.value })} />}</FormField> : null}
         {qualification.qualificationDecision === "NO_GO" || qualification.bidDecision === "NO_BID" ? <FormField label="دلیل تصمیم" required>{(props) => <Textarea {...props} value={qualification.decisionReason} onChange={(e) => setQualification({ ...qualification, decisionReason: e.target.value })} />}</FormField> : null}
-        {mutations.saveQualification.error ? <p role="alert" className="text-sm text-destructive">{getApiErrorMessage(mutations.saveQualification.error, "ذخیره ارزیابی انجام نشد.")}</p> : null}
+        {mutations.saveQualification.error ? <p role="alert" className="text-sm text-[var(--destructive-foreground)]">{getApiErrorMessage(mutations.saveQualification.error, "ذخیره ارزیابی انجام نشد.")}</p> : null}
         <FormActions onCancel={() => setQualificationOpen(false)} pending={mutations.saveQualification.isPending} submitLabel="ذخیره ارزیابی" />
       </form>
     </ResponsiveModal>
@@ -1223,7 +1223,7 @@ function Requirements({
                   <div className="flex flex-wrap items-center gap-2">
                     <b>{depth(r) ? "↳ " : ""}{r.title}</b>
                     {r.mandatory ? (
-                      <span className="rounded-full border border-destructive px-2 py-0.5 text-xs font-bold text-destructive">
+                      <span className="rounded-full border border-destructive px-2 py-0.5 text-xs font-bold text-[var(--destructive-foreground)]">
                         الزامی
                       </span>
                     ) : null}
@@ -1243,7 +1243,7 @@ function Requirements({
                     {r.task ? <button type="button" className="font-bold text-primary underline-offset-4 hover:underline" onClick={() => nav(`/tasks/${r.task!.id}`)}>کار: {r.task.title}</button> : <span>بدون کار متصل</span>}
                   </div>
                   {r.notes ? <p className="mt-2 text-sm text-muted-foreground">یادداشت: {r.notes}</p> : null}
-                  {r.blockedReason ? <p className="mt-2 rounded-lg bg-destructive/10 p-2 text-sm text-destructive">دلیل مسدودی: {r.blockedReason}</p> : null}
+                  {r.blockedReason ? <p className="mt-2 rounded-lg bg-destructive/10 p-2 text-sm text-[var(--destructive-foreground)]">دلیل مسدودی: {r.blockedReason}</p> : null}
                 </div>
                 {canManage ? (
                   <EntityRowActions
@@ -1406,7 +1406,7 @@ function Requirements({
           </FormField>
           <FormField label="یادداشت داخلی" description="برای هماهنگی داخلی تیم است و بخشی از پاسخ رسمی مناقصه محسوب نمی‌شود.">{(props) => <Textarea {...props} className="min-h-20" placeholder="نکات داخلی تیم درباره این الزام" value={form.notes || ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} />}</FormField>
           {form.status === "BLOCKED" ? <FormField label="دلیل مسدودی" required>{(props) => <Textarea {...props} value={form.blockedReason || ""} onChange={(e) => setForm({ ...form, blockedReason: e.target.value })} />}</FormField> : null}
-          {m.save.error ? <p role="alert" className="text-sm text-destructive">{getApiErrorMessage(m.save.error, "ثبت الزام انجام نشد. دوباره تلاش کنید.")}</p> : null}
+          {m.save.error ? <p role="alert" className="text-sm text-[var(--destructive-foreground)]">{getApiErrorMessage(m.save.error, "ثبت الزام انجام نشد. دوباره تلاش کنید.")}</p> : null}
           <FormActions onCancel={() => setEditing(undefined)} pending={m.save.isPending} disabled={!form.title.trim()} submitLabel="ذخیره الزام" />
         </form>
       </ResponsiveModal>
@@ -1477,7 +1477,7 @@ function Deliverables({
                 <div className="flex flex-wrap items-center gap-2">
                   <b>{d.label || relationName(d.document)}</b>
                   <span className="rounded-full border px-2 py-0.5 text-xs font-bold">{d.required ? "الزامی" : "اختیاری"}</span>
-                  {(() => { const complete = ["APPROVED", "ACTIVE"].includes(d.document?.status || "") && Boolean(d.document?.versions?.some((version) => version.attachmentId)); return <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${complete ? "text-emerald-700" : "text-amber-700"}`}>{complete ? "کامل" : "ناقص"}</span> })()}
+                  {(() => { const complete = ["APPROVED", "ACTIVE"].includes(d.document?.status || "") && Boolean(d.document?.versions?.some((version) => version.attachmentId)); return <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${complete ? "text-[var(--success)]" : "text-[var(--warning-foreground)]"}`}>{complete ? "کامل" : "ناقص"}</span> })()}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   سند فنی: {relationName(d.document)}
@@ -1570,7 +1570,7 @@ function Deliverables({
           <FormField label="عنوان تحویل" optional>{(props) => <Input {...props} value={label} onChange={(e) => setLabel(e.target.value)} />}</FormField>
           <label className="flex min-h-11 items-center gap-2"><Checkbox checked={required} onChange={(e) => setRequired(e.target.checked)} />قلم تحویلی الزامی است</label>
           {m.deliver.error ? (
-            <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
+            <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-[var(--destructive-foreground)]">
               {getApiErrorMessage(m.deliver.error, "اتصال سند فنی انجام نشد.")}
             </p>
           ) : null}

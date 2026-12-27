@@ -29,29 +29,27 @@ export function AppShell() {
     <SidebarProvider
       defaultOpen
       className={cn(
-        "bg-transparent",
-        usesContainedPageScroll ? "min-h-svh lg:h-svh lg:overflow-hidden" : "min-h-svh",
+        "min-h-dvh w-full min-w-0 overflow-x-clip bg-transparent",
+        usesContainedPageScroll ? "min-h-dvh lg:h-dvh lg:overflow-hidden" : "min-h-dvh",
       )}
       style={{
-        "--sidebar-width": "16rem",
-        "--sidebar-width-icon": "4.75rem",
+        "--sidebar-width": "280px",
+        "--sidebar-width-icon": "72px",
       } as React.CSSProperties}
     >
       <AppSidebar />
       <div data-page-scroll={usesContainedPageScroll ? "contained" : "natural"} className={cn(
-        "flex min-w-0 flex-1 flex-col overflow-hidden",
-        usesContainedPageScroll ? "min-h-svh lg:h-svh" : "min-h-svh",
+        "flex min-h-dvh min-w-0 flex-1 flex-col overflow-x-clip",
+        usesContainedPageScroll && "lg:h-dvh lg:min-h-0",
       )}>
         <AppHeader />
 
         <main className={cn(
-          "relative flex-1",
+          "relative min-w-0 flex-1",
           usesContainedPageScroll && "lg:min-h-0 lg:overflow-hidden",
         )}>
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-[var(--app-primary-soft)]/20 to-transparent" />
-
           <div className={cn(
-            "relative mx-auto w-full max-w-[var(--app-content-max-width)] px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8 xl:px-10",
+            "relative mx-auto w-full min-w-0 max-w-[var(--app-content-max-width)] px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8 xl:px-10",
             usesContainedPageScroll && "lg:h-full lg:min-h-0",
           )}>
             <Outlet />

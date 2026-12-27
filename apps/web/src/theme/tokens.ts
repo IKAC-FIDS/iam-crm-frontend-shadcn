@@ -5,7 +5,7 @@ import { appSpacing } from "./spacing"
 
 export const appTokens = {
   fonts: {
-    family: '"BYekan", Tahoma, Arial, sans-serif',
+    family: '"Vazirmatn", "BYekan", Tahoma, Arial, sans-serif',
   },
 
   colors: appColors,

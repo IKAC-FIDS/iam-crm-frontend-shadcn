@@ -42,8 +42,8 @@ export function ManualRecoveryLinkButton({ companyId, membershipId, fullName, di
         <p className="text-xs leading-6 text-muted-foreground">این لینک محرمانه است و پس از بستن پنجره نگهداری نمی‌شود.</p>
       </div> : <form className="grid gap-4" onSubmit={event => void submit(event)}>
         <p className="text-sm leading-7">لینک ۳۰ دقیقه‌ای برای تعیین رمز جدید صادر می‌شود؛ عضویت و نقش کاربر باقی می‌ماند و ایمیلی ارسال نمی‌شود. این اقدام با دلیل شما در سابقه ثبت خواهد شد.</p>
-        <p className="rounded-xl bg-amber-500/10 p-3 text-xs leading-6">پس از تغییر رمز، همه نشست‌های پرتال این حساب باطل می‌شوند. رمز جدید برای ورود به تمام شرکت‌های مرتبط با همین حساب استفاده خواهد شد.</p>
-        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+        <p className="rounded-xl bg-[var(--warning-light)] p-3 text-xs leading-6">پس از تغییر رمز، همه نشست‌های پرتال این حساب باطل می‌شوند. رمز جدید برای ورود به تمام شرکت‌های مرتبط با همین حساب استفاده خواهد شد.</p>
+        {error ? <p role="alert" className="text-sm text-[var(--destructive-foreground)]">{error}</p> : null}
         <div className="grid gap-2"><Label htmlFor={`recovery-reason-${membershipId}`}>دلیل بازیابی (الزامی)</Label><textarea id={`recovery-reason-${membershipId}`} required minLength={10} maxLength={1000} rows={3} disabled={pending} value={reason} onChange={event => setReason(event.target.value)} className="w-full rounded-xl border bg-background p-3 text-sm leading-6" placeholder="مثلاً: فراموشی رمز حساب خودم و نرسیدن ایمیل بازیابی" /></div>
         <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={pending} onClick={close}>انصراف</Button><Button type="submit" disabled={pending || reason.trim().length < 10}>{pending ? <Loader2 className="size-4 animate-spin" /> : null}صدور لینک بازیابی</Button></div>
       </form>}

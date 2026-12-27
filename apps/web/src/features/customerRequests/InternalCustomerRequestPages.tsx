@@ -397,7 +397,7 @@ export function CustomerRequestTypeEditorPage() {
                 loading={companies.isFetching || companySearch !== debouncedCompanySearch}
                 allowEmpty={false}
               />
-              {companies.isError ? <p role="alert" className="mt-2 text-sm text-destructive">جست‌وجوی شرکت‌ها انجام نشد.<Button type="button" variant="ghost" onClick={() => void companies.refetch()}>تلاش مجدد</Button></p> : null}
+              {companies.isError ? <p role="alert" className="mt-2 text-sm text-[var(--destructive-foreground)]">جست‌وجوی شرکت‌ها انجام نشد.<Button type="button" variant="ghost" onClick={() => void companies.refetch()}>تلاش مجدد</Button></p> : null}
               {companies.data && companies.data.meta.total > companies.data.data.length ? <p className="mt-2 text-xs text-muted-foreground">۱۰ نتیجهٔ اول نمایش داده می‌شود؛ برای یافتن شرکت، نام دقیق‌تری وارد کنید.</p> : null}
               <p className="mt-2 text-xs leading-6 text-muted-foreground">انتخاب یا حذف شرکت به‌صورت خودکار ذخیره می‌شود و دسترسی را به شرکت‌های منتخب محدود می‌کند.</p>
               <section className="mt-4 rounded-2xl border bg-muted/20 p-4" aria-label="شرکت‌های انتخاب‌شده">

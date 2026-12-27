@@ -8,7 +8,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="application-name" content="NESHANE OPERATION CENTER" />
     <meta name="description" content="NESHANE OPERATION CENTER" />
-    <meta name="theme-color" content="#1c1917" />
+    <meta name="theme-color" content="#eef1ef" />
+    <link rel="preload" href="/fonts/persian/vazirmatn.woff2" as="font" type="font/woff2" crossorigin />
     <title>NESHANE OPERATION CENTER</title>
     <script>
       (() => {
@@ -18,8 +19,12 @@
           const resolved = preference === "system"
             ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
             : preference;
+          document.documentElement.classList.remove("light", "dark");
           document.documentElement.classList.add(resolved);
           document.documentElement.style.colorScheme = resolved;
+          document.documentElement.dataset.theme = resolved;
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", resolved === "dark" ? "#0a1412" : "#eef1ef");
         } catch {
           document.documentElement.classList.add("light");
         }

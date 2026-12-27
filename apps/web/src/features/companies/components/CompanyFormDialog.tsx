@@ -733,7 +733,7 @@ export function CompanyFormDialog({
                   {errors.root?.server || submitError ? (
                     <div
                       role="alert"
-                      className="order-[99] rounded-2xl border border-[var(--destructive)]/20 bg-[var(--destructive-soft)] px-4 py-3 text-xs leading-6 text-[var(--destructive)]"
+                      className="order-[99] rounded-2xl border border-[var(--destructive)]/20 bg-[var(--destructive-soft)] px-4 py-3 text-xs leading-6 text-[var(--destructive-foreground)]"
                     >
                       {errors.root?.server?.message ??
                         getApiErrorMessage(submitError, text.submitError)}
@@ -832,14 +832,14 @@ function Field({
       >
         {label}
         {required ? (
-          <span className="ms-1 text-[var(--destructive)]">*</span>
+          <span className="ms-1 text-[var(--destructive-foreground)]">*</span>
         ) : null}
       </Label>
       {children}
       {error ? (
         <p
           id={htmlFor ? `${htmlFor}-error` : undefined}
-          className="text-xs text-[var(--destructive)]"
+          className="text-xs text-[var(--destructive-foreground)]"
         >
           {error}
         </p>

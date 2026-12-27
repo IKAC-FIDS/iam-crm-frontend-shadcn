@@ -157,7 +157,7 @@ export function MeetingEntityCard({
           mediaVersion={meeting.company?.logoObjectKey}
           fallbackIcon={<Building2 className="size-5" />}
           className="size-14 rounded-2xl text-lg"
-          imageClassName="bg-white object-contain p-1"
+          imageClassName="bg-[var(--app-surface)] object-contain p-1"
         />
       )}
       badges={badges}

@@ -74,7 +74,7 @@ export function MeetingActionsMenu({
                 size="sm"
                 className={
                   action.tone === "danger"
-                    ? "rounded-xl text-[var(--destructive)] hover:text-[var(--destructive)]"
+                    ? "rounded-xl text-[var(--destructive-foreground)] hover:text-[var(--destructive-foreground)]"
                     : "rounded-xl"
                 }
                 onClick={action.onClick}

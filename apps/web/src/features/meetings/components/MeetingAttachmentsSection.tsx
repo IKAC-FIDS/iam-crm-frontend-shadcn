@@ -211,7 +211,7 @@ export function MeetingAttachmentsSection({
                         <Button
                           size="icon"
                           variant="ghost"
-                          className="size-8 rounded-lg text-[var(--destructive)]"
+                          className="size-8 rounded-lg text-[var(--destructive-foreground)]"
                           aria-label={text.actions.deleteAttachment}
                           onClick={() => setDeleteTarget(item)}
                         >

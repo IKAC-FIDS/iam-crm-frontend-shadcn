@@ -290,7 +290,7 @@ export function OperationsCompanyList({
           >
             <MessageSquareText className="size-4" />
             {row.conversation.unreadCount ? (
-              <span className="absolute -end-1 -top-1 min-w-4 rounded-full bg-destructive px-1 text-[10px] text-white">
+              <span className="absolute -end-1 -top-1 min-w-4 rounded-full bg-[var(--destructive-foreground)] px-1 text-[10px] text-[var(--on-primary)]">
                 {row.conversation.unreadCount.toLocaleString("fa-IR")}
               </span>
             ) : null}

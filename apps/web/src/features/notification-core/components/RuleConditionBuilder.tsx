@@ -78,7 +78,7 @@ export function RuleConditionBuilder({
         </Button>
       </div>
       {hasNested ? (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+        <div className="rounded-xl border border-[var(--warning)]/25 bg-[var(--warning-light)] p-3 text-xs text-[var(--warning-foreground)]">
           این قانون دارای گروه‌های تو‌در‌تو است. ویرایش گروه‌های AND/OR از طریق
           API پشتیبانی می‌شود؛ برای جلوگیری از حذف ناخواسته، ابتدا شرایط را پاک
           یا با ساختار ساده جایگزین کنید.
@@ -215,7 +215,7 @@ export function RuleConditionBuilder({
               type="button"
               variant="ghost"
               size="icon"
-              className="self-end text-destructive"
+              className="self-end text-[var(--destructive-foreground)]"
               aria-label="حذف شرط"
               onClick={() =>
                 setLeaves(leaves.filter((_, itemIndex) => itemIndex !== index))

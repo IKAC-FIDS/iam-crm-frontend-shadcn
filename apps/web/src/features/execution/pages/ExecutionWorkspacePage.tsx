@@ -360,7 +360,7 @@ function BoardView({
             </span>
           ) : null}
           {activePipelines.length === 0 ? (
-            <span className="text-[var(--warning)]">
+            <span className="text-[var(--warning-foreground)]">
               پایپلاین غیرفعال است؛ ایجاد پرونده جدید ممکن نیست.
             </span>
           ) : null}

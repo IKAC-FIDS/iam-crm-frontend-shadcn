@@ -179,7 +179,7 @@ export function AccountSecurityPage() {
         <div className="flex flex-wrap gap-1">
           <Badge variant="outline">{r.credentialDeviceType || "نامشخص"}</Badge>
           {r.backedUp ? (
-            <Badge className="bg-emerald-100 text-emerald-700">
+            <Badge className="bg-[var(--success-soft)] text-[var(--success)]">
               پشتیبان‌گیری‌شده
             </Badge>
           ) : null}
@@ -193,7 +193,7 @@ export function AccountSecurityPage() {
         <Button
           variant="ghost"
           size="icon"
-          className="text-red-600"
+          className="text-[var(--destructive-foreground)]"
           disabled={removeKey.isPending}
           onClick={() => {
             if (
@@ -220,7 +220,7 @@ export function AccountSecurityPage() {
           <div>
             <b>{device(r.userAgent)}</b>
             {r.current ? (
-              <Badge className="me-2 bg-emerald-100 text-emerald-700">
+              <Badge className="me-2 bg-[var(--success-soft)] text-[var(--success)]">
                 نشست فعلی
               </Badge>
             ) : null}
@@ -260,7 +260,7 @@ export function AccountSecurityPage() {
         <Button
           variant="ghost"
           size="icon"
-          className="text-red-600"
+          className="text-[var(--destructive-foreground)]"
           disabled={revoke.isPending}
           onClick={() => {
             if (window.confirm("این نشست خاتمه یابد؟")) revoke.mutate(r.id)
@@ -359,7 +359,7 @@ export function AccountSecurityPage() {
           </div>
           <Button
             variant="outline"
-            className="mt-8 text-red-600"
+            className="mt-8 text-[var(--destructive-foreground)]"
             disabled={
               logoutOthers.isPending || (sessions.data?.length ?? 0) <= 1
             }
@@ -435,7 +435,7 @@ export function AccountSecurityPage() {
               onChange={(e) => setDeviceName(e.target.value)}
             />
           </label>
-          <div className="rounded-xl bg-blue-50 p-3 text-xs leading-6 text-blue-800">
+          <div className="rounded-xl bg-[var(--info-light)] p-3 text-xs leading-6 text-[var(--info)]">
             دامنه صفحه، RP ID سرور و Origin باید یکسان و اتصال HTTPS باشد.
             اطلاعات خصوصی اثر انگشت یا چهره به سرور ارسال نمی‌شود.
           </div>
@@ -540,7 +540,7 @@ function Empty({
 }
 function ErrorBox({ error }: { error: unknown }) {
   return (
-    <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+    <div className="rounded-2xl border border-[var(--destructive)]/25 bg-[var(--destructive-soft)] p-4 text-sm text-[var(--destructive-foreground)]">
       {getApiErrorMessage(error, "دریافت اطلاعات امنیتی انجام نشد.")}
     </div>
   )

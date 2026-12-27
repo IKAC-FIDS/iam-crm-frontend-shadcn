@@ -486,7 +486,7 @@ export function TechnicalForm({
         {errors.root?.message ? (
           <p
             role="alert"
-            className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive"
+            className="rounded-xl bg-destructive/10 p-3 text-sm text-[var(--destructive-foreground)]"
           >
             {errors.root.message}
           </p>
@@ -695,7 +695,7 @@ function DomainFields({
                   )}
                 />
                 {errors.resourceFile?.message ? (
-                  <span className="text-xs text-destructive">{errors.resourceFile.message}</span>
+                  <span className="text-xs text-[var(--destructive-foreground)]">{errors.resourceFile.message}</span>
                 ) : null}
                 <span className="text-xs font-normal leading-5 text-muted-foreground">
                   فایل پس از ذخیره مشخصات به همین منبع متصل می‌شود. اثر انگشت SHA-256 نیز به‌صورت خودکار در سرور محاسبه خواهد شد.
@@ -974,7 +974,7 @@ function Field({
     <label className={`grid gap-2 text-sm font-bold ${className || ""}`}>
       {label}
       {children}
-      {error ? <span className="text-xs text-destructive">{error}</span> : null}
+      {error ? <span className="text-xs text-[var(--destructive-foreground)]">{error}</span> : null}
     </label>
   )
 }

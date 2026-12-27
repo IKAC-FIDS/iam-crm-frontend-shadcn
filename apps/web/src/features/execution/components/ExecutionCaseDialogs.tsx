@@ -151,7 +151,7 @@ export function AssignExecutionCaseDialog({
           </NativeSelect>
         </DialogField>
         {!hasAssignment ? (
-          <p className="text-xs leading-6 text-[var(--warning)]">
+          <p className="text-xs leading-6 text-[var(--warning-foreground)]">
             حداقل یک تیم یا مسئول باید انتخاب شود.
           </p>
         ) : null}

@@ -119,7 +119,7 @@ export function ChangeCompanyOwnerDialog({
           />
 
           {mutation.isError ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-[var(--destructive-foreground)]">
               {getApiErrorMessage(mutation.error, "تغییر مالک شرکت انجام نشد.")}
             </p>
           ) : null}

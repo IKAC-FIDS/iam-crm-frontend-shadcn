@@ -79,7 +79,7 @@ function FormField({
         <p
           id={errorId}
           role="alert"
-          className="text-xs leading-5 text-destructive"
+          className="text-xs leading-5 text-[var(--destructive-foreground)]"
         >
           {error}
         </p>

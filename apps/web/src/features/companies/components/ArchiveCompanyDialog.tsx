@@ -50,7 +50,7 @@ export function ArchiveCompanyDialog({
                   "grid size-10 place-items-center rounded-2xl",
                   archived
                     ? "bg-[var(--app-primary-soft)] text-[var(--app-primary)]"
-                    : "bg-[var(--destructive-soft)] text-[var(--destructive)]",
+                    : "bg-[var(--destructive-soft)] text-[var(--destructive-foreground)]",
                 ].join(" ")}>
                   {archived ? (
                     <RefreshCcw className="size-4" />
@@ -118,7 +118,7 @@ export function ArchiveCompanyDialog({
               ) : (
                 <Button
                   type="button"
-                  className="rounded-xl bg-[var(--destructive)] text-white hover:bg-[var(--destructive)]/90"
+                  className="rounded-xl bg-[var(--destructive-foreground)] text-[var(--on-primary)] hover:bg-[var(--destructive-foreground)]/90"
                   disabled={archiveMutation.isPending}
                   onClick={() => setConfirmOpen(true)}
                 >

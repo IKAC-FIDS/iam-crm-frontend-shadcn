@@ -27,7 +27,7 @@ export function CustomerAccountState({ companyId, member, canActivate, onActivat
     <ResponsiveModal open={open} onClose={close} title="فعال‌سازی حساب مشتری" description={member.user.fullName} icon={ShieldCheck}>
       <form className="grid gap-4" onSubmit={event => void submit(event)}>
         <p className="text-sm leading-7">این عملیات فقط حساب کاربری را فعال می‌کند؛ رمز، نقش و وضعیت عضویت شرکت‌ها تغییر نمی‌کنند. پس از فعال‌سازی، ورود با رمز فعلی یا بازیابی رمز را انجام دهید.</p>
-        <p className="rounded-xl bg-amber-500/10 p-3 text-sm leading-7">حساب بین شرکت‌ها مشترک است؛ فعال‌سازی روی ورود به سایر شرکت‌هایی که این حساب در آن‌ها عضویت فعال دارد نیز اثر می‌گذارد.</p>
+        <p className="rounded-xl bg-[var(--warning-light)] p-3 text-sm leading-7">حساب بین شرکت‌ها مشترک است؛ فعال‌سازی روی ورود به سایر شرکت‌هایی که این حساب در آن‌ها عضویت فعال دارد نیز اثر می‌گذارد.</p>
         <div className="grid gap-2"><Label htmlFor={`account-activation-${member.id}`}>دلیل فعال‌سازی (الزامی)</Label><textarea id={`account-activation-${member.id}`} required minLength={10} maxLength={1000} rows={3} disabled={pending} value={reason} onChange={event => setReason(event.target.value)} className="w-full rounded-xl border bg-background p-3 text-sm leading-6" placeholder="دلیل فعال‌سازی مجدد حساب را وارد کنید" /></div>
         <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={pending} onClick={close}>انصراف</Button><Button type="submit" disabled={pending || reason.trim().length < 10}>{pending ? "در حال فعال‌سازی…" : "تأیید فعال‌سازی حساب"}</Button></div>
       </form>

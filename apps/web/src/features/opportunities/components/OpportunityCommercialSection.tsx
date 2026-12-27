@@ -741,7 +741,7 @@ function IconButton({
       size="icon"
       className={
         danger
-          ? "size-8 rounded-lg text-[var(--destructive)] [&_svg]:size-3.5"
+          ? "size-8 rounded-lg text-[var(--destructive-foreground)] [&_svg]:size-3.5"
           : "size-8 rounded-lg [&_svg]:size-3.5"
       }
       aria-label={label}

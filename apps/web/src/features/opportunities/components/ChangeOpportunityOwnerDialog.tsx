@@ -22,7 +22,7 @@ export function ChangeOpportunityOwnerDialog({ opportunity, open, onOpenChange, 
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent dir="rtl" className="max-w-md rounded-[24px]">
       <DialogHeader><div className="mb-2 grid size-10 place-items-center rounded-xl bg-[var(--app-primary-soft)] text-[var(--app-primary)]"><UserRoundCog className="size-5" /></div><DialogTitle>{text.dialogs.ownerTitle}</DialogTitle><DialogDescription>{text.dialogs.ownerDescription}</DialogDescription></DialogHeader>
-      {owners.isError ? <p className="rounded-xl border border-[var(--destructive)]/20 bg-[var(--destructive-soft)] p-3 text-xs text-[var(--destructive)]">{text.errors.ownerOptionsPermission}</p> : null}
+      {owners.isError ? <p className="rounded-xl border border-[var(--destructive)]/20 bg-[var(--destructive-soft)] p-3 text-xs text-[var(--destructive-foreground)]">{text.errors.ownerOptionsPermission}</p> : null}
       <select className="h-11 w-full rounded-xl border border-input bg-transparent px-3 text-sm" value={ownerId} disabled={owners.isLoading || owners.isError} onChange={(event) => setOwnerId(event.target.value)}><option value="">{text.fields.noOwner}</option>{options.map((owner) => <option key={owner.id} value={owner.id}>{owner.fullName}</option>)}</select>
       <DialogFooter className="sm:flex-row sm:justify-end"><Button variant="outline" className="rounded-xl" onClick={() => onOpenChange(false)}>{uiText.common.cancel}</Button><Button className="rounded-xl bg-[var(--app-primary)]" disabled={isPending || owners.isError} onClick={() => void onSubmit(ownerId || null)}>{isPending ? <Loader2 className="size-4 animate-spin" /> : null}{text.actions.save}</Button></DialogFooter>
     </DialogContent>

@@ -198,7 +198,7 @@ export function TechnicalAttachments({
           <FormField label="توضیحات" optional>
             {(props) => <Textarea {...props} value={description} onChange={(e) => setDescription(e.target.value)} />}
           </FormField>
-          {upload.isError ? <p role="alert" className="text-sm text-destructive">{getApiErrorMessage(upload.error, "بارگذاری فایل انجام نشد.")}</p> : null}
+          {upload.isError ? <p role="alert" className="text-sm text-[var(--destructive-foreground)]">{getApiErrorMessage(upload.error, "بارگذاری فایل انجام نشد.")}</p> : null}
           <FormActions onCancel={() => setOpen(false)} pending={upload.isPending} disabled={!file} submitLabel="بارگذاری" />
         </form>
       </ResponsiveModal>

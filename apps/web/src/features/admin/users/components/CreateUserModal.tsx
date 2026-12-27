@@ -191,7 +191,7 @@ export function CreateUserModal({
                     {errors[name] ? (
                       <p
                         id={`${id}-error`}
-                        className="mt-1 text-xs text-destructive"
+                        className="mt-1 text-xs text-[var(--destructive-foreground)]"
                       >
                         {errors[name]?.message}
                       </p>
@@ -206,7 +206,7 @@ export function CreateUserModal({
             تخصیص داده می‌شود.
           </p>
           {errors.root?.server ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-[var(--destructive-foreground)]">
               {errors.root.server.message}
             </p>
           ) : null}

@@ -69,12 +69,12 @@ export function ProductInventory({ product, canManage }: { product: Product; can
             {canManage ? <>
               <div className="flex items-start gap-2 rounded-xl bg-[var(--app-background)]/60 p-3 text-xs leading-6 text-muted-foreground"><AlertCircle className="mt-1 size-4 shrink-0" aria-hidden="true" /><p>مقدار جدید جایگزین موجودی قابل تخصیص می‌شود؛ رزروهای ثبت‌شده تغییری نمی‌کنند.</p></div>
               <div className="space-y-2">
-                <label htmlFor={`inventory-amount-${product.id}`} className="block text-sm font-medium">موجودی قابل تخصیص جدید <span className="text-destructive">*</span></label>
+                <label htmlFor={`inventory-amount-${product.id}`} className="block text-sm font-medium">موجودی قابل تخصیص جدید <span className="text-[var(--destructive-foreground)]">*</span></label>
                 <Input id={`inventory-amount-${product.id}`} type="number" dir="ltr" inputMode="decimal" min="0" step="1" required disabled={save.isPending} value={available} placeholder={String(inventory.data.available)} onChange={(event) => setAvailable(event.target.value)} className="h-11 rounded-xl text-start tabular-nums" aria-describedby={`inventory-difference-${product.id}`} />
                 <p id={`inventory-difference-${product.id}`} aria-live="polite" className="min-h-5 text-xs leading-5 text-muted-foreground">{difference === null ? "مقدار نهایی موجودی را وارد کنید، نه میزان افزایش یا کاهش." : difference === 0 ? "موجودی تغییری نخواهد کرد." : `${difference > 0 ? "افزایش" : "کاهش"} ${format(Math.abs(difference))} نسبت به موجودی فعلی`}</p>
               </div>
               <div className="space-y-2">
-                <label htmlFor={`inventory-reason-${product.id}`} className="block text-sm font-medium">علت اصلاح <span className="text-destructive">*</span></label>
+                <label htmlFor={`inventory-reason-${product.id}`} className="block text-sm font-medium">علت اصلاح <span className="text-[var(--destructive-foreground)]">*</span></label>
                 <textarea id={`inventory-reason-${product.id}`} required minLength={3} maxLength={1000} rows={3} disabled={save.isPending} value={reason} placeholder="مثلاً: ورود محموله جدید یا اصلاح پس از شمارش انبار" onChange={(event) => setReason(event.target.value)} className="w-full resize-y rounded-xl border border-input bg-transparent px-3 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50" />
               </div>
             </> : null}

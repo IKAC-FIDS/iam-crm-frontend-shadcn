@@ -96,7 +96,7 @@ export function EntityRowActions({
             size="sm"
             className={
               (action.variant || action.tone) === "danger"
-                ? "rounded-xl text-destructive hover:text-destructive"
+                ? "rounded-xl text-[var(--destructive-foreground)] hover:text-[var(--destructive-foreground)]"
                 : "rounded-xl"
             }
             disabled={action.disabled || action.loading || pending}
@@ -109,7 +109,7 @@ export function EntityRowActions({
           </Button>
         ))}
         {error && !confirm ? (
-          <span role="alert" className="max-w-52 text-xs whitespace-normal text-destructive">
+          <span role="alert" className="max-w-52 text-xs whitespace-normal text-[var(--destructive-foreground)]">
             {error}
           </span>
         ) : null}
@@ -143,7 +143,7 @@ export function EntityRowActions({
           size="icon-sm"
           className={
             (action.variant || action.tone) === "danger"
-              ? "shrink-0 rounded-xl text-destructive"
+              ? "shrink-0 rounded-xl text-[var(--destructive-foreground)]"
               : "shrink-0 rounded-xl text-[var(--app-primary)]"
           }
           aria-label={action.accessibleLabel || action.label}
@@ -193,7 +193,7 @@ export function EntityRowActions({
       {error && !confirm ? (
         <span
           role="alert"
-          className="max-w-52 text-xs whitespace-normal text-destructive"
+          className="max-w-52 text-xs whitespace-normal text-[var(--destructive-foreground)]"
         >
           {error}
         </span>

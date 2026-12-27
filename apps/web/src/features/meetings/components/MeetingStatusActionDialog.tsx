@@ -64,7 +64,7 @@ export function MeetingStatusActionDialog({
           <div
             className={`mb-3 grid size-11 place-items-center rounded-2xl ${
               isCancel
-                ? "bg-[var(--destructive-soft)] text-[var(--destructive)]"
+                ? "bg-[var(--destructive-soft)] text-[var(--destructive-foreground)]"
                 : "bg-[var(--success-light)] text-[var(--success)]"
             }`}
           >
@@ -102,7 +102,7 @@ export function MeetingStatusActionDialog({
             {uiText.common.cancel}
           </Button>
           <Button
-            className={`rounded-xl ${isCancel ? "bg-[var(--destructive)]" : "bg-[var(--success)]"}`}
+            className={`rounded-xl ${isCancel ? "bg-[var(--destructive-foreground)] text-[var(--on-primary)]" : "bg-[var(--success)] text-[var(--on-primary)]"}`}
             disabled={pending}
             onClick={() => void submit()}
           >

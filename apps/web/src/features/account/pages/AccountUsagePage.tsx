@@ -159,7 +159,7 @@ function UsageCard({ item }: { item: QuotaMetric }) {
   const warning = percent !== null && percent >= 80
   return (
     <article
-      className={`grid content-between gap-5 rounded-[var(--app-radius-card)] border bg-[var(--app-surface)] p-5 shadow-[var(--app-shadow-card)] ${danger ? "border-red-300" : warning ? "border-amber-300" : "border-[var(--app-divider)]"}`}
+      className={`grid content-between gap-5 rounded-[var(--app-radius-card)] border bg-[var(--app-surface)] p-5 shadow-[var(--app-shadow-card)] ${danger ? "border-[var(--destructive)]/25" : warning ? "border-[var(--warning)]/25" : "border-[var(--app-divider)]"}`}
     >
       <div>
         <div className="flex items-start justify-between gap-3">
@@ -178,9 +178,9 @@ function UsageCard({ item }: { item: QuotaMetric }) {
             variant="outline"
             className={
               danger
-                ? "border-red-200 bg-red-50 text-red-700"
+                ? "border-[var(--destructive)]/25 bg-[var(--destructive-soft)] text-[var(--destructive-foreground)]"
                 : warning
-                  ? "border-amber-200 bg-amber-50 text-amber-700"
+                  ? "border-[var(--warning)]/25 bg-[var(--warning-light)] text-[var(--warning-foreground)]"
                   : ""
             }
           >
@@ -201,7 +201,7 @@ function UsageCard({ item }: { item: QuotaMetric }) {
           </div>
           {percent !== null ? (
             <div
-              className={`text-sm font-bold ${danger ? "text-red-600" : warning ? "text-amber-600" : "text-[var(--app-primary)]"}`}
+              className={`text-sm font-bold ${danger ? "text-[var(--destructive-foreground)]" : warning ? "text-[var(--warning-foreground)]" : "text-[var(--app-primary)]"}`}
             >
               {new Intl.NumberFormat("fa-IR", {
                 maximumFractionDigits: 1,
@@ -215,7 +215,7 @@ function UsageCard({ item }: { item: QuotaMetric }) {
         {percent !== null ? (
           <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--app-background)]">
             <div
-              className={`h-full rounded-full transition-all ${danger ? "bg-red-500" : warning ? "bg-amber-500" : "bg-[var(--app-primary)]"}`}
+              className={`h-full rounded-full transition-all ${danger ? "bg-[var(--destructive)]" : warning ? "bg-[var(--warning)]" : "bg-[var(--app-primary)]"}`}
               style={{ width: `${percent}%` }}
             />
           </div>
@@ -266,7 +266,7 @@ export function AccountUsagePage() {
   const eventItems = metrics.filter((i) => !inventory.has(i.metric))
   if (!organizationId)
     return (
-      <div className="rounded-2xl border border-blue-200 bg-blue-50 p-6 text-sm text-blue-800">
+      <div className="rounded-2xl border border-[var(--info)]/25 bg-[var(--info-light)] p-6 text-sm text-[var(--info)]">
         برای مشاهده مصرف، ابتدا باید یک سازمان فعال انتخاب شده باشد.
       </div>
     )
@@ -310,7 +310,7 @@ export function AccountUsagePage() {
         />
       </section>
       {query.isError ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="rounded-2xl border border-[var(--destructive)]/25 bg-[var(--destructive-soft)] p-4 text-sm text-[var(--destructive-foreground)]">
           {getApiErrorMessage(
             query.error,
             "دریافت اطلاعات مصرف و سهمیه انجام نشد."
@@ -326,7 +326,7 @@ export function AccountUsagePage() {
         </div>
       ) : null}
       {nearLimit.length ? (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-800">
+        <div className="flex items-start gap-3 rounded-2xl border border-[var(--warning)]/25 bg-[var(--warning-light)] p-4 text-sm leading-7 text-[var(--warning-foreground)]">
           <AlertTriangle className="mt-1 size-5 shrink-0" />
           <div>
             <b>توجه به ظرفیت مصرف</b>

@@ -198,7 +198,7 @@ export function AttentionCenterPage() {
                   <Bell className="size-4" />
                   اعلان‌ها
                   {stats.unread > 0 ? (
-                    <span className="rounded-full bg-[var(--destructive)] px-1.5 text-xs text-white">
+                    <span className="rounded-full bg-[var(--destructive-foreground)] px-1.5 text-xs text-[var(--on-primary)]">
                       {stats.unread.toLocaleString("fa-IR")}
                     </span>
                   ) : null}
@@ -548,7 +548,7 @@ function FollowUpEntityCard({
           mediaVersion={item.company?.logoObjectKey}
           fallbackIcon={<Building2 className="size-5" />}
           className="size-14 rounded-2xl text-lg"
-          imageClassName="bg-white object-contain p-1"
+          imageClassName="bg-[var(--app-surface)] object-contain p-1"
         />
       )}
       badges={badges}

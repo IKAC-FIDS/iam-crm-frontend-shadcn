@@ -57,7 +57,7 @@ export function RequestFieldOptionsEditor({ field, onChange }: { field: FormFiel
         }}
         placeholder="جست‌وجو و انتخاب چند مورد" ariaLabel="انتخاب گزینه‌های کتابخانه" loading={query.isFetching} disabled={query.isFetching || query.isError} allowEmpty={false}
       />
-      {query.isError ? <p role="alert" className="text-sm text-destructive">دریافت کتابخانه انجام نشد یا مجوز آن را ندارید.<Button type="button" variant="ghost" onClick={() => void query.refetch()}>تلاش مجدد</Button></p> : null}
+      {query.isError ? <p role="alert" className="text-sm text-[var(--destructive-foreground)]">دریافت کتابخانه انجام نشد یا مجوز آن را ندارید.<Button type="button" variant="ghost" onClick={() => void query.refetch()}>تلاش مجدد</Button></p> : null}
       <Button type="button" variant="outline" disabled={!query.isSuccess || !available.length || available.length > 100} onClick={() => setOptions(available)}>استفاده از همهٔ موارد فعال ({available.length.toLocaleString("fa-IR")})</Button>
       {available.length > 100 ? <p className="text-xs text-muted-foreground">این کتابخانه بیش از ۱۰۰ مورد دارد؛ موارد موردنیاز را انتخاب کنید. انتخاب همه به‌صورت ناقص انجام نمی‌شود.</p> : null}
     </> : <Button type="button" variant="outline" disabled={options.length >= 100} onClick={() => setOptions([...options, { value: crypto.randomUUID(), label: "" }])}>افزودن گزینه</Button>}
@@ -68,7 +68,7 @@ export function RequestFieldOptionsEditor({ field, onChange }: { field: FormFiel
       </div>)}
     </div>
     {!options.length ? <p className="text-xs text-muted-foreground">هنوز گزینه‌ای اضافه نشده است.</p> : null}
-    {options.some(item => !item.label.trim()) ? <p role="alert" className="text-xs text-destructive">قبل از ذخیره، عنوان همهٔ گزینه‌ها را تکمیل کنید.</p> : null}
+    {options.some(item => !item.label.trim()) ? <p role="alert" className="text-xs text-[var(--destructive-foreground)]">قبل از ذخیره، عنوان همهٔ گزینه‌ها را تکمیل کنید.</p> : null}
     <p className="text-xs text-muted-foreground">{options.length.toLocaleString("fa-IR")} گزینه؛ تعداد انتخاب مشتری را نوع فیلد (انتخاب تکی یا چندگانه) تعیین می‌کند.</p>
   </section>
 }

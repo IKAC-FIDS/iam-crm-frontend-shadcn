@@ -140,7 +140,7 @@ export function PersonSocialDialog({
         >
           <FormDialogBody>
             {errors.root?.server?.message ? (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-sm text-[var(--destructive-foreground)]">
                 {errors.root.server.message}
               </p>
             ) : null}
@@ -223,7 +223,7 @@ export function PersonSocialDialog({
 }
 function InlineError({ message }: { message: string }) {
   return (
-    <p className="rounded-xl bg-[var(--destructive)]/5 p-3 text-xs text-[var(--destructive)]">
+    <p className="rounded-xl bg-[var(--destructive)]/5 p-3 text-xs text-[var(--destructive-foreground)]">
       {message}
     </p>
   )

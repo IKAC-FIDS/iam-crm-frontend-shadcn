@@ -6,7 +6,7 @@ import { SurfaceCard } from "./SurfaceCard"
 const toneClasses = {
   primary: "bg-[var(--app-primary-soft)] text-[var(--app-primary)]",
   success: "bg-[var(--success-light)] text-[var(--success)]",
-  warning: "bg-[var(--warning-light)] text-amber-700",
+  warning: "bg-[var(--warning-light)] text-[var(--warning-foreground)]",
   info: "bg-[var(--info-light)] text-[var(--info)]",
   neutral: "bg-muted text-muted-foreground",
 } as const

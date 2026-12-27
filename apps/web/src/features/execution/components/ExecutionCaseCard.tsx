@@ -80,7 +80,7 @@ export function ExecutionCaseCard({
           ) : null}
           <span className="flex flex-wrap items-center justify-between gap-2">
             <span
-              className={`inline-flex items-center gap-1 ${overdue ? "font-bold text-[var(--destructive)]" : ""}`}
+              className={`inline-flex items-center gap-1 ${overdue ? "font-bold text-[var(--destructive-foreground)]" : ""}`}
             >
               <CalendarClock className="size-3.5" />
               {item.dueAt

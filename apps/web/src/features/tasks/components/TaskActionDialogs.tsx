@@ -98,7 +98,7 @@ function CompleteDialog({
       onSubmit={submit}
     >
       {incompleteCount ? (
-        <div className="rounded-xl border border-[var(--destructive)]/25 bg-[var(--destructive-soft)] p-3 text-xs text-[var(--destructive)]">
+        <div className="rounded-xl border border-[var(--destructive)]/25 bg-[var(--destructive-soft)] p-3 text-xs text-[var(--destructive-foreground)]">
           {incompleteCount.toLocaleString("fa-IR")} زیرکار ناتمام باقی مانده
           است. ابتدا زیرکارها را بررسی کنید.
         </div>
@@ -539,7 +539,7 @@ function RescheduleDialog({
         <PersianDateTimePicker value={reminderAt} onChange={setReminderAt} />
       </Field>
       {invalidReminder ? (
-        <p className="text-xs text-[var(--destructive)]">
+        <p className="text-xs text-[var(--destructive-foreground)]">
           {text.validation.reminderBeforeDue}
         </p>
       ) : null}

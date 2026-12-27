@@ -13,6 +13,7 @@ type ThemeProviderProps = {
 
 type ThemeProviderState = {
   theme: Theme
+  resolvedTheme: ResolvedTheme
   setTheme: (theme: Theme) => void
 }
 
@@ -73,6 +74,10 @@ export function ThemeProvider({
 
     return defaultTheme
   })
+  const [resolvedSystemTheme, setResolvedSystemTheme] =
+    React.useState<ResolvedTheme>(() => getSystemTheme())
+  const resolvedTheme: ResolvedTheme =
+    theme === "system" ? resolvedSystemTheme : theme
 
   const setTheme = React.useCallback(
     (nextTheme: Theme) => {
@@ -82,11 +87,9 @@ export function ThemeProvider({
     [storageKey]
   )
 
-  const applyTheme = React.useCallback(
-    (nextTheme: Theme) => {
+  const applyResolvedTheme = React.useCallback(
+    (resolvedTheme: ResolvedTheme) => {
       const root = document.documentElement
-      const resolvedTheme =
-        nextTheme === "system" ? getSystemTheme() : nextTheme
       const restoreTransitions = disableTransitionOnChange
         ? disableTransitionsTemporarily()
         : null
@@ -94,6 +97,17 @@ export function ThemeProvider({
       root.classList.remove("light", "dark")
       root.classList.add(resolvedTheme)
       root.style.colorScheme = resolvedTheme
+      root.dataset.theme = resolvedTheme
+      const meta = document.querySelector('meta[name="theme-color"]')
+      if (meta) {
+        meta.setAttribute(
+          "content",
+          window
+            .getComputedStyle(root)
+            .getPropertyValue("--bg")
+            .trim()
+        )
+      }
 
       if (restoreTransitions) {
         restoreTransitions()
@@ -102,16 +116,18 @@ export function ThemeProvider({
     [disableTransitionOnChange]
   )
 
-  React.useEffect(() => {
-    applyTheme(theme)
+  React.useLayoutEffect(() => {
+    applyResolvedTheme(resolvedTheme)
+  }, [resolvedTheme, applyResolvedTheme])
 
+  React.useEffect(() => {
     if (theme !== "system") {
       return undefined
     }
 
     const mediaQuery = window.matchMedia(COLOR_SCHEME_QUERY)
     const handleChange = () => {
-      applyTheme("system")
+      setResolvedSystemTheme(getSystemTheme())
     }
 
     mediaQuery.addEventListener("change", handleChange)
@@ -119,7 +135,7 @@ export function ThemeProvider({
     return () => {
       mediaQuery.removeEventListener("change", handleChange)
     }
-  }, [theme, applyTheme])
+  }, [theme])
 
   React.useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {
@@ -149,9 +165,10 @@ export function ThemeProvider({
   const value = React.useMemo(
     () => ({
       theme,
+      resolvedTheme,
       setTheme,
     }),
-    [theme, setTheme]
+    [theme, resolvedTheme, setTheme]
   )
 
   return (

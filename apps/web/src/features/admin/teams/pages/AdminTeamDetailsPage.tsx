@@ -461,7 +461,7 @@ export function AdminTeamDetailsPage() {
                 </Button>
               </div>
               {!team.isActive ? (
-                <p className="mt-3 text-xs text-amber-700">
+                <p className="mt-3 text-xs text-[var(--warning-foreground)]">
                   برای افزودن عضو، ابتدا تیم را فعال کنید.
                 </p>
               ) : null}

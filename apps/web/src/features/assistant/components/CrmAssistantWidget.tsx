@@ -195,8 +195,8 @@ export function CrmAssistantWidget() {
   return (
     <>
       <div className="fixed bottom-[max(6.5rem,calc(env(safe-area-inset-bottom)+6.5rem))] left-5 z-50 isolate sm:bottom-28 sm:left-6">
-        <span aria-hidden="true" className="absolute -inset-1 rounded-full bg-[conic-gradient(from_0deg,#2563eb,#22d3ee,#a855f7,#f43f5e,#f59e0b,#22c55e,#2563eb)] opacity-80 blur-sm animate-[spin_3s_linear_infinite] motion-reduce:animate-none" />
-        <span aria-hidden="true" className="absolute -inset-[2px] rounded-full bg-[conic-gradient(from_0deg,#2563eb,#22d3ee,#a855f7,#f43f5e,#f59e0b,#22c55e,#2563eb)] animate-[spin_3s_linear_infinite] motion-reduce:animate-none" />
+        <span aria-hidden="true" className="absolute -inset-1 rounded-full bg-[conic-gradient(from_0deg,var(--primary),var(--accent),var(--warning),var(--destructive),var(--info),var(--primary))] opacity-80 blur-sm animate-[spin_3s_linear_infinite] motion-reduce:animate-none" />
+        <span aria-hidden="true" className="absolute -inset-[2px] rounded-full bg-[conic-gradient(from_0deg,var(--primary),var(--accent),var(--warning),var(--destructive),var(--info),var(--primary))] animate-[spin_3s_linear_infinite] motion-reduce:animate-none" />
         <Button
           type="button"
           size="icon"
@@ -206,7 +206,7 @@ export function CrmAssistantWidget() {
           aria-haspopup="dialog"
         >
           <Bot className="size-3.5 sm:size-4" strokeWidth={2.4} aria-hidden="true" />
-          {history.length > 0 ? <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-emerald-400 ring-2 ring-background" aria-hidden="true" /> : null}
+          {history.length > 0 ? <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-[var(--success)] ring-2 ring-background" aria-hidden="true" /> : null}
         </Button>
       </div>
 
@@ -250,7 +250,7 @@ export function CrmAssistantWidget() {
                           return <div key={action.token} className="rounded-xl border border-primary/25 bg-primary/[0.06] p-3">
                             <p className="font-bold">{action.title}</p><p className="mt-1 text-xs leading-6 text-muted-foreground">{action.description}</p>
                             <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">{action.fields.map((field) => <div key={`${field.label}-${field.value}`} className="flex gap-2"><dt className="text-muted-foreground">{field.label}:</dt><dd className="truncate font-medium">{field.value}</dd></div>)}</dl>
-                            {state?.status === 'confirmed' ? <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="size-4" />{state.result.message}<Button type="button" size="sm" variant="outline" onClick={() => window.location.assign(state.result.entity.href)}>مشاهده<ExternalLink className="size-3.5" /></Button></div>
+                            {state?.status === 'confirmed' ? <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-[var(--success)] dark:text-[var(--success)]"><CheckCircle2 className="size-4" />{state.result.message}<Button type="button" size="sm" variant="outline" onClick={() => window.location.assign(state.result.entity.href)}>مشاهده<ExternalLink className="size-3.5" /></Button></div>
                               : state?.status === 'cancelled' ? <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><X className="size-4" /> عملیات لغو شد.</p>
                               : <div className="mt-3 flex gap-2"><Button type="button" size="sm" onClick={() => setSelectedAction(action)}>بررسی و اجرا</Button><Button type="button" size="sm" variant="ghost" onClick={() => setActionStates((current) => ({ ...current, [action.token]: { status: 'cancelled' } }))}>انصراف</Button></div>}
                           </div>
@@ -260,7 +260,7 @@ export function CrmAssistantWidget() {
                   </Card>
                 ))}
                 {mutation.isPending ? <Card className="me-auto ms-0 max-w-[95%]"><CardContent className="flex items-center gap-3 p-4 text-sm text-muted-foreground"><Bot className="size-4 animate-pulse text-primary" />در حال بررسی اطلاعات CRM…</CardContent></Card> : null}
-                {mutation.isError ? <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{getApiErrorMessage(mutation.error, 'دریافت پاسخ ممکن نشد.')}</p> : null}
+                {mutation.isError ? <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-[var(--destructive-foreground)]">{getApiErrorMessage(mutation.error, 'دریافت پاسخ ممکن نشد.')}</p> : null}
               </div>
             )}
           </div>
@@ -275,7 +275,7 @@ export function CrmAssistantWidget() {
       </Dialog>
 
       <ConfirmDialog open={Boolean(selectedAction)} onOpenChange={(next) => { if (!next && !confirmMutation.isPending) setSelectedAction(null) }} title={selectedAction ? `تأیید ${selectedAction.title}` : 'تأیید عملیات'} description="پس از تأیید، این تغییر واقعاً در CRM ثبت می‌شود." confirmLabel="تأیید و اجرا" tone="primary" isPending={confirmMutation.isPending} onConfirm={() => { if (selectedAction) confirmMutation.mutate(selectedAction) }}>
-        {selectedAction ? <dl className="space-y-2 rounded-xl border p-3 text-sm">{selectedAction.fields.map((field) => <div key={`${field.label}-${field.value}`} className="flex justify-between gap-4"><dt className="text-muted-foreground">{field.label}</dt><dd className="text-start font-medium">{field.value}</dd></div>)}{confirmMutation.isError ? <div role="alert" className="pt-2 text-destructive">{getApiErrorMessage(confirmMutation.error, 'اجرای عملیات ممکن نشد.')}</div> : null}</dl> : null}
+        {selectedAction ? <dl className="space-y-2 rounded-xl border p-3 text-sm">{selectedAction.fields.map((field) => <div key={`${field.label}-${field.value}`} className="flex justify-between gap-4"><dt className="text-muted-foreground">{field.label}</dt><dd className="text-start font-medium">{field.value}</dd></div>)}{confirmMutation.isError ? <div role="alert" className="pt-2 text-[var(--destructive-foreground)]">{getApiErrorMessage(confirmMutation.error, 'اجرای عملیات ممکن نشد.')}</div> : null}</dl> : null}
       </ConfirmDialog>
     </>
   )

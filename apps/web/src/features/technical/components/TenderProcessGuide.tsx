@@ -67,10 +67,10 @@ export function TenderProcessGuide({ tender }: { tender: Tender }) {
         {processSteps.map((step, index) => {
           const current = index === currentStep
           const complete = !cancelled && (index < currentStep || tender.status === "ARCHIVED")
-          return <li key={step.title} className={`rounded-2xl border p-4 ${current ? "border-primary bg-primary/5 ring-1 ring-primary/20" : complete ? "border-emerald-200 bg-emerald-50/40 dark:bg-emerald-950/10" : "bg-background"}`}>
+          return <li key={step.title} className={`rounded-2xl border p-4 ${current ? "border-primary bg-primary/5 ring-1 ring-primary/20" : complete ? "border-[var(--success)]/25 bg-[var(--success-soft)]/40 dark:bg-[var(--success-soft)]" : "bg-background"}`}>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-muted-foreground">گام {(index + 1).toLocaleString("fa-IR")}</span>
-              {current ? <Clock3 className="size-4 text-primary" aria-label="مرحله فعلی" /> : complete ? <CheckCircle2 className="size-4 text-emerald-600" aria-label="انجام‌شده" /> : <Circle className="size-4 text-muted-foreground" aria-label="در انتظار" />}
+              {current ? <Clock3 className="size-4 text-primary" aria-label="مرحله فعلی" /> : complete ? <CheckCircle2 className="size-4 text-[var(--success)]" aria-label="انجام‌شده" /> : <Circle className="size-4 text-muted-foreground" aria-label="در انتظار" />}
             </div>
             <h3 className="mt-2 text-sm font-black">{step.title}</h3>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">{step.description}</p>

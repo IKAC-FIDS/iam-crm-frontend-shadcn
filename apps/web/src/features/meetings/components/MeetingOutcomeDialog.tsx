@@ -70,7 +70,7 @@ export function MeetingOutcomeDialog({
           <Button variant="outline" className="rounded-xl" disabled={updateOutcome.isPending} onClick={() => onOpenChange(false)}>
             {uiText.common.cancel}
           </Button>
-          <Button className="rounded-xl bg-[var(--success)]" disabled={updateOutcome.isPending} onClick={() => void submit()}>
+          <Button className="rounded-xl bg-[var(--success)] text-[var(--on-primary)]" disabled={updateOutcome.isPending} onClick={() => void submit()}>
             {updateOutcome.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
             {text.actions.saveOutcome}
           </Button>

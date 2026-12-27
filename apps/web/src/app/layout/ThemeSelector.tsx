@@ -13,8 +13,12 @@ import { useTheme, type Theme } from "@/components/theme-provider"
 import { uiText } from "@/config/uiText"
 
 export function ThemeSelector() {
-  const { theme, setTheme } = useTheme()
-  const Icon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor
+  const { theme, resolvedTheme, setTheme } = useTheme()
+  const isDark = resolvedTheme === "dark"
+  const Icon = isDark ? Sun : Moon
+  const actionLabel = isDark
+    ? uiText.common.theme.switchToLight
+    : uiText.common.theme.switchToDark
 
   return (
     <DropdownMenu>
@@ -22,14 +26,15 @@ export function ThemeSelector() {
         render={
           <Button
             type="button"
-            variant="ghost"
-            size="icon"
-            className="rounded-xl"
-            aria-label={uiText.common.theme.label}
+            variant="outline"
+            className="h-10 gap-2 rounded-xl border-[var(--app-divider)] bg-[var(--app-surface)] px-3 text-xs font-medium text-[var(--app-heading)] hover:bg-[var(--app-surface-soft)]"
+            aria-label={actionLabel}
+            title={uiText.common.theme.label}
           />
         }
       >
-        <Icon aria-hidden="true" />
+        <Icon className="size-4" strokeWidth={1.65} aria-hidden="true" />
+        <span>{actionLabel}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" dir="rtl" className="w-52">
         <DropdownMenuRadioGroup
@@ -38,15 +43,15 @@ export function ThemeSelector() {
           onValueChange={(value) => setTheme(value as Theme)}
         >
           <DropdownMenuRadioItem value="light">
-            <Sun aria-hidden="true" />
+            <Sun strokeWidth={1.65} aria-hidden="true" />
             {uiText.common.theme.light}
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="dark">
-            <Moon aria-hidden="true" />
+            <Moon strokeWidth={1.65} aria-hidden="true" />
             {uiText.common.theme.dark}
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="system">
-            <Monitor aria-hidden="true" />
+            <Monitor strokeWidth={1.65} aria-hidden="true" />
             {uiText.common.theme.system}
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>

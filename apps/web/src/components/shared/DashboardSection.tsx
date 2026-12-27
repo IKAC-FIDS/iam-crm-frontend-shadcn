@@ -8,7 +8,7 @@ type DashboardSectionTone = "default" | "primary" | "warning"
 const toneClasses: Record<DashboardSectionTone, string> = {
   default: "bg-[var(--app-primary-soft)] text-[var(--app-primary)]",
   primary: "bg-[var(--app-primary)] text-[var(--app-on-primary)]",
-  warning: "bg-[var(--warning-light)] text-amber-700",
+  warning: "bg-[var(--warning-light)] text-[var(--warning-foreground)]",
 }
 
 export function DashboardSection({

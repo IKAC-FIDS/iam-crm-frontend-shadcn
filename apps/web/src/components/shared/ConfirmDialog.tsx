@@ -57,7 +57,7 @@ export function ConfirmDialog({
             className={[
               "mb-3 grid size-11 place-items-center rounded-2xl",
               tone === "danger"
-                ? "bg-[var(--destructive-soft)] text-[var(--destructive)]"
+                ? "bg-[var(--destructive-soft)] text-[var(--destructive-foreground)]"
                 : "bg-[var(--app-primary-soft)] text-[var(--app-primary)]",
             ].join(" ")}
           >
@@ -93,7 +93,7 @@ export function ConfirmDialog({
             className={[
               "rounded-xl",
               tone === "danger"
-                ? "bg-[var(--destructive)] text-white hover:bg-[var(--destructive)]/90"
+                ? "bg-[var(--destructive-foreground)] text-[var(--on-primary)] hover:bg-[var(--destructive-foreground)]/90"
                 : "bg-[var(--app-primary)] text-[var(--app-on-primary)] hover:bg-[var(--app-primary-hover)]",
             ].join(" ")}
             disabled={isPending || confirmDisabled}

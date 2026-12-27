@@ -71,7 +71,7 @@ export function TaskList({ tasks, pinnedTasks = [], canCreate, canUpdate, canAss
         label: text.table.dueAt,
         value: task.dueAt ? formatJalaliDateTime(task.dueAt) : text.labels.noDueDate,
         icon: CalendarClock,
-        className: isTaskOverdue(task) ? "text-[var(--destructive)]" : undefined,
+        className: isTaskOverdue(task) ? "text-[var(--destructive-foreground)]" : undefined,
       },
     ]
     if (task.reminderAt) {
@@ -102,7 +102,7 @@ export function TaskList({ tasks, pinnedTasks = [], canCreate, canUpdate, canAss
       ariaLabel={`کار: ${task.title}`}
       accentColor={taskAccentColor(task.status)}
       onClick={() => navigate(`/tasks/${task.id}`)}
-      logo={<IdentityAvatar name={companyName} mediaPath={task.company?.id ? `/companies/${task.company.id}/logo` : null} hasMedia={Boolean(task.company?.logoObjectKey)} mediaVersion={task.company?.logoObjectKey} fallbackIcon={<Building2 className="size-5" />} className="size-14 rounded-2xl text-lg" imageClassName="object-contain bg-white p-1" />}
+      logo={<IdentityAvatar name={companyName} mediaPath={task.company?.id ? `/companies/${task.company.id}/logo` : null} hasMedia={Boolean(task.company?.logoObjectKey)} mediaVersion={task.company?.logoObjectKey} fallbackIcon={<Building2 className="size-5" />} className="size-14 rounded-2xl text-lg" imageClassName="object-contain bg-[var(--app-surface)] p-1" />}
       badges={badges}
       owner={task.assignedTo ? {
         name: assigneeName,

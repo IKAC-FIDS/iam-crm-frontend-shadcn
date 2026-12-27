@@ -337,7 +337,7 @@ function CustomerRequestOperationsPanel({
                 />
               )}
             </FormField> : null}
-            {assignees.isError && canAssign && (assignmentMode === "TEAM" || assignmentMode === "USER") ? <p role="alert" className="text-sm text-destructive sm:col-span-2">دریافت فهرست مسئول‌ها ناموفق بود.<Button type="button" variant="ghost" onClick={() => void assignees.refetch()}>تلاش مجدد</Button></p> : null}
+            {assignees.isError && canAssign && (assignmentMode === "TEAM" || assignmentMode === "USER") ? <p role="alert" className="text-sm text-[var(--destructive-foreground)] sm:col-span-2">دریافت فهرست مسئول‌ها ناموفق بود.<Button type="button" variant="ghost" onClick={() => void assignees.refetch()}>تلاش مجدد</Button></p> : null}
             <FormField
               label="توضیح داخلی بررسی و ارجاع"
               optional

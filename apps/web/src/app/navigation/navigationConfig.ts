@@ -1,16 +1,18 @@
 import type { LucideIcon } from "lucide-react"
-import { CircleUserRound, LayoutDashboard, ListChecks } from "lucide-react"
+import { FolderOpen, ListChecks } from "lucide-react"
 
 import type { AuthUser } from "@/store/authStore"
+import { uiText } from "@/config/uiText"
 
 import { getVisibleMenuRoutes } from "./routeNavigation"
 import type { AppMenuRoute } from "./routeRegistry"
-
-export interface NavigationSection {
-  id: string
-  label: string
-  routes: NavigationDestination[]
-}
+import {
+  portalAccountRouteIds,
+  portalHomeRouteId,
+  portalSectionDefinitions,
+  portalUtilityRouteId,
+  portalWorkspaceRouteIds,
+} from "./portalSections"
 
 export interface NavigationQuickAction {
   id: string
@@ -36,19 +38,32 @@ export interface NavigationLinkItem {
   route: NavigationDestination
 }
 
-export interface NavigationFlyoutItem {
+export interface NavigationSection {
   id: string
-  kind: "flyout"
   label: string
-  description: string
   icon: LucideIcon
-  sections: NavigationSection[]
+  routes: NavigationDestination[]
 }
 
-export type NavigationItem = NavigationLinkItem | NavigationFlyoutItem
+export interface PortalNavigation {
+  home: NavigationLinkItem | null
+  workspace: NavigationLinkItem[]
+  sections: NavigationSection[]
+  notifications: NavigationDestination | null
+  account: NavigationDestination[]
+  labels: {
+    workspace: string
+    portalSections: string
+    account: string
+    portalTitle: string
+    portalSubtitle: string
+    notifications: string
+  }
+}
 
 const routeDescriptions: Record<string, string> = {
   "operations-workspace": "مرکز کارهای روزانه فروش",
+  "customer-requests": "درخواست‌های ثبت‌شده مشتریان",
   companies: "مدیریت حساب‌های مشتری",
   opportunities: "پیگیری چرخه و مراحل فروش",
   tasks: "اقدام‌ها و کارهای روزانه",
@@ -76,55 +91,9 @@ const routeDescriptions: Record<string, string> = {
   "account-leave": "درخواست‌ها و سوابق مرخصی",
   "account-security": "رمز عبور، Passkey و نشست‌ها",
   "account-usage": "مصرف منابع و سهمیه‌ها",
+  collaboration: "گفتگوها و فضای همکاری تیمی",
+  dashboard: "نمای کلی شاخص‌ها و فعالیت‌ها",
 }
-
-const workspaceSections = [
-  {
-    id: "sales",
-    label: "فروش و ارتباط با مشتری",
-    routeIds: ["companies", "opportunities", "people", "activities", "reports"],
-  },
-  {
-    id: "planning",
-    label: "برنامه‌ریزی و پیگیری",
-    routeIds: ["tasks", "meetings", "follow-ups", "notifications"],
-  },
-  {
-    id: "technical",
-    label: "مرکز فنی",
-    routeIds: ["execution", "technical-library"],
-  },
-  {
-    id: "workforce",
-    label: "کارکرد و منابع انسانی",
-    routeIds: [
-      "admin-timesheets",
-      "admin-timesheet-reports",
-      "admin-work-schedules",
-    ],
-  },
-  {
-    id: "organization",
-    label: "سازمان و دسترسی‌ها",
-    routeIds: [
-      "admin-users",
-      "admin-teams",
-      "admin-permissions",
-      "admin-audit-logs",
-    ],
-  },
-  {
-    id: "configuration",
-    label: "تنظیمات و داده‌های پایه",
-    routeIds: [
-      "admin-libraries",
-      "admin-pipeline",
-      "admin-execution-pipelines",
-      "admin-exchange-rates",
-      "admin-notifications",
-    ],
-  },
-] as const
 
 export function getNavigationRouteDescription(routeId: string) {
   return routeDescriptions[routeId] ?? "ورود به این بخش"
@@ -134,82 +103,84 @@ function withPresentation(route: AppMenuRoute): NavigationDestination {
   return { ...route, description: getNavigationRouteDescription(route.id) }
 }
 
-function createSections(routes: AppMenuRoute[]) {
-  const assignedIds = new Set(
-    workspaceSections.flatMap((section) => section.routeIds)
-  )
-  const sections = workspaceSections
-    .map((section) => ({
-      id: section.id,
-      label: section.label,
-      routes: section.routeIds
-        .map((id) => routes.find((route) => route.id === id))
-        .filter((route): route is AppMenuRoute => Boolean(route)),
-    }))
-    .filter((section) => section.routes.length > 0)
-  const otherRoutes = routes.filter(
-    (route) => !assignedIds.has(route.id as never)
-  )
-
-  return otherRoutes.length
-    ? [
-        ...sections,
-        { id: "other", label: "سایر بخش‌ها", routes: otherRoutes },
-      ].map((section) => ({
-        ...section,
-        routes: section.routes.map(withPresentation),
-      }))
-    : sections.map((section) => ({
-        ...section,
-        routes: section.routes.map(withPresentation),
-      }))
-}
-
-export function getNavigationItems(
-  user: AuthUser | null | undefined
-): NavigationItem[] {
-  const routes = getVisibleMenuRoutes(user)
-  const topLevelRoutes = routes.filter((route) => route.group === null)
-  const workspaceRoutes = routes.filter(
-    (route) => route.group === "operations" || route.group === "management"
-  )
-  const accountRoutes = routes.filter((route) => route.group === "account")
-  const items: NavigationItem[] = topLevelRoutes.map((route) => ({
+function toLinkItem(route: AppMenuRoute): NavigationLinkItem {
+  return {
     id: route.id,
     kind: "link",
     label: route.label,
     description: getNavigationRouteDescription(route.id),
-    icon: route.icon ?? LayoutDashboard,
+    icon: route.icon ?? ListChecks,
     route: withPresentation(route),
-  }))
+  }
+}
 
-  if (workspaceRoutes.length) {
-    items.push({
-      id: "workspace",
-      kind: "flyout",
-      label: "عملیات و مدیریت",
-      description: "فروش، پیگیری، مرکز فنی و مدیریت سازمان",
-      icon: ListChecks,
-      sections: createSections(workspaceRoutes),
+function pickRoutes(
+  visibleRoutes: readonly AppMenuRoute[],
+  ids: readonly string[]
+) {
+  const byId = new Map(visibleRoutes.map((route) => [route.id, route]))
+  return ids
+    .map((id) => byId.get(id))
+    .filter((route): route is AppMenuRoute => Boolean(route))
+}
+
+export function getNavigationMenu(
+  user: AuthUser | null | undefined
+): PortalNavigation {
+  const routes = getVisibleMenuRoutes(user)
+
+  const homeRoute = pickRoutes(routes, [portalHomeRouteId])[0]
+  const home = homeRoute ? toLinkItem(homeRoute) : null
+  const workspace = pickRoutes(routes, portalWorkspaceRouteIds).map(toLinkItem)
+  const notifications =
+    pickRoutes(routes, [portalUtilityRouteId])[0] ?? null
+  const account = pickRoutes(routes, portalAccountRouteIds).map(
+    withPresentation
+  )
+
+  const assignedIds = new Set<string>([
+    portalHomeRouteId,
+    ...portalWorkspaceRouteIds,
+    portalUtilityRouteId,
+    ...portalAccountRouteIds,
+    ...portalSectionDefinitions.flatMap((section) => [...section.routeIds]),
+  ])
+
+  const sections: NavigationSection[] = portalSectionDefinitions
+    .map((section) => ({
+      id: section.id,
+      label: section.label,
+      icon: section.icon,
+      routes: pickRoutes(routes, section.routeIds).map(withPresentation),
+    }))
+    .filter((section) => section.routes.length > 0)
+
+  const otherRoutes = routes
+    .filter((route) => !assignedIds.has(route.id))
+    .map(withPresentation)
+
+  if (otherRoutes.length > 0) {
+    sections.push({
+      id: "other",
+      label: uiText.navigation.groups.other,
+      icon: FolderOpen,
+      routes: otherRoutes,
     })
   }
 
-  if (accountRoutes.length) {
-    items.push({
-      id: "account",
-      kind: "flyout",
-      label: "حساب کاربری",
-      description: "کارکرد، مرخصی، امنیت و تنظیمات شخصی",
-      icon: CircleUserRound,
-      sections: [
-        {
-          id: "account",
-          label: "حساب کاربری",
-          routes: accountRoutes.map(withPresentation),
-        },
-      ],
-    })
+  return {
+    home,
+    workspace,
+    sections,
+    notifications: notifications ? withPresentation(notifications) : null,
+    account,
+    labels: {
+      workspace: uiText.navigation.workspaceLabel,
+      portalSections: uiText.navigation.portalSectionsLabel,
+      account: uiText.navigation.accountLabel,
+      portalTitle: uiText.navigation.portalTitle,
+      portalSubtitle: uiText.navigation.portalSubtitle,
+      notifications: uiText.common.notifications,
+    },
   }
-
-  return items
 }

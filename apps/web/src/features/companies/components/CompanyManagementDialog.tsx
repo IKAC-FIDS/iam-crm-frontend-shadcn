@@ -153,7 +153,7 @@ export function CompanyManagementDialog({
                 {company.archivedAt ? (
                   <RefreshCcw className="size-4 text-[var(--app-primary)]" />
                 ) : (
-                  <Archive className="size-4 text-[var(--destructive)]" />
+                  <Archive className="size-4 text-[var(--destructive-foreground)]" />
                 )}
                 <h3 className="text-sm font-bold text-[var(--app-heading)]">
                   {company.archivedAt ? text.archived : text.active}
@@ -182,7 +182,7 @@ export function CompanyManagementDialog({
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-fit rounded-xl border-[var(--destructive)]/30 text-[var(--destructive)] hover:bg-[var(--destructive-soft)]"
+                    className="w-fit rounded-xl border-[var(--destructive)]/30 text-[var(--destructive-foreground)] hover:bg-[var(--destructive-soft)]"
                     onClick={() => setArchiveConfirmOpen(true)}
                   >
                     <Archive className="size-4" />

@@ -65,7 +65,7 @@ export function InvitationDeliveryPanel({ invitations, api, canManage, enabled, 
       return <div key={invitation.id} className="grid gap-3 rounded-xl border p-4">
         <div className="flex flex-wrap items-center gap-2"><span dir="ltr" className="break-all text-sm">{invitation.normalizedEmail}</span><StatusBadge tone={status === "PENDING" ? "info" : "neutral"}>{labels[status]}</StatusBadge><span className="text-xs text-muted-foreground">{invitation.role === "CUSTOMER_ADMIN" ? "مدیر پرتال" : "کاربر پرتال"}</span></div>
         <p className="text-xs text-muted-foreground">اعتبار تا: {expiredAt(invitation.expiresAt)} — {emailLabels[invitation.emailDispatchStatus ?? "NOT_SENT"]}</p>
-        {invitation.emailDispatchStatus === "FAILED" && status === "PENDING" ? <p className="text-xs leading-6 text-amber-600 dark:text-amber-300">ارسال ایمیل انجام نشد؛ دعوت‌نامه معتبر است. برای ارسال دستی، لینک جدید ایجاد کنید.</p> : null}
+        {invitation.emailDispatchStatus === "FAILED" && status === "PENDING" ? <p className="text-xs leading-6 text-[var(--warning-foreground)] dark:text-[var(--warning-foreground)]">ارسال ایمیل انجام نشد؛ دعوت‌نامه معتبر است. برای ارسال دستی، لینک جدید ایجاد کنید.</p> : null}
         {canManage && (status === "PENDING" || status === "EXPIRED") ? <div className="flex flex-wrap gap-2">
           {status === "PENDING" ? <><Button size="sm" variant="outline" disabled={pending || !enabled} onClick={() => setConfirmation({ invitation, action: "generate" })}>ایجاد و کپی لینک جدید</Button><Button size="sm" variant="outline" disabled={pending || !enabled} onClick={() => setConfirmation({ invitation, action: "resend" })}>ارسال مجدد ایمیل</Button></> : <Button size="sm" variant="outline" disabled={pending || !enabled} onClick={() => setConfirmation({ invitation, action: "renew" })}>صدور دعوت‌نامه جدید</Button>}
           <Button size="sm" variant="ghost" disabled={pending} onClick={() => setConfirmation({ invitation, action: "revoke" })}>لغو دعوت‌نامه</Button>
@@ -87,7 +87,7 @@ export function InvitationDeliveryPanel({ invitations, api, canManage, enabled, 
       {issued ? <div className="grid gap-4">
         <p dir="ltr" className="break-all text-sm">{issued.normalizedEmail}</p>
         <p className="text-xs">{emailLabels[issued.emailDispatchStatus ?? "NOT_SENT"]} — اعتبار تا {expiredAt(issued.expiresAt)}</p>
-        {issued.emailDispatchStatus === "FAILED" ? <p role="status" className="rounded-xl bg-amber-500/10 p-3 text-sm leading-7">دعوت‌نامه با موفقیت ایجاد شد، اما ارسال ایمیل انجام نشد. می‌توانید لینک عضویت را کپی کرده و به‌صورت دستی برای کاربر ارسال کنید.</p> : null}
+        {issued.emailDispatchStatus === "FAILED" ? <p role="status" className="rounded-xl bg-[var(--warning-light)] p-3 text-sm leading-7">دعوت‌نامه با موفقیت ایجاد شد، اما ارسال ایمیل انجام نشد. می‌توانید لینک عضویت را کپی کرده و به‌صورت دستی برای کاربر ارسال کنید.</p> : null}
         <Input aria-label="لینک عضویت" dir="ltr" readOnly value={issued.invitationUrl} onFocus={event => event.currentTarget.select()} />
         <Button onClick={() => void copy(issued.invitationUrl)}><Copy className="size-4" />کپی لینک عضویت</Button>
         <p className="text-xs leading-6 text-muted-foreground">صدور یا کپی لینک به معنای تحویل آن به گیرنده نیست.</p>

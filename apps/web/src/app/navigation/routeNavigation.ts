@@ -1,5 +1,6 @@
 import type { AuthUser } from "@/store/authStore"
 import { uiText } from "@/config/uiText"
+import { getPortalGroupLabelForRouteId } from "./portalSections"
 import { canAccessRoute } from "./routeAccess"
 import {
   appMenuRoutes,
@@ -77,13 +78,15 @@ export function getRoutePresentation(pathname: string) {
     return {
       title: route.label,
       breadcrumbs: [
-        { label: uiText.navigation.dashboard },
+        { label: uiText.common.home, to: "/dashboard" },
+        { label: route.label },
       ] as AppBreadcrumb[],
     }
   }
 
   const groupLabel = route.group
-    ? getNavigationGroupLabel(route.group)
+    ? getPortalGroupLabelForRouteId(route.id) ||
+      getNavigationGroupLabel(route.group)
     : uiText.common.home
 
   return {
@@ -94,4 +97,18 @@ export function getRoutePresentation(pathname: string) {
       { label: route.label },
     ] as AppBreadcrumb[],
   }
+}
+
+export function getTopbarBreadcrumbs(pathname: string, search = "") {
+  if (
+    pathname === "/attention" &&
+    new URLSearchParams(search).get("tab") === "notifications"
+  ) {
+    return [
+      { label: uiText.navigation.groups.utilities },
+      { label: uiText.common.notifications },
+    ]
+  }
+  const { breadcrumbs } = getRoutePresentation(pathname)
+  return breadcrumbs.length > 2 ? breadcrumbs.slice(-2) : breadcrumbs
 }

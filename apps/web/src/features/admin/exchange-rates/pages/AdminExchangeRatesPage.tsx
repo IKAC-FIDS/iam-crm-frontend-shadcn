@@ -98,7 +98,7 @@ function Change({ value }: { value: number | null }) {
   const rising = value >= 0
   return (
     <span
-      className={`inline-flex items-center gap-1 text-xs font-bold ${rising ? "text-rose-600" : "text-emerald-600"}`}
+      className={`inline-flex items-center gap-1 text-xs font-bold ${rising ? "text-[var(--destructive-foreground)]" : "text-[var(--success)]"}`}
     >
       {rising ? (
         <ArrowUpRight className="size-4" />
@@ -413,7 +413,7 @@ export function AdminExchangeRatesPage() {
               aria-invalid={Boolean(form.formState.errors.rate)}
             />
             {form.formState.errors.rate ? (
-              <span role="alert" className="text-xs text-destructive">
+              <span role="alert" className="text-xs text-[var(--destructive-foreground)]">
                 {form.formState.errors.rate.message}
               </span>
             ) : null}
@@ -434,7 +434,7 @@ export function AdminExchangeRatesPage() {
               )}
             />
             {form.formState.errors.effectiveFrom ? (
-              <span role="alert" className="text-xs text-destructive">
+              <span role="alert" className="text-xs text-[var(--destructive-foreground)]">
                 {form.formState.errors.effectiveFrom.message}
               </span>
             ) : null}
@@ -449,7 +449,7 @@ export function AdminExchangeRatesPage() {
               {faNumber(values.note?.length ?? 0)} / ۵۰۰
             </span>
             {form.formState.errors.note ? (
-              <span role="alert" className="text-xs text-destructive">
+              <span role="alert" className="text-xs text-[var(--destructive-foreground)]">
                 {form.formState.errors.note.message}
               </span>
             ) : null}
@@ -469,7 +469,7 @@ export function AdminExchangeRatesPage() {
             </SurfaceCard>
           ) : null}
           {form.formState.errors.root?.server ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-[var(--destructive-foreground)]">
               {form.formState.errors.root.server.message}
             </p>
           ) : null}
@@ -489,7 +489,7 @@ export function AdminExchangeRatesPage() {
         description="این عملیات روی قیمت محصولات دلاری اثر مستقیم دارد."
       >
         <div className="grid gap-4">
-          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-8">
+          <div className="rounded-2xl border border-[var(--warning)]/30 bg-[var(--warning-light)] p-4 text-sm leading-8">
             با ثبت نرخ جدید، نرخ فعلی تاریخی و قیمت ریالی محصولات دلاری دوباره
             محاسبه می‌شود. اسناد قبلی تغییر نمی‌کنند.
           </div>

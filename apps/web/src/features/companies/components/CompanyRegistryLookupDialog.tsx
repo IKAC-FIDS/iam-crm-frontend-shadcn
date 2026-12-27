@@ -109,7 +109,7 @@ export function CompanyRegistryLookupDialog({ open, onOpenChange }: Props) {
                 aria-invalid={Boolean(validationError)}
                 className="h-11 rounded-xl text-start"
               />
-              {validationError ? <p className="mt-1.5 text-xs text-[var(--destructive)]">{validationError}</p> : null}
+              {validationError ? <p className="mt-1.5 text-xs text-[var(--destructive-foreground)]">{validationError}</p> : null}
             </div>
             <Button type="submit" className="h-11 rounded-xl sm:mt-7" disabled={lookup.isPending}>
               {lookup.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Search className="size-4" />}
@@ -118,7 +118,7 @@ export function CompanyRegistryLookupDialog({ open, onOpenChange }: Props) {
           </form>
 
           {lookup.isError ? (
-            <div role="alert" className="mx-auto mt-4 max-w-3xl rounded-2xl border border-[var(--destructive)]/25 bg-[var(--destructive-soft)] p-4 text-sm text-[var(--destructive)]">
+            <div role="alert" className="mx-auto mt-4 max-w-3xl rounded-2xl border border-[var(--destructive)]/25 bg-[var(--destructive-soft)] p-4 text-sm text-[var(--destructive-foreground)]">
               {getApiErrorMessage(lookup.error, "دریافت اطلاعات شرکت انجام نشد؛ دوباره تلاش کنید.")}
             </div>
           ) : null}
@@ -273,7 +273,7 @@ function CommunicationChip({ type, value }: { type: string; value: string }) {
 }
 
 function DirectorCard({ person }: { person: CompanyRegistryPerson }) {
-  return <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--app-primary)]/20 bg-[var(--app-primary-soft)]/35 p-4"><span className="grid size-11 place-items-center rounded-xl bg-[var(--app-primary)] text-white"><UserRound className="size-5" /></span><div><p className="text-sm font-black text-[var(--app-heading)]">{person.fullName}</p><p className="mt-1 text-xs text-[var(--app-text-secondary)]">{person.postDescription || "مدیرعامل"}</p></div><StatusBadge className="me-auto" tone="info" dot={false}>مدیرعامل</StatusBadge></div>
+  return <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--app-primary)]/20 bg-[var(--app-primary-soft)]/35 p-4"><span className="grid size-11 place-items-center rounded-xl bg-[var(--app-primary)] text-[var(--on-primary)]"><UserRound className="size-5" /></span><div><p className="text-sm font-black text-[var(--app-heading)]">{person.fullName}</p><p className="mt-1 text-xs text-[var(--app-text-secondary)]">{person.postDescription || "مدیرعامل"}</p></div><StatusBadge className="me-auto" tone="info" dot={false}>مدیرعامل</StatusBadge></div>
 }
 
 function PersonCard({ person }: { person: CompanyRegistryPerson }) {

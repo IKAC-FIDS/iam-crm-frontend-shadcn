@@ -56,7 +56,7 @@ function Field({
         </p>
       ) : null}
       {error ? (
-        <p className="text-[0.6875rem] text-[var(--destructive)]" role="alert">
+        <p className="text-[0.6875rem] text-[var(--destructive-foreground)]" role="alert">
           {error}
         </p>
       ) : null}
@@ -530,7 +530,7 @@ export function ExecutionStageFormDialog({
           </label>
         </div>
         {initialActiveError ? (
-          <p className="text-xs text-[var(--destructive)]" role="alert">
+          <p className="text-xs text-[var(--destructive-foreground)]" role="alert">
             {initialActiveError}
           </p>
         ) : null}

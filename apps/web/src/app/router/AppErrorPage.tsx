@@ -33,7 +33,7 @@ export function AppErrorPage({
         role="alert"
         className="w-full max-w-xl rounded-[var(--app-radius-feature)] border border-[var(--app-divider)] bg-[var(--app-surface)] p-8 text-center"
       >
-        <AlertTriangle className="mx-auto size-10 text-[var(--destructive)]" />
+        <AlertTriangle className="mx-auto size-10 text-[var(--destructive-foreground)]" />
         <h1 className="mt-5 text-xl font-bold">{title}</h1>
         <p className="mt-3 text-sm leading-7 text-[var(--app-text-secondary)]">
           {description}

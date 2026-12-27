@@ -104,7 +104,7 @@ export function OpportunityEntityCard({
         ? `${(opportunity.currentStageAgeDays ?? 0).toLocaleString("fa-IR")} روز`
         : `${(opportunity.currentStageAgeDays ?? 0).toLocaleString("fa-IR")} از ${opportunity.maxDurationDays.toLocaleString("fa-IR")} روز مجاز`,
       icon: Waypoints,
-      className: opportunity.isStageOverdue ? "text-[var(--destructive)]" : undefined,
+      className: opportunity.isStageOverdue ? "text-[var(--destructive-foreground)]" : undefined,
     },
     {
       id: "close-date",

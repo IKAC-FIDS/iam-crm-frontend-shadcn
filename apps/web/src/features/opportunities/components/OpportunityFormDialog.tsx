@@ -488,7 +488,7 @@ export function OpportunityFormDialog({
             {errors.root?.server ? (
               <div
                 role="alert"
-                className="mt-4 rounded-xl border border-[var(--destructive)]/20 bg-[var(--destructive-soft)] p-3 text-xs text-[var(--destructive)]"
+                className="mt-4 rounded-xl border border-[var(--destructive)]/20 bg-[var(--destructive-soft)] p-3 text-xs text-[var(--destructive-foreground)]"
               >
                 {errors.root?.server.message}
               </div>
@@ -531,14 +531,14 @@ function Field({
       >
         {label}
         {required ? (
-          <span className="text-[var(--destructive)]"> *</span>
+          <span className="text-[var(--destructive-foreground)]"> *</span>
         ) : null}
       </Label>
       {children}
       {error ? (
         <p
           id={`opportunity-${name}-error`}
-          className="mt-1 text-xs text-destructive"
+          className="mt-1 text-xs text-[var(--destructive-foreground)]"
         >
           {error}
         </p>
@@ -549,7 +549,7 @@ function Field({
 
 function InlineMessage({ children }: { children: ReactNode }) {
   return (
-    <p className="mt-1 text-xs leading-5 text-[var(--destructive)]">
+    <p className="mt-1 text-xs leading-5 text-[var(--destructive-foreground)]">
       {children}
     </p>
   )

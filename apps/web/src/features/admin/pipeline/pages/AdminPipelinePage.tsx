@@ -20,6 +20,7 @@ import { toast } from "sonner"
 
 import { getApiErrorMessage } from "@/lib/apiResponse"
 import { useAuthStore } from "@/store/authStore"
+import { appColors } from "@/theme/colors"
 import { ContentSection } from "@/components/shared/ContentSection"
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog"
 import { DashboardToolbar } from "@/components/shared/DashboardToolbar"
@@ -46,7 +47,7 @@ import { NativeSelect } from "@workspace/ui/components/native-select"
 import { Textarea } from "@workspace/ui/components/textarea"
 
 // Stored stage colors and native color inputs require a concrete color value.
-const DEFAULT_PIPELINE_COLOR = "#78716C"
+const DEFAULT_PIPELINE_COLOR = appColors.light.neutral.textSecondary
 
 import {
   createPipelineStage,
@@ -532,7 +533,7 @@ function StagesDesigner({
         description="اگر فرصت فعالی در این مرحله وجود داشته باشد، مرحله جایگزین لازم است."
       >
         <div className="grid gap-4">
-          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-7 text-amber-900 dark:text-amber-200">
+          <div className="rounded-2xl border border-[var(--warning)]/30 bg-[var(--warning-light)] p-4 text-sm leading-7 text-[var(--warning-foreground)] dark:text-[var(--warning-foreground)]">
             این عملیات حذف فیزیکی نیست. اگر Stage در فرصت‌های فعال استفاده شود،
             Backend آن فرصت‌ها را به Stage جایگزین منتقل می‌کند.
           </div>
@@ -955,8 +956,8 @@ function TransitionDesigner({
                             <button
                               className={`inline-flex min-w-20 items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-bold ${
                                 rule.isAllowed
-                                  ? "bg-emerald-500/10 text-emerald-700"
-                                  : "bg-red-500/10 text-red-700"
+                                  ? "bg-[var(--success-soft)] text-[var(--success)]"
+                                  : "bg-[var(--destructive-soft)] text-[var(--destructive-foreground)]"
                               }`}
                               onClick={() => canManage && setEditor(rule)}
                             >

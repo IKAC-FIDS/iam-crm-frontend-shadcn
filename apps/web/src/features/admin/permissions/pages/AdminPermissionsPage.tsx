@@ -567,7 +567,7 @@ function PermissionsCatalog({
                             onClick={() => onDelete(item)}
                             aria-label="حذف"
                           >
-                            <Trash2 className="size-4 text-red-600" />
+                            <Trash2 className="size-4 text-[var(--destructive-foreground)]" />
                           </Button>
                         ) : null}
                       </div>
@@ -691,7 +691,7 @@ function RolesWorkspace({
                   size="sm"
                   onClick={() => onDelete(role)}
                 >
-                  <Trash2 className="ms-2 size-4 text-red-600" />
+                  <Trash2 className="ms-2 size-4 text-[var(--destructive-foreground)]" />
                   حذف
                 </Button>
               </>
@@ -1183,7 +1183,7 @@ function RoleCreateModal({
         </section>
 
         {baseRole === "ADMIN" ? (
-          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-7 text-amber-900 dark:text-amber-200">
+          <div className="rounded-2xl border border-[var(--warning)]/30 bg-[var(--warning-light)] p-4 text-xs leading-7 text-[var(--warning-foreground)] dark:text-[var(--warning-foreground)]">
             نقش مبتنی بر ADMIN باید مجوزهای حیاتی
             <code className="mx-1" dir="ltr">
               permission:manage
@@ -1462,7 +1462,7 @@ function RoleMatrixModal({
         </div>
 
         {assignWithoutCreate ? (
-          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-6 text-amber-900 dark:text-amber-200">
+          <div className="rounded-2xl border border-[var(--warning)]/30 bg-[var(--warning-light)] p-3 text-xs leading-6 text-[var(--warning-foreground)] dark:text-[var(--warning-foreground)]">
             مجوز <code dir="ltr">task:assign</code> امکان ارجاع کار را فراهم
             می‌کند؛ اما برای ایجاد کار جدید، مجوز{" "}
             <code dir="ltr">task:create</code> نیز لازم است.
@@ -1474,7 +1474,7 @@ function RoleMatrixModal({
             در حال دریافت ماتریس دسترسی...
           </div>
         ) : query.isError ? (
-          <div className="rounded-2xl bg-red-500/10 p-4 text-sm text-red-700">
+          <div className="rounded-2xl bg-[var(--destructive-soft)] p-4 text-sm text-[var(--destructive-foreground)]">
             دریافت دسترسی‌های Role با خطا مواجه شد.
           </div>
         ) : (

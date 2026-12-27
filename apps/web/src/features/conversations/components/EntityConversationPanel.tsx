@@ -341,7 +341,7 @@ export function EntityConversationPanel({
                         type="button"
                         size="icon"
                         variant="ghost"
-                        className="size-8 text-[var(--destructive)]"
+                        className="size-8 text-[var(--destructive-foreground)]"
                         aria-label="حذف پیام"
                         onClick={() => setDeleteTarget(message)}
                       >
@@ -468,7 +468,7 @@ export function EntityConversationPanel({
                     {mentionedUser.fullName}
                     <button
                       type="button"
-                      className="rounded-full p-0.5 hover:bg-black/5"
+                      className="rounded-full p-0.5 hover:bg-[color-mix(in_srgb,var(--nav-bg)_5%,transparent)]"
                       aria-label={`حذف منشن ${mentionedUser.fullName}`}
                       onClick={() =>
                         setMentionedUsers((current) =>

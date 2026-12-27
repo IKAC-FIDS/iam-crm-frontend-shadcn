@@ -155,7 +155,7 @@ export function PersonEmploymentSection({
                 className="relative flex gap-4"
               >
                 <span className="relative z-10 mt-4 grid size-[23px] shrink-0 place-items-center rounded-full border-4 border-[var(--app-surface)] bg-[var(--app-primary)]">
-                  <BriefcaseBusiness className="size-2.5 text-white" />
+                  <BriefcaseBusiness className="size-2.5 text-[var(--on-primary)]" />
                 </span>
 
                 <article className="min-w-0 flex-1 rounded-[18px] border border-[var(--app-divider)] bg-[var(--app-background)]/45 p-3.5">

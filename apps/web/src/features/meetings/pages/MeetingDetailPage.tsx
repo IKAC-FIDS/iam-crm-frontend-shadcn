@@ -228,7 +228,7 @@ export function MeetingDetailPage() {
                 {canCancel ? (
                   <Button
                     variant="outline"
-                    className="rounded-xl border-[var(--destructive)]/30 text-[var(--destructive)] hover:bg-[var(--destructive-soft)]"
+                    className="rounded-xl border-[var(--destructive)]/30 text-[var(--destructive-foreground)] hover:bg-[var(--destructive-soft)]"
                     onClick={() => setStatusAction("cancel")}
                   >
                     <XCircle className="size-4" />

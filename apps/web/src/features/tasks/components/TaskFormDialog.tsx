@@ -532,7 +532,7 @@ export function TaskFormDialog({
         <form className="contents" noValidate onSubmit={handleSubmit(submit)}>
           <FormDialogBody>
             {errors.root?.server?.message ? (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-sm text-[var(--destructive-foreground)]">
                 {errors.root.server.message}
               </p>
             ) : null}
@@ -898,7 +898,7 @@ export function TaskFormDialog({
             </FormSection>
 
             {validation ? (
-              <p className="rounded-xl border border-[var(--destructive)]/20 bg-[var(--destructive-soft)] px-3 py-2 text-xs text-[var(--destructive)]">
+              <p className="rounded-xl border border-[var(--destructive)]/20 bg-[var(--destructive-soft)] px-3 py-2 text-xs text-[var(--destructive-foreground)]">
                 {validation}
               </p>
             ) : null}
@@ -933,7 +933,7 @@ function Field({
       </span>
       {children}
       {error ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-[var(--destructive-foreground)]">
           {error}
         </p>
       ) : null}

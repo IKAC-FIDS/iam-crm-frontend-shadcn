@@ -223,7 +223,7 @@ export function AdminUserDetailsPage() {
         }
         metadata={
           <>
-            <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${user.isActive ? "bg-emerald-500/10 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
+            <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${user.isActive ? "bg-[var(--success-soft)] text-[var(--success)]" : "bg-muted text-muted-foreground"}`}>
               {user.isActive ? "فعال" : "غیرفعال"}
             </span>
             <span className="rounded-full bg-muted px-2.5 py-1 text-xs">{roleName}</span>
@@ -461,7 +461,7 @@ export function AdminUserDetailsPage() {
               className="h-11 rounded-xl"
             />
           </label>
-          <p className="rounded-xl bg-amber-500/10 p-3 text-xs leading-6 text-amber-800">
+          <p className="rounded-xl bg-[var(--warning-light)] p-3 text-xs leading-6 text-[var(--warning-foreground)]">
             رمز باید شامل حرف کوچک، حرف بزرگ، عدد و کاراکتر خاص باشد. رمز را از
             مسیر امن در اختیار کاربر قرار دهید.
           </p>

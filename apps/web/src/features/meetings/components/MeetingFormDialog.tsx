@@ -412,7 +412,7 @@ export function MeetingFormDialog({
           <form className="contents" noValidate onSubmit={handleSubmit(submit)}>
             <FormDialogBody>
               {errors.root?.server?.message ? (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-sm text-[var(--destructive-foreground)]">
                   {errors.root.server.message}
                 </p>
               ) : null}
@@ -681,7 +681,7 @@ export function MeetingFormDialog({
                 </div>
               </FormSection>
               {validation ? (
-                <p className="rounded-xl border border-[var(--warning)]/25 bg-[var(--warning-light)] p-3 text-xs text-[var(--warning)]">
+                <p className="rounded-xl border border-[var(--warning)]/25 bg-[var(--warning-light)] p-3 text-xs text-[var(--warning-foreground)]">
                   {validation}
                 </p>
               ) : null}
@@ -724,7 +724,7 @@ function Field({
       <span className="text-xs text-[var(--app-heading)]">{label}</span>
       {children}
       {error ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-[var(--destructive-foreground)]">
           {error}
         </p>
       ) : null}

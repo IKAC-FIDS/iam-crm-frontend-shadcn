@@ -40,14 +40,20 @@ async function applyFont(fontId: string) {
   }
 
   try {
-    const face = new FontFace(font.family, `url("${fontAssetUrl(font.file)}")`)
+    const face = new FontFace(
+      font.family,
+      `url("${fontAssetUrl(font.file)}")`,
+      font.id === "vazirmatn"
+        ? { style: "normal", weight: "400 800", display: "swap" }
+        : undefined
+    )
     await face.load()
     document.fonts.add(face)
     loadedFonts.add(font.id)
   } catch {
     root.style.setProperty(
       "--app-font-family",
-      '"BYekan", Tahoma, Arial, sans-serif'
+      '"Vazirmatn", "BYekan", Tahoma, Arial, sans-serif'
     )
   }
 }

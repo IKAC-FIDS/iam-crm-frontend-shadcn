@@ -73,8 +73,8 @@ function MetricDelta({
         neutral
           ? "bg-muted text-muted-foreground"
           : positive
-            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-            : "bg-red-500/10 text-red-700 dark:text-red-400",
+            ? "bg-[var(--success-soft)] text-[var(--success)] dark:text-[var(--success)]"
+            : "bg-[var(--destructive-soft)] text-[var(--destructive-foreground)] dark:text-[var(--destructive-foreground)]",
       ].join(" ")}
     >
       <Icon className="size-3.5" />
@@ -392,7 +392,7 @@ function FunnelChart({ data }: { data: ConversionHealth }) {
                   />
                   <div className="relative z-10 flex h-full items-center justify-end px-3 text-xs font-bold">
                     {phase.rate >= 18 ? (
-                      <span className="text-white">{fa(phase.rate, 1)}٪</span>
+                      <span className="text-[var(--on-primary)]">{fa(phase.rate, 1)}٪</span>
                     ) : null}
                   </div>
                 </div>

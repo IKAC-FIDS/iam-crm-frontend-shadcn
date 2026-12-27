@@ -8,8 +8,12 @@ vi.mock("../hooks/useNotifications", () => ({
   useUnreadCount: () => ({ data: 3 }),
 }))
 
-it("keeps the header notification shortcut alongside full navigation", () => {
-  render(<MemoryRouter><NotificationBell enabled /></MemoryRouter>)
+it("keeps the utility notification shortcut alongside full navigation", () => {
+  render(
+    <MemoryRouter>
+      <NotificationBell enabled />
+    </MemoryRouter>
+  )
   expect(screen.getByRole("button", { name: "اعلان‌ها" })).toBeInTheDocument()
-  expect(screen.getByText("3")).toBeInTheDocument()
+  expect(screen.getByText("۳")).toBeInTheDocument()
 })

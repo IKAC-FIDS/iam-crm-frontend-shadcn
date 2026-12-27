@@ -318,7 +318,7 @@ export function AdminAuditLogsPage() {
       cell: (row) => (
         <div className="flex items-center gap-2">
           <span
-            className={`size-2 rounded-full ${row.result === "FAILURE" ? "bg-red-500" : "bg-emerald-500"}`}
+            className={`size-2 rounded-full ${row.result === "FAILURE" ? "bg-[var(--destructive)]" : "bg-[var(--success)]"}`}
           />
           <span className="text-xs">
             {row.result === "FAILURE" ? "ناموفق" : "موفق"}
@@ -562,7 +562,7 @@ export function AdminAuditLogsPage() {
         </div>
       </section>
       {includePayload ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-800">
+        <p className="rounded-xl border border-[var(--warning)]/25 bg-[var(--warning-light)] p-3 text-xs leading-6 text-[var(--warning-foreground)]">
           خروجی همراه جزئیات به‌دلیل حجم و ملاحظات امنیتی حداکثر ۵٬۰۰۰ ردیف
           دارد.
         </p>
@@ -614,7 +614,7 @@ export function AdminAuditLogsPage() {
         width="max-w-5xl"
       >
         {detail.isError ? (
-          <div className="text-sm text-red-600">
+          <div className="text-sm text-[var(--destructive-foreground)]">
             {getApiErrorMessage(detail.error, "دریافت جزئیات انجام نشد.")}
           </div>
         ) : detail.data ? (

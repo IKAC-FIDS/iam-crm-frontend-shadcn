@@ -96,7 +96,7 @@ export function LoginPage() {
             {error ? (
               <div
                 role="alert"
-                className="mb-5 rounded-xl border border-destructive/20 bg-[var(--destructive-soft)] px-4 py-3 text-sm leading-6 text-destructive"
+                className="mb-5 rounded-xl border border-destructive/20 bg-[var(--destructive-soft)] px-4 py-3 text-sm leading-6 text-[var(--destructive-foreground)]"
               >
                 {error}
               </div>
@@ -128,7 +128,7 @@ export function LoginPage() {
                 </div>
 
                 {errors.email ? (
-                  <p className="text-xs text-destructive">
+                  <p className="text-xs text-[var(--destructive-foreground)]">
                     {errors.email.message}
                   </p>
                 ) : null}
@@ -181,7 +181,7 @@ export function LoginPage() {
                 </div>
 
                 {errors.password ? (
-                  <p className="text-xs text-destructive">
+                  <p className="text-xs text-[var(--destructive-foreground)]">
                     {errors.password.message}
                   </p>
                 ) : null}
@@ -230,7 +230,7 @@ export function LoginPage() {
         </p>
       </section>
 
-      <section className="relative hidden min-h-svh overflow-hidden bg-neutral-950 p-12 text-neutral-50 lg:flex xl:p-16">
+      <section className="relative hidden min-h-svh overflow-hidden bg-[var(--nav-bg)] p-12 text-[var(--nav-text)] lg:flex xl:p-16">
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute -start-24 top-24 size-80 rounded-full bg-[var(--app-primary)]/20 blur-3xl" />
           <div className="absolute -bottom-20 end-0 size-96 rounded-full bg-[var(--info)]/15 blur-3xl" />
@@ -239,7 +239,7 @@ export function LoginPage() {
             className="absolute inset-0 opacity-[0.08]"
             style={{
               backgroundImage:
-                "linear-gradient(rgba(255,255,255,.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.8) 1px, transparent 1px)",
+                "linear-gradient(color-mix(in srgb, var(--nav-text) 12%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--nav-text) 12%, transparent) 1px, transparent 1px)",
               backgroundSize: "36px 36px",
             }}
           />
@@ -247,7 +247,7 @@ export function LoginPage() {
 
         <div className="relative flex w-full flex-col justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs text-white/80 backdrop-blur">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--nav-text)_15%,transparent)] bg-[color-mix(in_srgb,var(--nav-text)_10%,transparent)] px-3 py-1.5 text-xs text-[color-mix(in_srgb,var(--nav-text)_80%,transparent)] backdrop-blur">
               <Sparkles className="size-3.5" />
               {loginText.hero.badge}
             </div>
@@ -263,10 +263,10 @@ export function LoginPage() {
             {loginText.hero.highlights.map((item) => (
               <div
                 key={item}
-                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.07] px-4 py-4 backdrop-blur"
+                className="flex items-center gap-3 rounded-2xl border border-[color-mix(in_srgb,var(--nav-text)_10%,transparent)] bg-[color-mix(in_srgb,var(--nav-text)_7%,transparent)] px-4 py-4 backdrop-blur"
               >
-                <CheckCircle2 className="size-5 shrink-0 text-blue-200" />
-                <span className="text-sm text-white/85">{item}</span>
+                <CheckCircle2 className="size-5 shrink-0 text-[var(--info)]" />
+                <span className="text-sm text-[color-mix(in_srgb,var(--nav-text)_85%,transparent)]">{item}</span>
               </div>
             ))}
           </div>

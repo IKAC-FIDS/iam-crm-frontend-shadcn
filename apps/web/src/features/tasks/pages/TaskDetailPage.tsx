@@ -182,7 +182,7 @@ export function TaskDetailPage() {
                 {taskPriorityLabel(task.priority)}
               </StatusBadge>
               {isTaskOverdue(task) ? (
-                <span className="rounded-full bg-[var(--destructive-soft)] px-2.5 py-1 text-xs font-bold text-[var(--destructive)]">
+                <span className="rounded-full bg-[var(--destructive-soft)] px-2.5 py-1 text-xs font-bold text-[var(--destructive-foreground)]">
                   {uiText.tasks.labels.overdue}
                 </span>
               ) : null}

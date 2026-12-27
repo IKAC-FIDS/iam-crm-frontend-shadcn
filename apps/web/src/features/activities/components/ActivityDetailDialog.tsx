@@ -112,8 +112,8 @@ export function ActivityDetailDialog({
                 className={[
                   "rounded-full px-2.5 py-1 text-xs font-bold",
                   activity.status === "COMPLETED"
-                    ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                    : "bg-slate-500/10 text-slate-700 dark:text-slate-300",
+                    ? "bg-[var(--success-soft)] text-[var(--success)] dark:text-[var(--success)]"
+                    : "bg-[var(--surface-muted)]/10 text-[var(--text-muted)] dark:text-[var(--text-muted)]",
                 ].join(" ")}
               >
                 {activity.status === "COMPLETED"

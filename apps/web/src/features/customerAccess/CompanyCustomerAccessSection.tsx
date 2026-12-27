@@ -58,7 +58,7 @@ export function CompanyCustomerAccessSection({ companyId, canManage, portalMode 
     finally { setActionPending(false) }
   }
   if (query.isLoading) return <SurfaceCard><p className="p-5 text-sm text-muted-foreground">در حال بارگذاری کاربران پرتال…</p></SurfaceCard>
-  if (!query.data) return <SurfaceCard><p className="p-5 text-sm text-destructive">دریافت اطلاعات پرتال انجام نشد.</p></SurfaceCard>
+  if (!query.data) return <SurfaceCard><p className="p-5 text-sm text-[var(--destructive-foreground)]">دریافت اطلاعات پرتال انجام نشد.</p></SurfaceCard>
   const data = query.data
   return <>
     <SurfaceCard>
@@ -77,7 +77,7 @@ export function CompanyCustomerAccessSection({ companyId, canManage, portalMode 
             <div className="min-w-0"><p className="text-sm font-medium">{member.user.fullName}</p><p dir="ltr" className="break-all text-xs text-muted-foreground">{member.user.email}</p></div>
              <Button size="sm" variant="outline" disabled={Boolean(recoveryPending) || !data.portalEnabled || member.status !== "ACTIVE" || !member.user.isActive} onClick={() => void sendRecovery(member.id)}><Send className="size-4" />{recoveryPending === member.id ? "در حال ارسال…" : "ارسال لینک بازیابی رمز"}</Button>
              {canAdminRevoke ? <ManualRecoveryLinkButton key={`${companyId}:${member.id}`} companyId={companyId} membershipId={member.id} fullName={member.user.fullName} disabled={actionPending || !data.portalEnabled || member.status !== "ACTIVE" || !member.user.isActive} /> : null}
-             {canAdminRevoke && member.status !== "REVOKED" ? <Button size="sm" variant="outline" className="text-destructive" disabled={actionPending} onClick={() => { setRevokeTarget(member); setRevokeReason("") }}>حذف عضویت با ثبت دلیل</Button> : null}
+             {canAdminRevoke && member.status !== "REVOKED" ? <Button size="sm" variant="outline" className="text-[var(--destructive-foreground)]" disabled={actionPending} onClick={() => { setRevokeTarget(member); setRevokeReason("") }}>حذف عضویت با ثبت دلیل</Button> : null}
           </div>)}</div>
         </section> : null}
         <section>
@@ -96,7 +96,7 @@ export function CompanyCustomerAccessSection({ companyId, canManage, portalMode 
     <ResponsiveModal open={Boolean(revokeTarget)} onClose={() => { if (!actionPending) { setRevokeTarget(null); setRevokeReason("") } }} title="حذف عضویت پرتال با ثبت دلیل" description="ویژه ادمین داخلی سامانه؛ حتی برای آخرین مدیر فعال پرتال." icon={ShieldCheck}>
       <form className="grid gap-4" onSubmit={event => void submitAdminRevoke(event)}>
         <p className="text-sm leading-7">عضویت «{revokeTarget?.user.fullName}» در پرتال این شرکت لغو می‌شود. حساب و سوابق حذف نمی‌شوند و دسترسی به شرکت‌های دیگر تغییر نمی‌کند. نشست‌ها و دعوت‌های استفاده‌نشده مرتبط با همین شرکت باطل خواهند شد.</p>
-        {revokeTarget?.role === "CUSTOMER_ADMIN" && query.data?.memberships.filter(member => member.role === "CUSTOMER_ADMIN" && member.status === "ACTIVE" && member.id !== revokeTarget.id).length === 0 ? <p className="rounded-xl bg-destructive/10 p-3 text-sm leading-7 text-destructive">این شرکت پس از حذف عضویت، مدیر فعال پرتال نخواهد داشت؛ برای مدیریت توسط مشتری باید مدیر جدیدی تعیین یا دعوت کنید.</p> : null}
+        {revokeTarget?.role === "CUSTOMER_ADMIN" && query.data?.memberships.filter(member => member.role === "CUSTOMER_ADMIN" && member.status === "ACTIVE" && member.id !== revokeTarget.id).length === 0 ? <p className="rounded-xl bg-destructive/10 p-3 text-sm leading-7 text-[var(--destructive-foreground)]">این شرکت پس از حذف عضویت، مدیر فعال پرتال نخواهد داشت؛ برای مدیریت توسط مشتری باید مدیر جدیدی تعیین یا دعوت کنید.</p> : null}
         <div className="grid gap-2"><Label htmlFor="admin-revoke-reason">دلیل حذف عضویت (الزامی)</Label><textarea id="admin-revoke-reason" required minLength={10} maxLength={1000} rows={3} disabled={actionPending} value={revokeReason} onChange={event => setRevokeReason(event.target.value)} className="w-full rounded-xl border bg-background p-3 text-sm leading-6" placeholder="دلیل حذف عضویت را با حداقل ۱۰ کاراکتر وارد کنید" /><p className="text-xs text-muted-foreground">دلیل همراه با نام اقدام‌کننده و زمان عملیات در سابقه ثبت می‌شود.</p></div>
         <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={actionPending} onClick={() => { setRevokeTarget(null); setRevokeReason("") }}>انصراف</Button><Button type="submit" disabled={actionPending || revokeReason.trim().length < 10}>{actionPending ? "در حال حذف عضویت…" : "تأیید حذف عضویت"}</Button></div>
       </form>

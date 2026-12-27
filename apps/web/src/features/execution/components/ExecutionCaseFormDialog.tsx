@@ -50,7 +50,7 @@ function Field({
         </p>
       ) : null}
       {error ? (
-        <p className="text-[0.6875rem] text-[var(--destructive)]" role="alert">
+        <p className="text-[0.6875rem] text-[var(--destructive-foreground)]" role="alert">
           {error}
         </p>
       ) : null}
@@ -226,7 +226,7 @@ function CaseFormFields({
         disabled={disabled}
       />
       {dateError ? (
-        <p className="text-[0.6875rem] text-[var(--destructive)] sm:col-span-2" role="alert">
+        <p className="text-[0.6875rem] text-[var(--destructive-foreground)] sm:col-span-2" role="alert">
           {dateError}
         </p>
       ) : null}
@@ -327,7 +327,7 @@ export function CreateExecutionCaseDialog({
     >
       <form onSubmit={(event) => void submit(event)} className="grid gap-5">
         {pipelinesQuery.isError ? (
-          <p className="rounded-xl border border-[var(--destructive)]/20 bg-[var(--destructive-soft)] p-3 text-xs text-[var(--destructive)]">
+          <p className="rounded-xl border border-[var(--destructive)]/20 bg-[var(--destructive-soft)] p-3 text-xs text-[var(--destructive-foreground)]">
             دریافت پایپلاین‌های اجرایی انجام نشد؛ دوباره تلاش کنید.
           </p>
         ) : null}

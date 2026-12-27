@@ -23,7 +23,8 @@ function classicId(name: string) {
 }
 
 export const appFontOptions: readonly AppFontOption[] = [
-  { id: "byekan", label: "یکان (پیش‌فرض)", family: "BYekan", category: "recommended" },
+  { id: "vazirmatn", label: "وزیرمتن (پیش‌فرض)", family: "Vazirmatn", file: "vazirmatn.woff2", category: "recommended" },
+  { id: "byekan", label: "یکان", family: "BYekan", category: "classic" },
   { id: "yekan", label: "یکان وب", family: "AppYekan", file: "yekan.woff", category: "recommended" },
   { id: "vazir", label: "وزیر", family: "AppVazir", file: "vazir.woff2", category: "recommended" },
   { id: "shabnam", label: "شبنم", family: "AppShabnam", file: "shabnam.woff2", category: "recommended" },
@@ -40,7 +41,7 @@ export const appFontOptions: readonly AppFontOption[] = [
   })),
 ]
 
-export const defaultAppFontId = "byekan"
+export const defaultAppFontId = "vazirmatn"
 
 export function getAppFont(id: string | null | undefined) {
   return appFontOptions.find((font) => font.id === id)

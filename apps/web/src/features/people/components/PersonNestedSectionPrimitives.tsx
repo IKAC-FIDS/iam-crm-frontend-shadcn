@@ -57,7 +57,7 @@ export function PersonNestedRowActions({
         type="button"
         variant="ghost"
         size="icon"
-        className="rounded-lg text-[var(--destructive)]"
+        className="rounded-lg text-[var(--destructive-foreground)]"
         aria-label={uiText.people.actions.delete}
         onClick={onDelete}
       >

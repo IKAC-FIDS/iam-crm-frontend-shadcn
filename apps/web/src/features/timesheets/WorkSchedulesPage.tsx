@@ -63,7 +63,7 @@ export function ScheduleForm({ onClose, onSaved }: { onClose: () => void; onSave
         <div className="grid gap-3 sm:grid-cols-2">{weekDays.map(day => <FormField key={day.id} label={`${day.label} (دقیقه)`} required description={minutes[day.id] !== undefined && minutes[day.id] !== '' ? minutesLabel(Number(minutes[day.id])) : 'وارد نشده'}>{props => <NumberInput {...props} value={minutes[day.id] ?? ''} onValueChange={value => { setMinutes(current => ({ ...current, [day.id]: value })); setConfirmed(false) }} />}</FormField>)}</div>
       </FormSection>
       <label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />ساعات و تاریخ اعتبار مطابق برنامه واقعی سازمان است.</label>
-      {save.isError && <p role="alert" className="text-destructive">{getApiErrorMessage(save.error, 'ثبت برنامه کاری انجام نشد.')}</p>}
+      {save.isError && <p role="alert" className="text-[var(--destructive-foreground)]">{getApiErrorMessage(save.error, 'ثبت برنامه کاری انجام نشد.')}</p>}
       <FormActions pending={save.isPending} disabled={Boolean(invalid) || !confirmed} onCancel={onClose} submitLabel="ثبت برنامه کاری" />
     </form>
   </ResponsiveModal>

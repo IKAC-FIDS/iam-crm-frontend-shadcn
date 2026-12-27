@@ -29,7 +29,7 @@ export function PortalResetPasswordPage() {
     <h1 className="text-2xl font-bold">تعیین رمز جدید پرتال</h1>
     {done ? <div className="mt-5 grid gap-4"><p role="status" className="text-sm leading-7">رمز عبور تغییر کرد و نشست‌های قبلی پرتال باطل شدند. اکنون با ایمیل و رمز جدید وارد شوید.</p><Link className="text-sm font-semibold text-[var(--app-link)]" to="/portal/login">ورود به پرتال</Link></div> : <>
       <p className="mt-2 text-sm leading-7 text-muted-foreground">لینک بازیابی ۳۰ دقیقه اعتبار دارد و پس از تغییر رمز، قابل استفاده مجدد نیست.</p>
-      {error ? <p role="alert" className="mt-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
+      {error ? <p role="alert" className="mt-4 rounded-xl bg-destructive/10 p-3 text-sm text-[var(--destructive-foreground)]">{error}</p> : null}
       <form className="mt-6 grid gap-4" onSubmit={submit}>
         <div className="grid gap-2"><Label htmlFor="new-password">رمز عبور جدید</Label><Input id="new-password" dir="ltr" type="password" autoComplete="new-password" required minLength={8} maxLength={72} disabled={pending} value={password} onChange={event => setPassword(event.target.value)} className="h-12 rounded-xl" /><p className="text-xs text-muted-foreground">حداقل ۸ کاراکتر</p></div>
         <div className="grid gap-2"><Label htmlFor="confirm-password">تکرار رمز عبور</Label><Input id="confirm-password" dir="ltr" type="password" autoComplete="new-password" required minLength={8} maxLength={72} disabled={pending} value={confirmation} onChange={event => setConfirmation(event.target.value)} className="h-12 rounded-xl" /></div>

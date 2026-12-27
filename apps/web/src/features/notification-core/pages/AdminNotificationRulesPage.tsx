@@ -531,7 +531,7 @@ function RecipientEditor({
             type="button"
             size="sm"
             variant="ghost"
-            className="mr-auto text-destructive"
+            className="mr-auto text-[var(--destructive-foreground)]"
             onClick={onRemove}
           >
             <Trash2 className="size-4" /> حذف گیرنده

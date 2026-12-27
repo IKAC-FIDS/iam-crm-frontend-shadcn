@@ -28,11 +28,11 @@ const toneClasses: Record<StatusTone, string> = {
   success:
     "bg-[var(--success-light)] text-[var(--success)] ring-[var(--success)]/15",
   warning:
-    "bg-[var(--warning-light)] text-[var(--warning)] ring-[var(--warning)]/20",
+    "bg-[var(--warning-light)] text-[var(--warning-foreground)] ring-[var(--warning)]/20",
   error:
-    "bg-[var(--destructive-soft)] text-[var(--destructive)] ring-[var(--destructive)]/15",
+    "bg-[var(--destructive-soft)] text-[var(--destructive-foreground)] ring-[var(--destructive)]/15",
   danger:
-    "bg-[var(--destructive-soft)] text-[var(--destructive)] ring-[var(--destructive)]/15",
+    "bg-[var(--destructive-soft)] text-[var(--destructive-foreground)] ring-[var(--destructive)]/15",
   info:
     "bg-[var(--info-light)] text-[var(--info)] ring-[var(--info)]/15",
 }

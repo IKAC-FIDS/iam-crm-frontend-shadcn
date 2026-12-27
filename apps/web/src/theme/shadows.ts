@@ -1,10 +1,10 @@
 export const appShadows = {
-  card: "0 1px 3px rgba(15, 23, 42, 0.08)",
-  cardHover: "0 14px 35px rgba(15, 23, 42, 0.07)",
-  popover: "0 8px 24px rgba(15, 23, 42, 0.12)",
-  elevated: "0 18px 50px rgba(15, 23, 42, 0.08)",
-  brand: "0 20px 50px rgba(0, 83, 178, 0.24)",
-  hero: "0 24px 70px rgba(0, 63, 136, 0.22)",
+  card: "0 1px 2px rgba(15, 26, 24, 0.05)",
+  cardHover: "0 8px 24px rgba(15, 26, 24, 0.08)",
+  popover: "0 12px 32px rgba(15, 26, 24, 0.14)",
+  elevated: "0 18px 44px rgba(15, 26, 24, 0.12)",
+  brand: "0 16px 38px rgba(11, 79, 74, 0.16)",
+  hero: "0 20px 60px rgba(15, 26, 24, 0.12)",
 } as const
 
 export type AppShadows = typeof appShadows

@@ -296,7 +296,7 @@ export function PersonFormDialog({
           </div>
 
           {errors.root?.server?.message ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-[var(--destructive-foreground)]">
               {errors.root.server.message}
             </p>
           ) : null}
@@ -355,7 +355,7 @@ function Field({
       </span>
       {children}
       {error ? (
-        <span role="alert" className="text-xs text-destructive">
+        <span role="alert" className="text-xs text-[var(--destructive-foreground)]">
           {error}
         </span>
       ) : null}

@@ -526,7 +526,7 @@ export function PersonalTodoPanel({
                   type="button"
                   size="icon"
                   variant="ghost"
-                  className="text-red-500"
+                  className="text-[var(--destructive-foreground)]"
                   onClick={() => setDeleteTarget(todo)}
                 >
                   <Trash2 className="size-4" />

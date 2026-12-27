@@ -24,16 +24,17 @@ Use semantic tokens, never palette values, for application chrome:
 
 | Role           | Token                                       | Use                                   |
 | -------------- | ------------------------------------------- | ------------------------------------- |
-| Canvas         | `background`                                | Page background                       |
-| Surface        | `card`, `popover`                           | Cards, menus, dialogs                 |
-| Subtle surface | `muted`, `accent`                           | Secondary regions and hover states    |
-| Text           | `foreground`                                | Primary text                          |
-| Secondary text | `muted-foreground`, `text-secondary`        | Supporting copy                       |
+| Canvas         | `background`, `bg`                          | Page background                       |
+| Surface        | `card`, `popover`, `surface`                | Cards, menus, dialogs                 |
+| Subtle surface | `muted`, `surface-muted`                    | Secondary regions and hover states    |
+| Text           | `foreground`, `text`                        | Primary text                          |
+| Secondary text | `muted-foreground`, `text-muted`            | Supporting copy                       |
 | Borders        | `border`, `input`                           | Dividers and control boundaries       |
-| Focus          | `ring`                                      | Keyboard focus only                   |
-| Default action | `primary`                                   | Canonical shadcn action               |
-| CRM brand      | `brand` and variants                        | Brand emphasis and branded navigation |
-| Feedback       | `success`, `warning`, `destructive`, `info` | Semantic status only                  |
+| Focus          | `ring`, `focus-ring`                        | Keyboard focus only                   |
+| Default action | `primary`, `on-primary`, `primary-soft`     | Canonical shadcn action               |
+| Decorative     | `accent`                                    | Sparse decorative emphasis            |
+| Navigation     | `nav-bg`, `nav-active`, `nav-accent`        | Branded sidebar in both themes        |
+| Feedback       | `success`, `warning`, `danger`              | Semantic status only                  |
 
 `--app-*` color variables are compatibility aliases to these semantic tokens,
 not a second palette. New code should prefer Tailwind semantic utilities such as
@@ -48,7 +49,8 @@ branch on theme names to choose colors.
 
 ## Typography
 
-The local BYekan variable font is the canonical Persian `sans` and heading font.
+The local Vazirmatn variable font (weights 400-800) is the canonical Persian
+`sans` and heading font, with BYekan retained as a fallback option.
 `font-sans` and `font-heading` both resolve through `--app-font-family`.
 `font-mono` is reserved for code, identifiers, hashes, logs, and explicitly
 Latin technical values. Do not use Geist or a Latin display font for Persian UI.
@@ -79,9 +81,10 @@ The default rhythm is based on 4px, with named application steps:
 Controls are 44px by default and 32px for explicitly compact/dense contexts.
 Touch targets must remain at least 44×44px even when the visual icon is smaller.
 
-Use the existing radius scale. Controls use `--app-radius-control` (12px),
-ordinary cards use `--app-radius-card` (20px), feature surfaces use
-`--app-radius-feature` (24px), and hero surfaces use `--app-radius-hero` (28px).
+Use the existing radius scale. Controls use `--app-radius-control` (12px), menu
+rows use `--app-radius-item` (8px), ordinary cards use
+`--app-radius-card` (16px), feature surfaces use `--app-radius-feature` (20px),
+and hero surfaces use `--app-radius-hero` (24px).
 Nested elements should not have a larger radius than their container.
 
 Elevation is structural, not decorative. Use `--app-shadow-card` for ordinary
@@ -282,6 +285,16 @@ Escape handling, and keyboard containment through the canonical primitive.
   record of a consequential result.
 - Respect reduced motion and avoid animation that blocks interaction.
 - Tables, dialogs, menus, and form errors retain their native/ARIA semantics.
+
+## Velora UI patterns
+
+Velora UI (MIT) interaction patterns are adapted locally instead of loaded from
+a runtime dependency. The portal menu and top bar use the animated rail
+(hover/focus expansion, pin, accordion submenus, account popover) and the
+Theme Toggler circular View Transition. The reusable Theme Toggler lives in
+`packages/ui/src/components/velora/theme-toggler.tsx`; page-level Velora
+patterns (Spotlight Card, Blur Fade, Number Ticker) are adopted incrementally
+as pages are updated.
 
 ## Guardrails for new work
 
