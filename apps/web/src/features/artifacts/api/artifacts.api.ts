@@ -16,36 +16,93 @@ function fallbackFacets(items: Artifact[]): ArtifactFacets {
   }
 }
 
-export async function getArtifacts(params: { entityType: ArtifactEntityType; entityId: string; page: number; limit: number; type?: ArtifactType; fileKind?: ArtifactFileKind; search?: string }) {
-  const response = await api.get("/artifacts", { params })
+type ArtifactListParams = {
+  entityType: ArtifactEntityType
+  entityId: string
+  page: number
+  limit: number
+  type?: ArtifactType
+  fileKind?: ArtifactFileKind
+  search?: string
+}
 
-  const raw = response.data as {
-    success?: boolean
-    data?: Artifact[]
-    meta?: ArtifactPage["meta"]
-    facets?: Partial<ArtifactFacets>
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function readNumber(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value)
+    ? value
+    : undefined
+}
+
+function readFacets(
+  value: unknown
+): Partial<ArtifactFacets> | undefined {
+  if (!isRecord(value)) return undefined
+  return {
+    all: readNumber(value.all),
+    image: readNumber(value.image),
+    document: readNumber(value.document),
+    link: readNumber(value.link),
   }
-  const data = Array.isArray(raw.data) ? raw.data : []
+}
+
+export function parseArtifactList(
+  payload: unknown,
+  params: ArtifactListParams
+): ArtifactPage {
+  const root = isRecord(payload) ? payload : {}
+  // Support both:
+  //   { success, data: Artifact[], meta: { facets } }
+  //   { success, data: { data: Artifact[], meta, facets } }
+  const nested = isRecord(root.data) ? root.data : null
+  const container = nested ?? root
+  const dataSource = Array.isArray(container.data)
+    ? container.data
+    : Array.isArray(root.data)
+      ? root.data
+      : []
+  const data = dataSource as Artifact[]
+  const metaSource = isRecord(root.meta)
+    ? root.meta
+    : isRecord(container.meta)
+      ? container.meta
+      : undefined
+  const facetsSource =
+    readFacets(metaSource?.facets) ??
+    readFacets(container.facets) ??
+    readFacets(root.facets)
   const fallback = fallbackFacets(data)
   const facets: ArtifactFacets = {
-    all: raw.facets?.all ?? fallback.all,
-    image: raw.facets?.image ?? fallback.image,
-    document: raw.facets?.document ?? fallback.document,
-    link: raw.facets?.link ?? fallback.link,
+    all: facetsSource?.all ?? fallback.all,
+    image: facetsSource?.image ?? fallback.image,
+    document: facetsSource?.document ?? fallback.document,
+    link: facetsSource?.link ?? fallback.link,
   }
+  const meta: ArtifactPage["meta"] = metaSource
+    ? {
+        total: readNumber(metaSource.total) ?? 0,
+        page: readNumber(metaSource.page) ?? params.page,
+        limit: readNumber(metaSource.limit) ?? params.limit,
+        totalPages: readNumber(metaSource.totalPages) ?? 0,
+        hasNext: Boolean(metaSource.hasNext),
+        hasPrevious: Boolean(metaSource.hasPrevious),
+      }
+    : {
+        total: 0,
+        page: params.page,
+        limit: params.limit,
+        totalPages: 0,
+        hasNext: false,
+        hasPrevious: false,
+      }
+  return { data, meta, facets }
+}
 
-  return {
-    data,
-    meta: raw.meta ?? {
-      total: 0,
-      page: params.page,
-      limit: params.limit,
-      totalPages: 0,
-      hasNext: false,
-      hasPrevious: false,
-    },
-    facets,
-  }
+export async function getArtifacts(params: ArtifactListParams) {
+  const response = await api.get("/artifacts", { params })
+  return parseArtifactList(response.data, params)
 }
 
 export async function uploadArtifact(input: { entityType: ArtifactEntityType; entityId: string; file: File; name?: string; description?: string; versionLabel?: string; category?: string; confidentiality?: string; relationType: ArtifactRelationType; onProgress?: (percent: number) => void }) {

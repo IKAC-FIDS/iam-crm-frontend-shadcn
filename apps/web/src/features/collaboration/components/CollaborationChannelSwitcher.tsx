@@ -90,7 +90,7 @@ export function CollaborationChannelSwitcher({
         align="end"
         side="bottom"
         dir="rtl"
-        className="w-72 rounded-2xl p-2"
+        className="w-80 max-w-[calc(100vw-1rem)] overflow-x-hidden rounded-2xl p-2"
       >
         <Button
           type="button"
@@ -118,16 +118,19 @@ export function CollaborationChannelSwitcher({
             className="h-9 rounded-xl pe-8 text-xs"
           />
         </div>
-        <div className="mt-2 max-h-80 overflow-y-auto overscroll-contain">
+        <div className="mt-2 max-h-80 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain">
           {groups.length ? (
-            <div className="grid gap-2">
+            <div className="grid min-w-0 gap-2">
               {groups.map((topic) => (
-                <div key={topic.id}>
-                  <p className="px-2 py-1 text-[10px] font-semibold text-[var(--app-text-secondary)]">
+                <div key={topic.id} className="min-w-0">
+                  <p
+                    className="truncate px-2 py-1 text-[10px] font-semibold text-[var(--app-text-secondary)]"
+                    title={`${topic.name} · ${topic.category === "TENDER" ? "مناقصات" : "داخلی"}`}
+                  >
                     {topic.name} ·{" "}
                     {topic.category === "TENDER" ? "مناقصات" : "داخلی"}
                   </p>
-                  <div className="grid gap-0.5">
+                  <div className="grid min-w-0 gap-0.5">
                     {topic.channels.map((channel) => {
                       const active = channel.id === selectedChannelId
                       return (
@@ -137,10 +140,11 @@ export function CollaborationChannelSwitcher({
                           variant="ghost"
                           size="sm"
                           className={cn(
-                            "h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-start text-xs font-normal",
+                            "h-auto min-w-0 w-full justify-start gap-2 overflow-hidden rounded-lg px-2 py-1.5 text-start text-xs font-normal",
                             active &&
                               "bg-[var(--app-primary-soft)] text-[var(--app-primary)] hover:bg-[var(--app-primary-soft)]"
                           )}
+                          title={channel.name}
                           onClick={() => {
                             onSelectChannel(channel, topic)
                             setOpen(false)
@@ -157,7 +161,10 @@ export function CollaborationChannelSwitcher({
                               aria-hidden="true"
                             />
                           )}
-                          <span className="min-w-0 flex-1 truncate">
+                          <span
+                            className="min-w-0 flex-1 truncate"
+                            title={channel.name}
+                          >
                             {channel.name}
                           </span>
                           {channel.unreadCount > 0 ? (

@@ -14,7 +14,7 @@ function wrapper({ children }: { children: ReactNode }) { return <QueryClientPro
 beforeEach(() => {
   vi.clearAllMocks()
   useAuthStore.setState({ user: { ...user, permissions: ["artifact:view", "artifact:create", "artifact:delete", "artifact:link"] }, status: "authenticated" })
-  vi.mocked(api.get).mockResolvedValue(response({ data: [artifact], meta: { total: 1, page: 1, limit: 10, totalPages: 1, hasNext: false, hasPrevious: false } }))
+  vi.mocked(api.get).mockResolvedValue(response({ success: true, data: [artifact], meta: { total: 1, page: 1, limit: 10, totalPages: 1, hasNext: false, hasPrevious: false, facets: { all: 1, image: 0, document: 0, link: 1 } } }))
   vi.mocked(api.post).mockResolvedValue(response({ data: artifact }))
   vi.mocked(api.delete).mockResolvedValue(response({ deleted: true }))
 })
@@ -93,22 +93,53 @@ it("unlinks without deleting the artifact", async () => {
   expect(api.delete).not.toHaveBeenCalledWith("/artifacts/a1")
 })
 
-it("uses server facets for file-kind tabs and sends fileKind when filtering", async () => {
+it("reads the standard wrapped response and meta.facets for file-kind tabs", async () => {
   vi.mocked(api.get).mockResolvedValue(
     response({
+      success: true,
       data: [artifact],
-      meta: { total: 1, page: 1, limit: 10, totalPages: 1, hasNext: false, hasPrevious: false },
-      facets: { all: 9, image: 2, document: 4, link: 3 },
+      meta: {
+        total: 24,
+        page: 1,
+        limit: 10,
+        totalPages: 3,
+        hasNext: true,
+        hasPrevious: false,
+        facets: { all: 24, image: 6, document: 14, link: 4 },
+      },
     })
   )
   render(<ArtifactPanel entityType="TASK" entityId="00000000-0000-4000-8000-000000000001" />, { wrapper })
-  expect(await screen.findByRole("button", { name: /همه \(۹\)/ })).toBeInTheDocument()
-  expect(screen.getByRole("button", { name: /تصویر \(۲\)/ })).toBeInTheDocument()
-  expect(screen.getByRole("button", { name: /سند \(۴\)/ })).toBeInTheDocument()
-  const linkTab = screen.getByRole("button", { name: /لینک \(۳\)/ })
-  expect(linkTab).toBeInTheDocument()
+  expect(await screen.findByText("Architecture Repository")).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /همه \(۲۴\)/ })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /تصویر \(۶\)/ })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /سند \(۱۴\)/ })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /لینک \(۴\)/ })).toBeInTheDocument()
+})
 
-  await userEvent.click(screen.getByRole("button", { name: /تصویر \(۲\)/ }))
+it("uses server facets for file-kind tabs, sends fileKind and keeps global counts after filtering", async () => {
+  vi.mocked(api.get).mockResolvedValue(
+    response({
+      success: true,
+      data: [artifact],
+      meta: {
+        total: 24,
+        page: 1,
+        limit: 10,
+        totalPages: 3,
+        hasNext: true,
+        hasPrevious: false,
+        facets: { all: 24, image: 6, document: 14, link: 4 },
+      },
+    })
+  )
+  render(<ArtifactPanel entityType="TASK" entityId="00000000-0000-4000-8000-000000000001" />, { wrapper })
+  expect(await screen.findByRole("button", { name: /همه \(۲۴\)/ })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /تصویر \(۶\)/ })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /سند \(۱۴\)/ })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /لینک \(۴\)/ })).toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole("button", { name: /تصویر \(۶\)/ }))
   await waitFor(() =>
     expect(api.get).toHaveBeenLastCalledWith("/artifacts", {
       params: expect.objectContaining({
@@ -118,4 +149,61 @@ it("uses server facets for file-kind tabs and sends fileKind when filtering", as
       }),
     })
   )
+  // Even though the filtered response contains only one item, tab counters
+  // must still come from the server's global facets.
+  expect(await screen.findByText("Architecture Repository")).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /همه \(۲۴\)/ })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /تصویر \(۶\)/ })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /سند \(۱۴\)/ })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /لینک \(۴\)/ })).toBeInTheDocument()
+})
+
+it("unwraps legacy and nested composite payloads without losing items or facets", async () => {
+  vi.mocked(api.get)
+    .mockResolvedValueOnce(
+      response({
+        success: true,
+        data: {
+          data: [artifact],
+          meta: {
+            total: 1,
+            page: 1,
+            limit: 10,
+            totalPages: 1,
+            hasNext: false,
+            hasPrevious: false,
+          },
+          facets: { all: 7, image: 1, document: 4, link: 2 },
+        },
+      })
+    )
+    .mockResolvedValueOnce(
+      response({
+        success: true,
+        data: [artifact],
+        meta: {
+          total: 1,
+          page: 1,
+          limit: 10,
+          totalPages: 1,
+          hasNext: false,
+          hasPrevious: false,
+        },
+        facets: { all: 5, image: 1, document: 3, link: 1 },
+      })
+    )
+  const first = render(
+    <ArtifactPanel entityType="TASK" entityId="00000000-0000-4000-8000-000000000001" />,
+    { wrapper }
+  )
+  expect(await screen.findByText("Architecture Repository")).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /همه \(۷\)/ })).toBeInTheDocument()
+  first.unmount()
+
+  render(
+    <ArtifactPanel entityType="TASK" entityId="00000000-0000-4000-8000-000000000001" />,
+    { wrapper }
+  )
+  expect(await screen.findByText("Architecture Repository")).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /همه \(۵\)/ })).toBeInTheDocument()
 })
