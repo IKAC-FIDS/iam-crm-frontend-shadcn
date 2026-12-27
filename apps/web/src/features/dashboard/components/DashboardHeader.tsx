@@ -228,9 +228,9 @@ export function DashboardHeader({
         >
           {(
             [
-              ["all", text.scopes.all],
               ["mine", text.scopes.mine],
               ["team", text.scopes.team],
+              ["all", text.scopes.all],
               ["unassigned", text.scopes.unassigned],
             ] as const
           ).map(([value, label]) => {

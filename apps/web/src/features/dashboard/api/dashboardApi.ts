@@ -11,7 +11,7 @@ function summaryParams(query: DashboardSummaryQuery) {
   return {
     startDate: query.startDate || undefined,
     endDate: query.endDate || undefined,
-    ownershipScope: query.ownershipScope || "all",
+    ownershipScope: query.ownershipScope || "mine",
   }
 }
 

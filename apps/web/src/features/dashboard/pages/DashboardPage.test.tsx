@@ -171,6 +171,9 @@ describe("DashboardPage", () => {
     expect(screen.getByTestId("dashboard-period-label")).toHaveTextContent(
       "۳۰ روز گذشته"
     )
+    expect(
+      screen.getByRole("button", { name: "من", pressed: true })
+    ).toBeInTheDocument()
 
     expect(
       screen.getByRole("heading", { name: "امروز و این هفته" })
@@ -301,7 +304,7 @@ describe("DashboardPage", () => {
     expect(hookState.summaryCalls.length).toBeGreaterThan(0)
     expect(hookState.summaryCalls.at(-1)?.enabled).toBe(true)
     expect(hookState.summaryCalls.at(-1)?.query).toMatchObject({
-      ownershipScope: "all",
+      ownershipScope: "mine",
     })
     expect(hookState.activitiesCalls.at(-1)).toBe(true)
   })

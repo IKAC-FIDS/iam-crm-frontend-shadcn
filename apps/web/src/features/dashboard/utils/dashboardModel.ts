@@ -79,7 +79,7 @@ export function parseDashboardFilterState(
     scopeValue as DashboardOwnershipScope
   )
     ? (scopeValue as DashboardOwnershipScope)
-    : "all"
+    : "mine"
   const startDate = params.get("startDate")?.trim() ?? ""
   const endDate = params.get("endDate")?.trim() ?? ""
   const datePattern = /^\d{4}-\d{2}-\d{2}$/

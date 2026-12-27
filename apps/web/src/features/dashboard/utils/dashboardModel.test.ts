@@ -564,7 +564,10 @@ describe("dashboard filters and insight", () => {
       rangeKey: "30",
       startDate: "2026-11-28",
       endDate: "2026-12-27",
-      ownershipScope: "all",
+      ownershipScope: "mine",
+    })
+    expect(parseDashboardFilterState("", now)).toMatchObject({
+      ownershipScope: "mine",
     })
   })
 
