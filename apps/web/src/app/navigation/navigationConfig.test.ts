@@ -28,7 +28,6 @@ describe("portal navigation menu", () => {
 
     expect(menu.home?.route.id).toBe("dashboard")
     expect(menu.workspace.map((item) => item.route.id)).toEqual([
-      "operations-workspace",
       "collaboration",
     ])
     expect(menu.notifications?.id).toBe("notifications")
@@ -106,7 +105,6 @@ describe("portal navigation menu", () => {
     expect(new Set(allRouteIds)).toEqual(
       new Set([
         "dashboard",
-        "operations-workspace",
         "collaboration",
         "notifications",
         "companies",

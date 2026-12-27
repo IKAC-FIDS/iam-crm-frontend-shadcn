@@ -79,10 +79,7 @@ export const portalSectionDefinitions: readonly PortalSectionDefinition[] = [
 ]
 
 export const portalHomeRouteId = "dashboard"
-export const portalWorkspaceRouteIds = [
-  "operations-workspace",
-  "collaboration",
-] as const
+export const portalWorkspaceRouteIds = ["collaboration"] as const
 export const portalUtilityRouteId = "notifications"
 export const portalAccountRouteIds = [
   "account-security",

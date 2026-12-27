@@ -101,8 +101,8 @@ describe("AppSidebar Velora navigation", () => {
       "/dashboard"
     )
     expect(
-      screen.getByRole("link", { name: "عملیات من" })
-    ).toBeInTheDocument()
+      screen.queryByRole("link", { name: "عملیات من" })
+    ).not.toBeInTheDocument()
     expect(
       screen.getByRole("link", { name: "مرکز همکاری" })
     ).toBeInTheDocument()
@@ -134,7 +134,6 @@ describe("AppSidebar Velora navigation", () => {
     ].map((link) => link.getAttribute("href"))
     for (const path of [
       "/dashboard",
-      "/operations",
       "/collaboration",
       "/notifications",
       "/companies",

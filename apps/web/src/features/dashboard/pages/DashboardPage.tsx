@@ -1,32 +1,33 @@
 import {
-  Activity,
-  BarChart3,
-  BriefcaseBusiness,
-  CircleDollarSign,
-  CircleGauge,
-  LayoutDashboard,
-  Target,
-} from "lucide-react"
-import { useNavigate } from "react-router-dom"
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
+import { useQueryClient } from "@tanstack/react-query"
+import { BriefcaseBusiness } from "lucide-react"
+import { useSearchParams } from "react-router-dom"
 
-import {
-  DashboardMetricGrid,
-  DashboardSection,
-} from "@/components/shared/DashboardSection"
-import { EmptyState } from "@/components/shared/EmptyState"
 import { ErrorState } from "@/components/shared/ErrorState"
-import { MetricCard } from "@/components/shared/MetricCard"
-import { PageHero } from "@/components/shared/PageHero"
 import { SurfaceCard } from "@/components/shared/SurfaceCard"
 import { uiText } from "@/config/uiText"
+import { operationsKeys } from "@/features/operations/hooks/useOperationsWorkspace"
+import { OperationsWorkspace } from "@/features/operations/components/OperationsWorkspace"
 import { getApiErrorMessage } from "@/lib/apiResponse"
 import { canViewFinancials as hasFinancialVisibility } from "@/lib/permissions"
 import { useAuthStore } from "@/store/authStore"
 
+import { DashboardHeader } from "../components/DashboardHeader"
+import {
+  DashboardKpiGrid,
+  DashboardTodayStrip,
+} from "../components/DashboardKpis"
 import {
   AttentionPanel,
   DashboardSkeleton,
-  RecentActivities,
+  DataQualityCard,
+  LatestActivitiesPanel,
+  SalesChannelsCard,
 } from "../components/DashboardPanels"
 import {
   OpportunityStatusDonut,
@@ -36,19 +37,25 @@ import {
   useDashboardLatestActivities,
   useDashboardSummary,
 } from "../hooks/useDashboard"
+import type { DashboardSummaryQuery } from "../types/dashboard.types"
 import {
-  formatCompactNumber,
-  formatCount,
-  formatPercent,
-} from "../utils/dashboardFormatters"
+  buildSalesChannelSegments,
+  getComparisonPeriodLabel,
+  getGlobalPeriodLabel,
+  isQuickRange,
+  parseDashboardFilterState,
+  type DashboardQuickRange,
+} from "../utils/dashboardModel"
 
 function hasPermission(permissions: string[], permission: string) {
   return permissions.includes(permission)
 }
 
+const text = uiText.dashboard.redesign
+const errors = uiText.dashboard.errors
+
 export function DashboardPage() {
-  const text = uiText.dashboard
-  const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const user = useAuthStore((state) => state.user)
   const permissions = user?.permissions ?? []
 
@@ -60,232 +67,273 @@ export function DashboardPage() {
   const canViewTasks = hasPermission(permissions, "task:view")
   const canViewMeetings = hasPermission(permissions, "meeting:view")
   const canViewCompanies = hasPermission(permissions, "company:view")
+  const canCreateActivity = hasPermission(permissions, "activity:create")
+  const canViewOperationsWorkspace =
+    canViewCompanies ||
+    canViewTasks ||
+    canViewMeetings ||
+    canViewOpportunities
+  const queryClient = useQueryClient()
 
-  const summaryQuery = useDashboardSummary(canViewReports)
+  const filters = useMemo(
+    () => parseDashboardFilterState(searchParams),
+    [searchParams]
+  )
+  const summaryQueryParams = useMemo<DashboardSummaryQuery>(
+    () => ({
+      startDate: filters.startDate,
+      endDate: filters.endDate,
+      ownershipScope: filters.ownershipScope,
+    }),
+    [filters.startDate, filters.endDate, filters.ownershipScope]
+  )
+
+  const summaryQuery = useDashboardSummary(
+    canViewReports,
+    summaryQueryParams
+  )
   const activitiesQuery = useDashboardLatestActivities(canViewActivities)
   const summary = summaryQuery.data
 
-  const compactIrr = (value: number | string | null | undefined) =>
-    `${formatCompactNumber(value)} ${text.units.rial}`
+  const [refreshStatus, setRefreshStatus] = useState("")
+  const [manualRefreshing, setManualRefreshing] = useState(false)
+  const statusTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  if (canViewReports && summaryQuery.isPending) {
-    return <DashboardSkeleton />
+  useEffect(
+    () => () => {
+      if (statusTimer.current) clearTimeout(statusTimer.current)
+    },
+    []
+  )
+
+  const announceRefresh = (message: string) => {
+    setRefreshStatus(message)
+    if (statusTimer.current) clearTimeout(statusTimer.current)
+    statusTimer.current = setTimeout(() => setRefreshStatus(""), 4000)
   }
 
-  const refreshing = summaryQuery.isFetching || activitiesQuery.isFetching
+  const refreshing =
+    manualRefreshing ||
+    (canViewReports &&
+      summaryQuery.isFetching &&
+      !summaryQuery.isPending) ||
+    (canViewActivities &&
+      activitiesQuery.isFetching &&
+      !activitiesQuery.isPending)
+
+  const handleRefresh = async () => {
+    if (refreshing) return
+    const requests: Array<Promise<unknown>> = []
+    if (canViewReports) requests.push(summaryQuery.refetch())
+    if (canViewActivities) requests.push(activitiesQuery.refetch())
+    if (canViewOperationsWorkspace)
+      requests.push(
+        queryClient.invalidateQueries({ queryKey: operationsKeys.all })
+      )
+    if (!requests.length) return
+    setManualRefreshing(true)
+    try {
+      const results = await Promise.all(requests)
+      const failed = results.some((result) => {
+        if (!result || typeof result !== "object") return false
+        return Boolean(
+          ("isError" in result && result.isError) ||
+            ("error" in result && result.error)
+        )
+      })
+      announceRefresh(
+        failed ? text.header.refreshFailed : text.header.refreshDone
+      )
+    } catch {
+      announceRefresh(text.header.refreshFailed)
+    } finally {
+      setManualRefreshing(false)
+    }
+  }
+
+  const handleActivitySaved = async () => {
+    const requests: Array<Promise<unknown>> = []
+    if (canViewReports) requests.push(summaryQuery.refetch())
+    if (canViewActivities) requests.push(activitiesQuery.refetch())
+    if (canViewOperationsWorkspace)
+      requests.push(
+        queryClient.invalidateQueries({ queryKey: operationsKeys.all })
+      )
+    await Promise.all(requests)
+  }
+
+  const handleRangeChange = (days: DashboardQuickRange) => {
+    const next = new URLSearchParams(searchParams)
+    next.set("range", String(days))
+    next.delete("startDate")
+    next.delete("endDate")
+    setSearchParams(next)
+  }
+
+  const handleCustomRangeChange = (
+    range: { startDate: string; endDate: string } | null
+  ) => {
+    const next = new URLSearchParams(searchParams)
+    if (range) {
+      next.set("startDate", range.startDate)
+      next.set("endDate", range.endDate)
+      next.delete("range")
+    } else {
+      next.delete("startDate")
+      next.delete("endDate")
+      if (!isQuickRange(next.get("range"))) next.set("range", "30")
+    }
+    setSearchParams(next)
+  }
+
+  const handleScopeChange = (
+    scope: typeof filters.ownershipScope
+  ) => {
+    const next = new URLSearchParams(searchParams)
+    next.set("ownershipScope", scope)
+    setSearchParams(next)
+  }
+
+  const periodLabel = getGlobalPeriodLabel(filters.rangeKey, filters, summary)
+  const comparisonRange = getComparisonPeriodLabel(summary)
+  const showQualityCard = Boolean(summary?.dataQuality)
+  const showChannelsCard =
+    canViewFinancials &&
+    Boolean(summary) &&
+    buildSalesChannelSegments(summary?.salesChannels).segments.length > 0
 
   return (
-    <div className="grid gap-5 pb-6">
-      <PageHero
-        title={`${text.hero.greeting} ${user?.fullName || ""}`.trim()}
-        description={
-          canViewReports ? text.hero.description : text.hero.limitedDescription
+    <div className="grid min-w-0 gap-4 pb-6 sm:gap-5">
+      <DashboardHeader
+        userName={user?.fullName}
+        summary={summary}
+        filters={filters}
+        periodLabel={periodLabel}
+        canViewFinancials={canViewFinancials}
+        canViewOpportunities={canViewOpportunities}
+        canViewCompanies={canViewCompanies}
+        canCreateActivity={canCreateActivity}
+        canRefresh={
+          canViewReports || canViewActivities || canViewOperationsWorkspace
         }
-        accessBadge={{ label: text.hero.badge, icon: LayoutDashboard }}
-        onBack={() => navigate("/dashboard")}
-        onRefresh={async () => {
-          const requests: Promise<unknown>[] = []
-          if (canViewReports) requests.push(summaryQuery.refetch())
-          if (canViewActivities) requests.push(activitiesQuery.refetch())
-          await Promise.all(requests)
-        }}
+        insightFallback={
+          canViewReports
+            ? errors.summaryFallback
+            : uiText.dashboard.hero.limitedDescription
+        }
         refreshing={refreshing}
-        facts={
-          summary
-            ? [
-                {
-                  id: "win-rate",
-                  label: text.hero.stats.winRate,
-                  value: formatPercent(
-                    summary.periodPerformance.opportunities.winRate
-                  ),
-                  icon: CircleGauge,
-                  tone: "success",
-                  href: canViewOpportunities ? "/opportunities" : undefined,
-                },
-                {
-                  id: "active-opportunities",
-                  label: text.hero.stats.activeCount,
-                  value: formatCount(summary.current.activeOpportunities.count),
-                  icon: Target,
-                  tone: "primary",
-                  href: canViewOpportunities ? "/opportunities" : undefined,
-                },
-              ]
-            : []
-        }
-        primaryAction={
-          canViewOpportunities
-            ? {
-                label: text.actions.opportunities,
-                icon: BriefcaseBusiness,
-                onClick: () => navigate("/opportunities"),
-              }
-            : undefined
-        }
-        secondaryActions={
-          canViewCompanies
-            ? [
-                {
-                  id: "companies",
-                  label: text.actions.companies,
-                  onClick: () => navigate("/companies"),
-                  variant: "outline",
-                },
-              ]
-            : []
-        }
+        refreshStatus={refreshStatus}
+        onRefresh={handleRefresh}
+        onRangeChange={handleRangeChange}
+        onCustomRangeChange={handleCustomRangeChange}
+        onScopeChange={handleScopeChange}
+        onActivitySaved={handleActivitySaved}
       />
 
       {!canViewReports ? (
-        <SurfaceCard className="p-5 sm:p-6">
-          <div className="flex items-start gap-4">
-            <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[var(--app-primary-soft)] text-[var(--app-primary)]">
-              <BriefcaseBusiness className="size-5" />
+        <SurfaceCard className="dashboard-reveal p-4 sm:p-5">
+          <div className="flex items-start gap-3">
+            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--app-primary-soft)] text-[var(--app-primary)]">
+              <BriefcaseBusiness className="size-5" aria-hidden="true" />
             </div>
-
-            <div>
-              <h3 className="ui-section-title">{text.permissions.title}</h3>
-              <p className="mt-2 text-sm leading-7 text-[var(--app-text-secondary)]">
-                {text.permissions.description}
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-[var(--app-heading)]">
+                {uiText.dashboard.permissions.title}
+              </h2>
+              <p className="mt-2 text-xs leading-6 text-[var(--app-text-secondary)] sm:text-sm sm:leading-7">
+                {uiText.dashboard.permissions.description}
               </p>
             </div>
           </div>
         </SurfaceCard>
-      ) : summaryQuery.isError ? (
-        <ErrorState
-          title={text.errors.summaryTitle}
-          description={getApiErrorMessage(
-            summaryQuery.error,
-            text.errors.summaryFallback
-          )}
-          retryLabel={text.errors.retry}
-          onRetry={() => void summaryQuery.refetch()}
-        />
-      ) : summary ? (
+      ) : (
         <>
-          {canViewFinancials ? (
-            <DashboardSection
-              id="dashboard-financial-overview"
-              title="نمای مالی فرصت‌ها"
-              description="ارزش سبد، پایپ‌لاین و فروش موفق در یک نگاه"
-              icon={CircleDollarSign}
-            >
-              <DashboardMetricGrid>
-                <MetricCard
-                  label={text.kpis.totalPortfolio.title}
-                  value={compactIrr(summary.portfolio.total.estimatedValueIrr)}
-                  helper={`${formatCount(summary.portfolio.total.count)} ${text.units.opportunity}`}
-                  icon={CircleDollarSign}
-                  tone="neutral"
-                  onClick={
-                    canViewOpportunities
-                      ? () => navigate("/opportunities")
-                      : undefined
-                  }
-                />
-
-                <MetricCard
-                  label={text.kpis.activePipeline.title}
-                  value={compactIrr(
-                    summary.current.activeOpportunities.estimatedValueIrr
-                  )}
-                  helper={`${formatCount(summary.current.activeOpportunities.count)} ${text.kpis.activePipeline.subtitle}`}
-                  icon={BriefcaseBusiness}
-                  tone="primary"
-                  onClick={
-                    canViewOpportunities
-                      ? () => navigate("/opportunities")
-                      : undefined
-                  }
-                />
-
-                <MetricCard
-                  label={text.kpis.totalWon.title}
-                  value={compactIrr(summary.portfolio.won.estimatedValueIrr)}
-                  helper={`${formatCount(summary.portfolio.won.count)} ${text.kpis.totalWon.subtitle}`}
-                  icon={Target}
-                  tone="success"
-                  onClick={
-                    canViewOpportunities
-                      ? () => navigate("/opportunities")
-                      : undefined
-                  }
-                />
-
-                <MetricCard
-                  label={text.kpis.periodWon.title}
-                  value={compactIrr(
-                    summary.periodPerformance.opportunities.wonEstimatedValueIrr
-                  )}
-                  helper={`${formatCount(summary.periodPerformance.opportunities.wonCount)} ${text.kpis.periodWon.subtitle}`}
-                  icon={BarChart3}
-                  tone="info"
-                  onClick={
-                    canViewOpportunities
-                      ? () => navigate("/opportunities")
-                      : undefined
-                  }
-                />
-              </DashboardMetricGrid>
-            </DashboardSection>
-          ) : null}
-
-          <DashboardSection
-            id="dashboard-opportunity-analysis"
-            title="تحلیل فرصت‌ها"
-            description="روند دوازده‌ماهه و ترکیب فعلی سبد فرصت‌ها"
-            icon={BarChart3}
-          >
-            <div className="grid gap-5 xl:grid-cols-[minmax(0,1.75fr)_minmax(320px,0.75fr)]">
-              <OpportunityTrendChart
-                data={summary.opportunityTrend12m}
-                activeCount={summary.current.activeOpportunities.count}
-                activeValueIrr={
-                  summary.current.activeOpportunities.estimatedValueIrr
-                }
-                canViewValues={canViewFinancials}
+          {summaryQuery.isPending ? (
+            <DashboardSkeleton />
+          ) : summaryQuery.isError && !summary ? (
+            <ErrorState
+              title={errors.summaryTitle}
+              description={getApiErrorMessage(
+                summaryQuery.error,
+                errors.summaryFallback
+              )}
+              retryLabel={errors.retry}
+              onRetry={() => void summaryQuery.refetch()}
+            />
+          ) : summary ? (
+            <>
+              <DashboardTodayStrip
+                summary={summary}
+                canViewTasks={canViewTasks}
+                canViewMeetings={canViewMeetings}
               />
-              <OpportunityStatusDonut portfolio={summary.portfolio} />
-            </div>
-          </DashboardSection>
 
-          <DashboardSection
-            id="dashboard-attention"
-            title="پیگیری روزانه"
-            description="موارد نیازمند اقدام و جدیدترین فعالیت‌های ثبت‌شده"
-            icon={Activity}
-          >
-            <div className="grid gap-5 xl:grid-cols-2">
+              <DashboardKpiGrid
+                summary={summary}
+                periodLabel={periodLabel}
+                comparisonRange={
+                  comparisonRange === text.emptyValue
+                    ? undefined
+                    : comparisonRange
+                }
+                canViewFinancials={canViewFinancials}
+                canViewOpportunities={canViewOpportunities}
+              />
+
               <AttentionPanel
-                attention={summary.attention}
+                summary={summary}
+                canViewFinancials={canViewFinancials}
                 canViewOpportunities={canViewOpportunities}
                 canViewTasks={canViewTasks}
                 canViewMeetings={canViewMeetings}
               />
 
-              {canViewActivities ? (
-                activitiesQuery.isError ? (
-                  <ErrorState
-                    title={text.recentActivities.title}
-                    description={text.errors.activitiesFallback}
-                  />
-                ) : (
-                  <RecentActivities data={activitiesQuery.data ?? []} />
-                )
-              ) : (
-                <SurfaceCard className="p-4 sm:p-5">
-                  <EmptyState
-                    icon={BriefcaseBusiness}
-                    title={text.recentActivities.restrictedTitle}
-                    description={text.recentActivities.restrictedDescription}
-                  />
-                </SurfaceCard>
-              )}
-            </div>
-          </DashboardSection>
+              <section
+                aria-label="تحلیل روند و ترکیب سبد"
+                className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,0.8fr)]"
+              >
+                <OpportunityTrendChart
+                  data={summary.opportunityTrend12m}
+                  canViewValues={canViewFinancials}
+                  canViewOpportunities={canViewOpportunities}
+                />
+                <OpportunityStatusDonut
+                  portfolio={summary.portfolio}
+                  canViewValues={canViewFinancials}
+                  canViewOpportunities={canViewOpportunities}
+                />
+              </section>
+            </>
+          ) : null}
+
+          <LatestActivitiesPanel
+            query={activitiesQuery}
+            canViewActivities={canViewActivities}
+            canViewCompanies={canViewCompanies}
+            canViewOpportunities={canViewOpportunities}
+          />
+
+          {summary && (showQualityCard || showChannelsCard) ? (
+            <section
+              aria-label="داده‌های تکمیلی داشبورد"
+              className={`grid min-w-0 gap-4 ${
+                showQualityCard && showChannelsCard ? "xl:grid-cols-2" : ""
+              }`}
+            >
+              <DataQualityCard
+                summary={summary}
+                canViewReports={canViewReports}
+              />
+              <SalesChannelsCard
+                summary={summary}
+                canViewFinancials={canViewFinancials}
+              />
+            </section>
+          ) : null}
         </>
-      ) : null}
+      )}
+
+      {canViewOperationsWorkspace ? <OperationsWorkspace /> : null}
     </div>
   )
 }

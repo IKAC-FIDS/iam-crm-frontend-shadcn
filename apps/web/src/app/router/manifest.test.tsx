@@ -54,6 +54,7 @@ describe("routing manifest", () => {
         "/admin/users/:userId",
         "/admin/teams/:teamId",
         "/pipeline",
+        "/operations",
         "/follow-ups",
         "/notifications",
         "/account/profile",

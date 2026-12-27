@@ -4,10 +4,14 @@ import { getOperationsCompanies } from "../api/operations.api"
 import type { OperationsCompaniesQuery } from "../types/operations.types"
 import { operationsKeys } from "./useOperationsWorkspace"
 
-export function useOperationsCompanies(query: OperationsCompaniesQuery) {
+export function useOperationsCompanies(
+  query: OperationsCompaniesQuery,
+  enabled = true
+) {
   return useQuery({
     queryKey: [...operationsKeys.companies(), useQueryScope(), query],
     queryFn: () => getOperationsCompanies(query),
     placeholderData: keepPreviousData,
+    enabled,
   })
 }

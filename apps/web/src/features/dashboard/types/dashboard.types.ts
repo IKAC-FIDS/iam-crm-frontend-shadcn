@@ -1,8 +1,108 @@
-export type NumericValue = number | string | null
+export type NumericValue = number | string | null | undefined
+
+export interface DashboardDateRange {
+  startDate: string
+  endDate: string
+}
+
+export interface DashboardTrendPoint {
+  periodStart: string
+  periodEnd: string
+  createdCount: number
+  wonCount: number
+  lostCount: number
+  createdValueIrr: NumericValue
+  wonValueIrr: NumericValue
+  lostValueIrr: NumericValue
+}
+
+export interface DashboardComparisonMetric {
+  key: string
+  currentValue: NumericValue
+  comparisonValue: NumericValue
+  percentChange: number | null
+  direction: "UP" | "DOWN" | "UNCHANGED" | string
+  polarity: "HIGHER_IS_BETTER" | "LOWER_IS_BETTER" | "NEUTRAL" | string
+  isImprovement: boolean | null
+}
+
+export interface DashboardDataQuality {
+  overallScore: NumericValue
+  criticalIssueCount: number
+  highIssueCount: number
+  totalIssueOccurrences: number
+  /** Optional additive fields for future API expansion. */
+  missingValueCount?: number
+  missingProbabilityCount?: number
+  missingCloseDateCount?: number
+  staleUsdProductCount?: number
+  currentExchangeRate?: NumericValue
+  currentExchangeRateValidFrom?: string | null
+}
+
+export interface DashboardCatalog {
+  activeProductCount: number
+  usdProductCount: number
+  irrProductCount: number
+  currentExchangeRate: NumericValue
+  currentExchangeRateValidFrom: string | null
+  staleUsdProductCount: number
+}
+
+export interface DashboardSalesChannels {
+  wonInPersonAmountIrr: NumericValue
+  wonDigikalaAmountIrr: NumericValue
+  wonOtherAmountIrr: NumericValue
+  wonLegacyUnknownAmountIrr: NumericValue
+}
+
+export interface DashboardOverdueOpportunity {
+  id: string
+  title: string
+  company?: {
+    id?: string
+    legalName: string
+    brandName?: string | null
+  } | null
+  owner?: { id?: string; fullName: string } | null
+  stage?: { id?: string; code?: string; label: string } | null
+  expectedCloseDate: string | null
+  estimatedValue?: NumericValue
+  probability?: NumericValue
+}
+
+export interface DashboardOverdueTask {
+  id: string
+  title: string
+  status?: string | null
+  priority?: string | null
+  dueAt: string | null
+  assignedTo?: { id?: string; fullName: string } | null
+  opportunity?: { id: string; title: string } | null
+  company?: {
+    id?: string
+    legalName: string
+    brandName?: string | null
+  } | null
+}
+
+export interface DashboardPastScheduledMeeting {
+  id: string
+  title: string
+  startAt?: string | null
+  endAt: string | null
+  company?: {
+    id?: string
+    legalName: string
+    brandName?: string | null
+  } | null
+  opportunity?: { id: string; title: string } | null
+  organizer?: { id?: string; fullName: string } | null
+}
 
 export interface DashboardSummary {
   generatedAt: string
-  period: { startDate: string; endDate: string }
+  period: DashboardDateRange
   current: {
     activeOpportunities: {
       count: number
@@ -31,7 +131,17 @@ export interface DashboardSummary {
       wonEstimatedValueIrr: NumericValue
       winRate: NumericValue
     }
-    tasks: Record<string, NumericValue>
+    tasks: {
+      createdCount?: number
+      completedCount?: number
+      cancelledCount?: number
+      dueCount?: number
+      onTimeCompletedCount?: number
+      lateCompletedCount?: number
+      completedWithoutDueDateCount?: number
+      onTimeCompletionRate?: NumericValue
+      averageCompletionHours?: NumericValue
+    }
     meetings: {
       totalCount: number
       completedCount: number
@@ -50,70 +160,78 @@ export interface DashboardSummary {
     withoutCloseDateCount: number
   }
   attention: {
-    overdueOpportunities: Array<{
-      id: string
-      title: string
-      expectedCloseDate: string
-      company?: { legalName: string; brandName?: string | null }
-    }>
-    overdueTasks: Array<{
-      id: string
-      title: string
-      dueAt: string
-      assignedTo?: { fullName: string } | null
-    }>
-    pastScheduledMeetings: Array<{
-      id: string
-      title: string
-      startAt: string
-      company?: { legalName: string; brandName?: string | null }
-    }>
+    overdueOpportunities: DashboardOverdueOpportunity[]
+    overdueTasks: DashboardOverdueTask[]
+    pastScheduledMeetings: DashboardPastScheduledMeeting[]
+    counts?: {
+      overdueOpportunities?: number
+      overdueTasks?: number
+      pastScheduledMeetings?: number
+    }
   }
   portfolio: {
     total: { count: number; estimatedValueIrr: NumericValue }
     active: { count: number; estimatedValueIrr: NumericValue; percentage: NumericValue }
     won: { count: number; estimatedValueIrr: NumericValue; percentage: NumericValue }
     lost: { count: number; estimatedValueIrr: NumericValue; percentage: NumericValue }
+    /** Optional additive API field; when absent the UI derives the residual. */
+    onHold?: {
+      count?: number
+      estimatedValueIrr?: NumericValue
+      percentage?: NumericValue
+    } | null
   }
-  opportunityTrend12m: Array<{
-    periodStart: string
-    periodEnd: string
-    createdCount: number
-    wonCount: number
-    lostCount: number
-    createdValueIrr: NumericValue
-    wonValueIrr: NumericValue
-    lostValueIrr: NumericValue
-  }>
+  opportunityTrend12m: DashboardTrendPoint[]
   periodComparison?: {
-    currentPeriod: { startDate: string; endDate: string }
-    comparisonPeriod: { startDate: string; endDate: string }
-    metrics: Array<{
-      key: string
-      currentValue: NumericValue
-      comparisonValue: NumericValue
-      percentChange: number | null
-      direction: "UP" | "DOWN" | "UNCHANGED"
-      polarity: "HIGHER_IS_BETTER" | "LOWER_IS_BETTER" | "NEUTRAL"
-      isImprovement: boolean | null
-    }>
-  }
+    currentPeriod: DashboardDateRange
+    comparisonPeriod: DashboardDateRange
+    metrics: DashboardComparisonMetric[]
+  } | null
+  dataQuality: DashboardDataQuality | null
+  catalog?: DashboardCatalog | null
+  salesChannels?: DashboardSalesChannels | null
+  /** Intentionally present in the API contract and intentionally not rendered. */
+  finance?: unknown
+}
+
+export type DashboardOwnershipScope =
+  | "all"
+  | "mine"
+  | "team"
+  | "unassigned"
+
+export interface DashboardSummaryQuery {
+  startDate?: string
+  endDate?: string
+  ownershipScope?: DashboardOwnershipScope
 }
 
 export interface DashboardLatestActivity {
   id: string
   type: string
+  typeLabel?: string | null
   title: string
+  outcome?: string | null
+  description?: string | null
   activityDate: string
-  person?: { id: string; fullName: string } | null
+  person?: {
+    id?: string
+    fullName: string
+    title?: string | null
+    department?: string | null
+  } | null
   company?: {
-    id: string
+    id?: string
     legalName: string
     brandName?: string | null
+    logoObjectKey?: string | null
   } | null
+  task?: { id?: string; title?: string | null } | null
+  opportunity?: { id?: string; title?: string | null } | null
+  targetType?: string | null
   createdBy?: {
-    id: string
+    id?: string
     fullName: string
-    email?: string
+    email?: string | null
   } | null
 }

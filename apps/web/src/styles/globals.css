@@ -1339,7 +1339,60 @@ select {
   }
 
   .portal-account-menu,
-  .portal-nav-group[data-open="true"] .portal-sub-row {
+  .portal-nav-group[data-open="true"] .portal-sub-row,
+  .dashboard-reveal {
     animation: none;
+  }
+
+  .dashboard-spotlight::before {
+    transition: none;
+  }
+}
+
+/* Controlled Velora-inspired dashboard motion, disabled with reduced motion. */
+.dashboard-spotlight {
+  position: relative;
+  isolation: isolate;
+}
+
+.dashboard-spotlight::before {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    260px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in srgb, var(--primary) 9%, transparent),
+    transparent 66%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  content: "";
+}
+
+.dashboard-spotlight:hover::before {
+  opacity: 1;
+}
+
+.dashboard-spotlight > * {
+  position: relative;
+  z-index: 1;
+}
+
+.dashboard-reveal {
+  animation: dashboard-blur-fade 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dashboard-blur-fade {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
   }
 }

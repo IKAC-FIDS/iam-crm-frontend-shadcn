@@ -141,25 +141,6 @@ export const appMenuRoutes: readonly AppMenuRoute[] = [
     },
   },
   {
-    id: "operations-workspace",
-    path: "/operations",
-    label: "عملیات من",
-    group: null,
-    order: 5,
-    icon: ListChecks,
-    access: {
-      type: "permissions",
-      mode: "all",
-      permissions: [
-        "company:view",
-        "task:view",
-        "opportunity:view",
-        "activity:view",
-        "meeting:view",
-      ],
-    },
-  },
-  {
     id: "admin-work-schedules",
     path: "/admin/work-schedules",
     label: "برنامه کاری سازمان",

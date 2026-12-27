@@ -62,7 +62,6 @@ export interface PortalNavigation {
 }
 
 const routeDescriptions: Record<string, string> = {
-  "operations-workspace": "مرکز کارهای روزانه فروش",
   "customer-requests": "درخواست‌های ثبت‌شده مشتریان",
   companies: "مدیریت حساب‌های مشتری",
   opportunities: "پیگیری چرخه و مراحل فروش",
