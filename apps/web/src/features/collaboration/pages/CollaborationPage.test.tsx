@@ -31,6 +31,7 @@ vi.mock("../hooks/useCollaboration", () => ({
   useCollaborationOverview,
   useCollaborationAttention,
   useCollaborationChannelSummary,
+  useCollaborationChannelSummaries: vi.fn(() => ({})),
   useCollaborationArchived,
   useCollaborationChannel: vi.fn(() => ({ data: {} })),
   useCollaborationMembers: vi.fn(() => ({
@@ -71,6 +72,7 @@ vi.mock("../components/CollaborationNavigation", () => ({
     selectedChannelId,
     onCategoryChange,
     onSelectChannel,
+    onOpenFiles,
   }: {
     topics: Array<{
       id: string
@@ -81,6 +83,10 @@ vi.mock("../components/CollaborationNavigation", () => ({
     selectedChannelId: string
     onCategoryChange: (category: "TENDER" | "INTERNAL") => void
     onSelectChannel: (
+      channel: { id: string; name: string },
+      topic: { id: string; category: string }
+    ) => void
+    onOpenFiles?: (
       channel: { id: string; name: string },
       topic: { id: string; category: string }
     ) => void
@@ -98,6 +104,16 @@ vi.mock("../components/CollaborationNavigation", () => ({
           </Button>
         ))
       )}
+      {topics[0]?.channels[0] && onOpenFiles ? (
+        <Button
+          type="button"
+          onClick={() =>
+            onOpenFiles(topics[0].channels[0], topics[0])
+          }
+        >
+          open-files
+        </Button>
+      ) : null}
       <Button type="button" onClick={() => onCategoryChange("INTERNAL")}>
         go-internal
       </Button>
@@ -387,6 +403,21 @@ it("lands on the pulse overview and opens a channel in focus mode", async () => 
   expect(screen.getByTestId("location-search")).toHaveTextContent(
     "channel=channel-1"
   )
+})
+
+it("opens a channel directly on its files tab from the channel card action", async () => {
+  renderPage()
+  await userEvent.click(screen.getByRole("button", { name: "open-files" }))
+  expect(screen.getByTestId("artifacts")).toHaveTextContent(
+    "COLLABORATION_CHANNEL:channel-1"
+  )
+  expect(
+    screen.getByRole("tab", { name: "فایل‌ها و لینک‌ها" })
+  ).toHaveAttribute("aria-selected", "true")
+  expect(screen.getByTestId("location-search")).toHaveTextContent(
+    "channel=channel-1"
+  )
+  expect(screen.getByTestId("location-search")).toHaveTextContent("tab=files")
 })
 
 it("switches the active channel between conversation and channel-scoped artifacts", async () => {

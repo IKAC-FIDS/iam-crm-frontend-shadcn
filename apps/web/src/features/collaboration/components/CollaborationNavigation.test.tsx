@@ -210,6 +210,59 @@ describe("CollaborationNavigation", () => {
     )
   })
 
+  it("renders member previews, channel stats and the files shortcut from summaries", async () => {
+    const user = userEvent.setup()
+    const onOpenFiles = vi.fn()
+    render(
+      <CollaborationNavigation
+        {...baseProps}
+        onOpenFiles={onOpenFiles}
+        channelSummaries={{
+          "channel-1": {
+            channelId: "channel-1",
+            generatedAt: "2026-12-27T10:00:00.000Z",
+            memberCount: 7,
+            onlineCount: 2,
+            awayCount: 0,
+            membersPreview: [
+              {
+                userId: "u1",
+                fullName: "سارا",
+                avatarObjectKey: null,
+                role: "OWNER",
+                presence: "ONLINE",
+              },
+              {
+                userId: "u2",
+                fullName: "مریم",
+                avatarObjectKey: null,
+                role: "MEMBER",
+                presence: "ONLINE",
+              },
+            ],
+            messageCount: 12,
+            unreadCount: 1,
+            openQuestionCount: 1,
+            artifactCounts: { total: 5, image: 2, document: 1, link: 2 },
+          },
+        }}
+      />
+    )
+
+    expect(screen.getByText("۲ آنلاین")).toBeInTheDocument()
+    expect(screen.getByText("۱۲ پیام")).toBeInTheDocument()
+    expect(screen.getByText("۷ عضو")).toBeInTheDocument()
+    const filesButton = screen.getByRole("button", {
+      name: "فایل‌های کانال عمومی",
+    })
+    expect(filesButton).toHaveTextContent("۵")
+    await user.click(filesButton)
+    expect(onOpenFiles).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "channel-1" }),
+      expect.objectContaining({ id: "topic-1" })
+    )
+  })
+
   it("opens channel actions without its own archive dialog", async () => {
     const user = userEvent.setup()
     const onArchiveChannel = vi.fn().mockResolvedValue(undefined)

@@ -4,6 +4,7 @@ import {
   Building2,
   ChevronDown,
   ChevronLeft,
+  Files,
   Hash,
   LockKeyhole,
   MoreHorizontal,
@@ -26,10 +27,12 @@ import { cn } from "@workspace/ui/lib/utils"
 import { toast } from "sonner"
 
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog"
+import { IdentityAvatar } from "@/components/shared/IdentityAvatar"
 import { StatusBadge } from "@/components/shared/StatusBadge"
 import { getApiErrorMessage } from "@/lib/apiResponse"
 import type {
   CollaborationChannel,
+  CollaborationChannelSummary,
   CollaborationTopic,
   CollaborationTopicCategory,
 } from "../types/collaboration.types"
@@ -161,6 +164,183 @@ function ChannelPreview({
   )
 }
 
+function ChannelRow({
+  channel,
+  topic,
+  selected,
+  needsAnswer,
+  summary,
+  canUpdateChannel,
+  canDeleteChannel,
+  onSelectChannel,
+  onEditChannel,
+  onArchiveChannel,
+  onOpenFiles,
+}: {
+  channel: CollaborationChannel
+  topic: CollaborationTopic
+  selected: boolean
+  needsAnswer: boolean
+  summary?: CollaborationChannelSummary
+  canUpdateChannel: boolean
+  canDeleteChannel: boolean
+  onSelectChannel: (
+    channel: CollaborationChannel,
+    topic: CollaborationTopic
+  ) => void
+  onEditChannel: (channel: CollaborationChannel, topic: CollaborationTopic) => void
+  onArchiveChannel: (channel: CollaborationChannel) => Promise<unknown>
+  onOpenFiles?: (channel: CollaborationChannel, topic: CollaborationTopic) => void
+}) {
+  const channelActions: RowAction[] = []
+  if (canUpdateChannel) {
+    channelActions.push({
+      id: "edit",
+      label: "ویرایش کانال",
+      icon: Pencil,
+      onAction: () => onEditChannel(channel, topic),
+    })
+  }
+  if (canDeleteChannel) {
+    channelActions.push({
+      id: "archive",
+      label: "بایگانی کانال",
+      icon: Trash2,
+      danger: true,
+      onAction: () => onArchiveChannel(channel),
+    })
+  }
+  const previewMembers = summary?.membersPreview.slice(0, 4) ?? []
+  const memberCount = summary?.memberCount ?? channel.memberCount ?? 0
+  const hasOpenQuestion =
+    needsAnswer || (summary?.openQuestionCount ?? 0) > 0
+  const fileCount = summary?.artifactCounts.total
+
+  return (
+    <div
+      className={cn(
+        "collab-message group flex items-start rounded-xl border border-s-[3px] transition-colors",
+        hasOpenQuestion
+          ? "border-s-[var(--warning)] border-y-[var(--app-divider)] border-e-[var(--app-divider)] bg-[var(--warning-light)]/20"
+          : channel.unreadCount > 0
+            ? "border-s-[var(--app-primary)] border-y-[var(--app-divider)] border-e-[var(--app-divider)] bg-[var(--app-primary-soft)]/25"
+            : "border-s-transparent border-y-[var(--app-divider)] border-e-[var(--app-divider)] bg-[var(--app-surface)]",
+        selected
+          ? "border-s-[var(--app-primary)] bg-[var(--app-primary-soft)]/50"
+          : "hover:border-s-[var(--app-primary)]/50 hover:bg-[var(--app-background)]/60"
+      )}
+    >
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() => onSelectChannel(channel, topic)}
+        aria-current={selected ? "page" : undefined}
+        className="h-auto min-w-0 flex-1 items-start justify-start gap-2.5 whitespace-normal rounded-xl px-2.5 py-2.5 text-start font-normal hover:bg-transparent"
+      >
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl border border-[var(--app-divider)] bg-[var(--app-background)] text-[var(--app-text-secondary)]">
+          {channel.visibility === "PRIVATE" ? (
+            <LockKeyhole className="size-4" aria-hidden="true" />
+          ) : (
+            <Hash className="size-4" aria-hidden="true" />
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span
+              className="min-w-0 max-w-full flex-1 truncate text-[13px] font-bold text-[var(--app-heading)]"
+              title={channel.name}
+            >
+              {channel.name}
+            </span>
+            {hasOpenQuestion ? (
+              <StatusBadge size="xs" tone="warning" dot={false}>
+                نیازمند پاسخ
+              </StatusBadge>
+            ) : null}
+            {channel.unreadCount > 0 ? (
+              <span
+                className="shrink-0 rounded-full bg-[var(--app-primary)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--app-on-primary)] tabular-nums"
+                aria-label={`${channel.unreadCount} پیام خوانده‌نشده`}
+              >
+                {numberFormatter.format(channel.unreadCount)}
+              </span>
+            ) : null}
+          </span>
+          <ChannelPreview channel={channel} />
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-[var(--app-text-secondary)]">
+            <span className="inline-flex items-center gap-1.5">
+              {previewMembers.length ? (
+                <span className="flex items-center [&>*+*]:-ms-1.5">
+                  {previewMembers.map((member) => (
+                    <IdentityAvatar
+                      key={member.userId}
+                      name={member.fullName}
+                      mediaPath={`/users/${member.userId}/avatar`}
+                      hasMedia={Boolean(member.avatarObjectKey)}
+                      mediaVersion={member.avatarObjectKey}
+                      className="size-5 rounded-full border border-[var(--app-surface)] text-[8px] ring-1 ring-[var(--app-divider)]"
+                    />
+                  ))}
+                </span>
+              ) : (
+                <UsersRound className="size-3" aria-hidden="true" />
+              )}
+              <span className="tabular-nums">
+                {numberFormatter.format(memberCount)} عضو
+              </span>
+            </span>
+            {summary && summary.onlineCount > 0 ? (
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <span
+                  className="size-1.5 rounded-full bg-[var(--success)]"
+                  aria-hidden="true"
+                />
+                {numberFormatter.format(summary.onlineCount)} آنلاین
+              </span>
+            ) : null}
+            {summary && summary.messageCount > 0 ? (
+              <span className="tabular-nums">
+                {numberFormatter.format(summary.messageCount)} پیام
+              </span>
+            ) : null}
+            {!channel.isMember &&
+            channel.visibility === "PUBLIC" ? (
+              <span className="rounded-full border border-[var(--app-divider)] bg-[var(--app-background)] px-1.5 py-0.5">
+                عضویت خودکار
+              </span>
+            ) : null}
+          </span>
+        </span>
+      </Button>
+      <div className="flex shrink-0 items-center gap-1 pe-1 pt-1.5">
+        {onOpenFiles ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 rounded-xl px-2.5 text-[10px]"
+            aria-label={`فایل‌های کانال ${channel.name}`}
+            title="فایل‌ها و لینک‌ها"
+            onClick={() => onOpenFiles(channel, topic)}
+          >
+            <Files className="size-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">فایل‌ها</span>
+            {fileCount != null ? (
+              <span className="rounded-full bg-[var(--app-background)] px-1.5 py-0.5 text-[10px] tabular-nums">
+                {numberFormatter.format(fileCount)}
+              </span>
+            ) : null}
+          </Button>
+        ) : null}
+        <div className="collab-hover-actions">
+          <RowActionMenu actions={channelActions} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function CollaborationNavigation({
   topics,
   category,
@@ -183,6 +363,8 @@ export function CollaborationNavigation({
   searchValue,
   onSearchChange,
   questionChannelIds,
+  channelSummaries,
+  onOpenFiles,
   className,
 }: {
   topics: CollaborationTopic[]
@@ -209,6 +391,8 @@ export function CollaborationNavigation({
   searchValue?: string
   onSearchChange?: (value: string) => void
   questionChannelIds?: ReadonlySet<string>
+  channelSummaries?: Record<string, CollaborationChannelSummary | undefined>
+  onOpenFiles?: (channel: CollaborationChannel, topic: CollaborationTopic) => void
   className?: string
 }) {
   const [internalSearch, setInternalSearch] = useState("")
@@ -472,120 +656,24 @@ export function CollaborationNavigation({
                   {!isCollapsed ? (
                     <div className="grid gap-1.5 border-t border-[var(--app-divider)] p-2">
                       {topic.channels.length ? (
-                        topic.channels.map((channel) => {
-                          const selected =
-                            channel.id === selectedChannelId
-                          const channelActions: RowAction[] = []
-                          if (canUpdateChannel)
-                            channelActions.push({
-                              id: "edit",
-                              label: "ویرایش کانال",
-                              icon: Pencil,
-                              onAction: () => onEditChannel(channel, topic),
-                            })
-                          if (canDeleteChannel)
-                            channelActions.push({
-                              id: "archive",
-                              label: "بایگانی کانال",
-                              icon: Trash2,
-                              danger: true,
-                              onAction: () => onArchiveChannel(channel),
-                            })
-                          const needsAnswer =
-                            questionChannelIds?.has(channel.id) ?? false
-                          return (
-                            <div
-                              key={channel.id}
-                              className={cn(
-                                "collab-message group flex items-start rounded-xl border border-s-[3px] transition-colors",
-                                needsAnswer
-                                  ? "border-s-[var(--warning)] border-y-[var(--app-divider)] border-e-[var(--app-divider)] bg-[var(--warning-light)]/20"
-                                  : channel.unreadCount > 0
-                                    ? "border-s-[var(--app-primary)] border-y-[var(--app-divider)] border-e-[var(--app-divider)] bg-[var(--app-primary-soft)]/25"
-                                    : "border-s-transparent border-y-[var(--app-divider)] border-e-[var(--app-divider)] bg-[var(--app-surface)]",
-                                selected
-                                  ? "border-s-[var(--app-primary)] bg-[var(--app-primary-soft)]/50"
-                                  : "hover:border-s-[var(--app-primary)]/50 hover:bg-[var(--app-background)]/60"
-                              )}
-                            >
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() =>
-                                  onSelectChannel(channel, topic)
-                                }
-                                aria-current={selected ? "page" : undefined}
-                                className="h-auto min-w-0 flex-1 items-start justify-start gap-2 whitespace-normal rounded-xl px-2.5 py-2 text-start font-normal hover:bg-transparent"
-                              >
-                                <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg border border-[var(--app-divider)] bg-[var(--app-background)] text-[var(--app-text-secondary)]">
-                                  {channel.visibility === "PRIVATE" ? (
-                                    <LockKeyhole
-                                      className="size-3.5"
-                                      aria-hidden="true"
-                                    />
-                                  ) : (
-                                    <Hash
-                                      className="size-3.5"
-                                      aria-hidden="true"
-                                    />
-                                  )}
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                  <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-                                    <span
-                                      className="min-w-0 max-w-full flex-1 truncate text-xs font-bold text-[var(--app-heading)]"
-                                      title={channel.name}
-                                    >
-                                      {channel.name}
-                                    </span>
-                                    {needsAnswer ? (
-                                      <StatusBadge
-                                        size="xs"
-                                        tone="warning"
-                                        dot={false}
-                                      >
-                                        نیازمند پاسخ
-                                      </StatusBadge>
-                                    ) : null}
-                                    {channel.unreadCount > 0 ? (
-                                      <span
-                                        className="shrink-0 rounded-full bg-[var(--app-primary)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--app-on-primary)] tabular-nums"
-                                        aria-label={`${channel.unreadCount} پیام خوانده‌نشده`}
-                                      >
-                                        {numberFormatter.format(
-                                          channel.unreadCount
-                                        )}
-                                      </span>
-                                    ) : null}
-                                  </span>
-                                  <ChannelPreview channel={channel} />
-                                  <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-[var(--app-text-secondary)]">
-                                    <UsersRound
-                                      className="size-2.5"
-                                      aria-hidden="true"
-                                    />
-                                    <span className="tabular-nums">
-                                      {numberFormatter.format(
-                                        channel.memberCount ?? 0
-                                      )}{" "}
-                                      عضو
-                                    </span>
-                                    {!channel.isMember &&
-                                    channel.visibility === "PUBLIC" ? (
-                                      <span className="rounded-full border border-[var(--app-divider)] bg-[var(--app-background)] px-1.5 py-0.5">
-                                        عضویت خودکار
-                                      </span>
-                                    ) : null}
-                                  </span>
-                                </span>
-                              </Button>
-                              <div className="collab-hover-actions shrink-0 pt-1 pe-1">
-                                <RowActionMenu actions={channelActions} />
-                              </div>
-                            </div>
-                          )
-                        })
+                        topic.channels.map((channel) => (
+                          <ChannelRow
+                            key={channel.id}
+                            channel={channel}
+                            topic={topic}
+                            selected={channel.id === selectedChannelId}
+                            needsAnswer={
+                              questionChannelIds?.has(channel.id) ?? false
+                            }
+                            summary={channelSummaries?.[channel.id]}
+                            canUpdateChannel={canUpdateChannel}
+                            canDeleteChannel={canDeleteChannel}
+                            onSelectChannel={onSelectChannel}
+                            onEditChannel={onEditChannel}
+                            onArchiveChannel={onArchiveChannel}
+                            onOpenFiles={onOpenFiles}
+                          />
+                        ))
                       ) : (
                         <p className="px-2 py-2 text-[11px] text-[var(--app-text-secondary)]">
                           کانالی در این موضوع وجود ندارد.

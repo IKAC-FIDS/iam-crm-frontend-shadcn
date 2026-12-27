@@ -1,5 +1,10 @@
 import { useEffect } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 
 import { useQueryScope } from "@/lib/queryScope"
 
@@ -26,6 +31,7 @@ import {
   updateCollaborationTopic,
 } from "../api/collaboration.api"
 import type {
+  CollaborationChannelSummary,
   CollaborationRole,
   CollaborationTopicCategory,
   CollaborationTopicsResponse,
@@ -97,6 +103,31 @@ export function useCollaborationChannelSummary(
     refetchInterval: () =>
       document.visibilityState === "visible" ? 45_000 : false,
     refetchIntervalInBackground: false,
+  })
+}
+
+export function useCollaborationChannelSummaries(
+  channelIds: string[],
+  enabled = true
+) {
+  const scope = useQueryScope()
+  return useQueries({
+    queries: channelIds.map((channelId) => ({
+      queryKey: [...collaborationKeys.summary(channelId), scope],
+      queryFn: () => getCollaborationChannelSummary(channelId),
+      enabled: enabled && Boolean(channelId),
+      staleTime: 60_000,
+      refetchInterval: false as const,
+      refetchOnWindowFocus: false,
+    })),
+    combine: (results) => {
+      const map: Record<string, CollaborationChannelSummary | undefined> = {}
+      results.forEach((result, index) => {
+        const channelId = channelIds[index]
+        if (channelId && result.data) map[channelId] = result.data
+      })
+      return map
+    },
   })
 }
 

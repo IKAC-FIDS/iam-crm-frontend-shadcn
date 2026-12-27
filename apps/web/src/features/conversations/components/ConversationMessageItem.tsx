@@ -301,17 +301,39 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
         {question || message.type === "ANSWER" ? (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {question ? (
-              <>
-                <StatusBadge size="xs" tone="warning" dot={false}>
-                  پرسش
-                </StatusBadge>
-                <StatusBadge
-                  size="xs"
-                  tone={answered ? "success" : "warning"}
+              canReply ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-auto gap-1.5 rounded-full p-0 text-[0.6875rem] font-semibold hover:bg-transparent"
+                  aria-label="پاسخ به پرسش"
+                  title="برای پاسخ دادن کلیک کنید"
+                  onClick={() => onReply(message)}
                 >
-                  {answered ? "پاسخ داده شد" : "نیازمند پاسخ"}
-                </StatusBadge>
-              </>
+                  <StatusBadge size="xs" tone="warning" dot={false}>
+                    پرسش
+                  </StatusBadge>
+                  <StatusBadge
+                    size="xs"
+                    tone={answered ? "success" : "warning"}
+                  >
+                    {answered ? "پاسخ داده شد" : "نیازمند پاسخ"}
+                  </StatusBadge>
+                </Button>
+              ) : (
+                <>
+                  <StatusBadge size="xs" tone="warning" dot={false}>
+                    پرسش
+                  </StatusBadge>
+                  <StatusBadge
+                    size="xs"
+                    tone={answered ? "success" : "warning"}
+                  >
+                    {answered ? "پاسخ داده شد" : "نیازمند پاسخ"}
+                  </StatusBadge>
+                </>
+              )
             ) : canReply ? (
               <Button
                 type="button"

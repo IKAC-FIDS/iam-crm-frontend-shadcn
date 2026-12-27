@@ -68,6 +68,7 @@ import { CollaborationNavigation } from "../components/CollaborationNavigation"
 import { CollaborationPulseCard } from "../components/CollaborationPulseCard"
 import {
   useCollaborationAttention,
+  useCollaborationChannelSummaries,
   useCollaborationChannelSummary,
   useCollaborationMutations,
   useCollaborationOverview,
@@ -203,6 +204,15 @@ export function CollaborationPage() {
       }))
       .filter((topic) => topic.channels.length > 0)
   }, [attentionChannelIds, attentionOnly, topicList])
+  const overviewChannelIds = focusedChannelId
+    ? []
+    : overviewTopics
+        .filter((topic) => topic.category === category)
+        .flatMap((topic) => topic.channels.map((channel) => channel.id))
+  const channelSummaries = useCollaborationChannelSummaries(
+    overviewChannelIds,
+    overviewChannelIds.length > 0
+  )
 
   const canCreateTopic = has(permissions, "collaboration:topic:create")
   const canCreateChannel = has(permissions, "collaboration:channel:create")
@@ -264,6 +274,19 @@ export function CollaborationPage() {
     updateParams({
       tab: nextTab,
       ...(nextTab === "files" ? { message: "" } : {}),
+    })
+  }
+
+  function handleOpenChannelFiles(
+    channel: CollaborationChannel,
+    topic: CollaborationTopic
+  ) {
+    setMembersSheetOpen(false)
+    updateParams({
+      category: topic.category,
+      channel: channel.id,
+      tab: "files",
+      message: "",
     })
   }
 
@@ -595,6 +618,8 @@ export function CollaborationPage() {
                 searchValue={overviewSearch}
                 onSearchChange={setOverviewSearch}
                 questionChannelIds={questionChannelIds}
+                channelSummaries={channelSummaries}
+                onOpenFiles={handleOpenChannelFiles}
                 canCreateChannel={canCreateChannel}
                 canUpdateTopic={canUpdateTopic}
                 canDeleteTopic={canDeleteTopic}
