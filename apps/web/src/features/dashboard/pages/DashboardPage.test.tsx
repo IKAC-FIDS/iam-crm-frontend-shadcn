@@ -222,6 +222,23 @@ describe("DashboardPage", () => {
       within(attentionList()).getByRole("link", { name: /جلسه آزمون/ })
     ).toHaveAttribute("href", "/meetings/meeting-1")
     expect(screen.getByText(/نمایش ۵ مورد نخست/)).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "کارها" })).toHaveAttribute(
+      "href",
+      "/tasks?dueState=overdue"
+    )
+    expect(screen.getByRole("link", { name: "جلسات" })).toHaveAttribute(
+      "href",
+      "/meetings?quick=past&status=SCHEDULED"
+    )
+    const opportunityViewAll = screen.getByRole("link", {
+      name: "فرصت‌ها",
+    })
+    expect(opportunityViewAll.getAttribute("href")).toContain(
+      "/opportunities?view=list"
+    )
+    expect(opportunityViewAll.getAttribute("href")).toContain(
+      "ownershipScope=mine"
+    )
 
     await actor.click(
       within(attentionTabs()).getByRole("button", { name: /^کارها/ })
@@ -307,6 +324,57 @@ describe("DashboardPage", () => {
       ownershipScope: "mine",
     })
     expect(hookState.activitiesCalls.at(-1)).toBe(true)
+  })
+
+  pageTest("paginates the attention queue and keeps full-list links available", async () => {
+    const actor = userEvent.setup()
+    const summary = createDashboardSummary()
+    const baseOpp = summary.attention.overdueOpportunities[0]
+    const baseTask = summary.attention.overdueTasks[0]
+    const baseMeeting = summary.attention.pastScheduledMeetings[0]
+    summary.attention = {
+      counts: {
+        overdueOpportunities: 3,
+        overdueTasks: 2,
+        pastScheduledMeetings: 1,
+      },
+      overdueOpportunities: [
+        baseOpp,
+        { ...baseOpp, id: "opp-2", title: "فرصت آزمون دو" },
+        { ...baseOpp, id: "opp-3", title: "فرصت آزمون سه" },
+      ],
+      overdueTasks: [
+        baseTask,
+        { ...baseTask, id: "task-2", title: "کار آزمون دو" },
+      ],
+      pastScheduledMeetings: [baseMeeting],
+    }
+    hookState.summary = { ...hookState.summary, data: summary }
+    setAuth()
+    renderPage()
+
+    const attentionList = () =>
+      screen.getByRole("list", { name: "نیازمند توجه" })
+    expect(within(attentionList()).getAllByRole("link")).toHaveLength(5)
+    expect(screen.getByText("صفحه ۱ از ۲")).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "صفحه قبل" })
+    ).toBeDisabled()
+
+    await actor.click(screen.getByRole("button", { name: "صفحه بعد" }))
+    expect(within(attentionList()).getAllByRole("link")).toHaveLength(1)
+    expect(
+      within(attentionList()).getByText("جلسه آزمون")
+    ).toBeInTheDocument()
+    expect(screen.getByText("صفحه ۲ از ۲")).toBeInTheDocument()
+    expect(screen.getByText(/نمایش ۶ تا ۶ از ۶ مورد/)).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "صفحه بعد" })
+    ).toBeDisabled()
+
+    await actor.click(screen.getByRole("button", { name: "صفحه قبل" }))
+    expect(within(attentionList()).getAllByRole("link")).toHaveLength(5)
+    expect(screen.getByText("صفحه ۱ از ۲")).toBeInTheDocument()
   })
 
   pageTest("persists ownership scope, quick range and custom range in the URL", async () => {

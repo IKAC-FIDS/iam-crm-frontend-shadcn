@@ -315,6 +315,7 @@ export function DashboardPage() {
                 canViewOpportunities={canViewOpportunities}
                 canViewTasks={canViewTasks}
                 canViewMeetings={canViewMeetings}
+                ownershipScope={filters.ownershipScope}
               />
             ) : summaryQuery.isPending ? (
               <SurfaceCard

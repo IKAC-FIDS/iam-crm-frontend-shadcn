@@ -26,8 +26,11 @@ import {
   localizeStageChangeText,
 } from "@/features/activities/utils/activityDisplay"
 
+import { toApiDate } from "@/lib/date/jalali"
+
 import type {
   DashboardLatestActivity,
+  DashboardOwnershipScope,
   DashboardSummary,
 } from "../types/dashboard.types"
 import {
@@ -218,6 +221,7 @@ export function AttentionPanel({
   canViewOpportunities,
   canViewTasks,
   canViewMeetings,
+  ownershipScope,
   now,
 }: {
   summary: DashboardSummary
@@ -225,10 +229,13 @@ export function AttentionPanel({
   canViewOpportunities: boolean
   canViewTasks: boolean
   canViewMeetings: boolean
+  ownershipScope?: DashboardOwnershipScope
   now?: Date
 }) {
   const attentionText = text.attention
+  const ATTENTION_PAGE_SIZE = 5
   const [tab, setTab] = useState<AttentionTab>("all")
+  const [page, setPage] = useState(1)
   const reference = now ?? new Date()
   const queue = buildAttentionQueue(summary, {
     canViewOpportunities,
@@ -254,12 +261,56 @@ export function AttentionPanel({
   ]
   const filtered =
     tab === "all" ? queue : queue.filter((item) => item.kind === tab)
-  const displayed = filtered.slice(0, 5)
+  const pageCount = Math.max(
+    1,
+    Math.ceil(filtered.length / ATTENTION_PAGE_SIZE)
+  )
+  const currentPage = Math.min(page, pageCount)
+  const startIndex = (currentPage - 1) * ATTENTION_PAGE_SIZE
+  const displayed = filtered.slice(
+    startIndex,
+    startIndex + ATTENTION_PAGE_SIZE
+  )
   const totalForTab =
     tab === "all"
       ? allTotal
       : totals[tab as AttentionQueueItem["kind"]]
-  const truncated = totalForTab > displayed.length
+  const rangeStart = startIndex + 1
+  const rangeEnd = Math.min(
+    startIndex + ATTENTION_PAGE_SIZE,
+    filtered.length
+  )
+  const today = toApiDate(reference)
+  const opportunityParams = new URLSearchParams({ view: "list" })
+  if (today) opportunityParams.set("expectedCloseTo", today)
+  if (ownershipScope) opportunityParams.set("ownershipScope", ownershipScope)
+  const viewAllLinks = [
+    canViewOpportunities
+      ? {
+          key: "opportunity",
+          label: attentionText.tabs.opportunity,
+          to: `/opportunities?${opportunityParams.toString()}`,
+        }
+      : null,
+    canViewTasks
+      ? {
+          key: "task",
+          label: attentionText.tabs.task,
+          to: "/tasks?dueState=overdue",
+        }
+      : null,
+    canViewMeetings
+      ? {
+          key: "meeting",
+          label: attentionText.tabs.meeting,
+          to: "/meetings?quick=past&status=SCHEDULED",
+        }
+      : null,
+  ].filter((item): item is NonNullable<typeof item> => item !== null)
+  const notice =
+    currentPage === 1
+      ? `${attentionText.topFive} ${attentionText.ofLabel} ${formatCount(totalForTab)} ${attentionText.countSuffix}`
+      : `${attentionText.showing} ${formatCount(rangeStart)} ${attentionText.toLabel} ${formatCount(rangeEnd)} ${attentionText.ofLabel} ${formatCount(totalForTab)} ${attentionText.countSuffix}`
 
   return (
     <SurfaceCard className="dashboard-reveal min-w-0 overflow-hidden p-4 sm:p-5">
@@ -289,7 +340,10 @@ export function AttentionPanel({
                 type="button"
                 variant="ghost"
                 aria-pressed={selected}
-                onClick={() => setTab(item.key)}
+                onClick={() => {
+                  setTab(item.key)
+                  setPage(1)
+                }}
                 className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-focus)] ${
                   selected
                     ? "bg-[var(--app-surface)] text-[var(--app-primary)] shadow-[var(--app-shadow-card)] hover:bg-[var(--app-surface)]"
@@ -321,14 +375,56 @@ export function AttentionPanel({
               />
             ))}
           </ul>
-          {truncated ? (
-            <p className="mt-2.5 text-[11px] font-medium text-[var(--app-text-secondary)]">
-              {attentionText.topFive} از{" "}
-              <strong className="font-semibold text-[var(--app-heading)] tabular-nums">
-                {formatCount(totalForTab)}
-              </strong>{" "}
-              {attentionText.countSuffix}
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-[var(--app-divider)] pt-2.5">
+            <p className="text-[11px] font-medium text-[var(--app-text-secondary)] tabular-nums">
+              {notice}
             </p>
+            {pageCount > 1 ? (
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-7 rounded-lg px-2 text-[11px]"
+                  disabled={currentPage <= 1}
+                  aria-label={attentionText.previousPage}
+                  onClick={() => setPage((value) => Math.max(1, value - 1))}
+                >
+                  {attentionText.previousPage}
+                </Button>
+                <span className="px-1 text-[11px] font-medium text-[var(--app-text-secondary)] tabular-nums">
+                  {attentionText.pageLabel} {formatCount(currentPage)}{" "}
+                  {attentionText.ofLabel} {formatCount(pageCount)}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-7 rounded-lg px-2 text-[11px]"
+                  disabled={currentPage >= pageCount}
+                  aria-label={attentionText.nextPage}
+                  onClick={() =>
+                    setPage((value) => Math.min(pageCount, value + 1))
+                  }
+                >
+                  {attentionText.nextPage}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+          {viewAllLinks.length ? (
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
+              <span className="text-[var(--app-text-secondary)]">
+                {attentionText.viewAll}
+              </span>
+              {viewAllLinks.map((item) => (
+                <Link
+                  key={item.key}
+                  to={item.to}
+                  className="font-semibold text-[var(--app-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-focus)]"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
           ) : null}
         </>
       ) : (
