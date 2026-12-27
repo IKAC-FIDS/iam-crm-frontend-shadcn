@@ -1400,6 +1400,38 @@ select {
   animation: dashboard-blur-fade 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .collab-message .collab-hover-actions {
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .collab-message:hover .collab-hover-actions,
+  .collab-message:focus-within .collab-hover-actions,
+  .collab-hover-actions:focus-within {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collab-message .collab-hover-actions {
+    transition: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .collaboration-page button,
+  .conversation-panel button {
+    min-height: 36px;
+  }
+
+  .collaboration-page button[aria-label],
+  .collaboration-page button[role="tab"],
+  .conversation-panel button[aria-label] {
+    min-width: 36px;
+  }
+}
+
 @keyframes dashboard-blur-fade {
   from {
     opacity: 0;

@@ -2,6 +2,7 @@ import { api } from "@/lib/api"
 import { unwrapApiResponse } from "@/lib/apiResponse"
 import type {
   CompanyConversationHub,
+  ConversationChangesResponse,
   ConversationEntityType,
   ConversationMentionOption,
   ConversationMessage,
@@ -17,10 +18,27 @@ export async function getConversation(
   type: ConversationEntityType,
   id: string,
   page = 1,
-  limit = 50
+  limit = 50,
+  signal?: AbortSignal
 ) {
-  const response = await api.get(path(type, id), { params: { page, limit } })
+  const response = await api.get(path(type, id), {
+    params: { page, limit },
+    signal,
+  })
   return unwrapApiResponse<ConversationResponse>(response.data)
+}
+
+export async function getConversationChanges(
+  type: ConversationEntityType,
+  id: string,
+  since: string,
+  signal?: AbortSignal
+) {
+  const response = await api.get(`${path(type, id)}/changes`, {
+    params: { since },
+    signal,
+  })
+  return unwrapApiResponse<ConversationChangesResponse>(response.data)
 }
 
 export async function getCompanyConversationHub(companyId: string) {

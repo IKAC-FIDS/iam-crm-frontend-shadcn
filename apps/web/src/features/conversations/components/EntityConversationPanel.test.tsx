@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { EntityConversationPanel } from "./EntityConversationPanel"
@@ -86,5 +86,138 @@ describe("EntityConversationPanel", () => {
     expect(screen.getByText("دستیار CRM")).toBeInTheDocument()
     expect(screen.getByText("جمع‌بندی گفتگو")).toBeInTheDocument()
     expect(screen.getByText("AI")).toBeInTheDocument()
+  })
+
+  it("marks a channel read once per unread signature and re-marks on genuinely new unread", async () => {
+    const message = (id: string, createdAt: string) => ({
+      id,
+      threadId: "t1",
+      authorId: "user-2",
+      author: { id: "user-2", fullName: "همکار" },
+      senderType: "USER" as const,
+      type: "COMMENT" as const,
+      body: `پیام ${id}`,
+      createdAt,
+      references: [],
+      attachments: [],
+    })
+    mocks.data = {
+      thread: { id: "t1", status: "OPEN", createdById: "user-2", createdAt: "2026-12-01T08:00:00.000Z", updatedAt: "2026-12-01T08:00:00.000Z" },
+      messages: [message("m1", "2026-12-01T08:00:00.000Z")],
+      unreadCount: 1,
+      meta: { total: 1, page: 1, limit: 100, totalPages: 1, hasNext: false, hasPrevious: false },
+    }
+    const { rerender } = render(
+      <EntityConversationPanel entityType="COLLABORATION_CHANNEL" entityId="channel-1" />
+    )
+    await waitFor(() => expect(mocks.read).toHaveBeenCalledTimes(1))
+
+    rerender(
+      <EntityConversationPanel entityType="COLLABORATION_CHANNEL" entityId="channel-1" />
+    )
+    expect(mocks.read).toHaveBeenCalledTimes(1)
+
+    mocks.data = {
+      ...(mocks.data as object),
+      messages: [
+        message("m1", "2026-12-01T08:00:00.000Z"),
+        message("m2", "2026-12-01T09:00:00.000Z"),
+      ],
+      unreadCount: 1,
+    }
+    rerender(
+      <EntityConversationPanel entityType="COLLABORATION_CHANNEL" entityId="channel-1" />
+    )
+    await waitFor(() => expect(mocks.read).toHaveBeenCalledTimes(2))
+  })
+
+  it("resets draft and composer state when the channel changes", async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(
+      <EntityConversationPanel entityType="COLLABORATION_CHANNEL" entityId="channel-1" />
+    )
+    await user.click(screen.getByRole("button", { name: "افزودن فرد به منشن‌های پیام" }))
+    await user.click(await screen.findByRole("button", { name: /همکار دوم/ }))
+    await user.type(screen.getByLabelText("متن پیام"), "پیش‌نویس کانال اول")
+    expect(screen.getByLabelText("متن پیام")).toHaveValue("پیش‌نویس کانال اول")
+
+    rerender(
+      <EntityConversationPanel entityType="COLLABORATION_CHANNEL" entityId="channel-2" />
+    )
+    expect(screen.getByLabelText("متن پیام")).toHaveValue("")
+    expect(screen.queryByText("همکار دوم")).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText("جست‌وجوی همکار برای منشن")
+    ).not.toBeInTheDocument()
+  })
+
+  it("keeps composer draft isolated when conversation data updates", async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(
+      <EntityConversationPanel entityType="TASK" entityId="task-1" />
+    )
+    await user.type(screen.getByLabelText("متن پیام"), "در حال نوشتن")
+    mocks.data = {
+      ...(mocks.data as object),
+      messages: [
+        {
+          id: "new-message",
+          threadId: "t1",
+          authorId: "user-2",
+          author: { id: "user-2", fullName: "همکار" },
+          senderType: "USER",
+          type: "COMMENT",
+          body: "پیام تازه از سرور",
+          createdAt: "2026-12-02T08:00:00.000Z",
+          references: [],
+          attachments: [],
+        },
+      ],
+    }
+    rerender(<EntityConversationPanel entityType="TASK" entityId="task-1" />)
+    expect(screen.getByLabelText("متن پیام")).toHaveValue("در حال نوشتن")
+    expect(screen.getByText("پیام تازه از سرور")).toBeInTheDocument()
+  })
+
+  it("shows the sending state for optimistic messages", () => {
+    mocks.data = {
+      ...(mocks.data as object),
+      messages: [
+        {
+          id: "temp-1",
+          threadId: "t1",
+          authorId: "user-1",
+          author: { id: "user-1", fullName: "کاربر" },
+          senderType: "USER",
+          type: "COMMENT",
+          body: "پیام خوش‌بینانه",
+          createdAt: "2026-12-02T08:00:00.000Z",
+          localStatus: "SENDING",
+          references: [],
+          attachments: [],
+        },
+      ],
+    }
+    render(<EntityConversationPanel entityType="COMPANY" entityId="company-1" />)
+    expect(screen.getByText("در حال ارسال")).toBeInTheDocument()
+  })
+
+  it.each([
+    "COMPANY",
+    "OPPORTUNITY",
+    "TASK",
+    "MEETING",
+    "ACTIVITY",
+    "COLLABORATION_CHANNEL",
+  ] as const)("supports embedded %s conversations", (entityType) => {
+    render(
+      <EntityConversationPanel
+        entityType={entityType}
+        entityId={`${entityType.toLowerCase()}-1`}
+        embedded
+      />
+    )
+    expect(screen.getByRole("log", { name: "پیام‌های گفتگو" })).toBeInTheDocument()
+    expect(screen.getByLabelText("متن پیام")).toBeInTheDocument()
   })
 })

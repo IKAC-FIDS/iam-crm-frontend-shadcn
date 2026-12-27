@@ -34,6 +34,9 @@ export type ConversationMessage = {
   editedAt?: string | null
   deletedAt?: string | null
   createdAt: string
+  updatedAt?: string | null
+  /** Client-only optimistic delivery state; never persisted by the API. */
+  localStatus?: "SENDING" | null
   references: Array<{ id: string; referenceType: "COMPANY" | "OPPORTUNITY" | "TASK" | "MEETING"; referenceId: string; labelSnapshot: string }>
   attachments: Array<{ id: string; name: string; originalFileName?: string | null; mimeType?: string | null; sizeBytes?: number | null }>
 }
@@ -48,6 +51,7 @@ export type ConversationResponse = {
   } | null
   messages: ConversationMessage[]
   unreadCount: number
+  syncedAt?: string
   meta: {
     total: number
     page: number
@@ -56,6 +60,13 @@ export type ConversationResponse = {
     hasNext: boolean
     hasPrevious: boolean
   }
+}
+
+export type ConversationChangesResponse = {
+  thread: ConversationResponse["thread"]
+  messages: ConversationMessage[]
+  unreadCount: number
+  syncedAt: string
 }
 
 export type CompanyConversationHubThread = {
