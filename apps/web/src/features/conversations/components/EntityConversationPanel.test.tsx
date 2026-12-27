@@ -255,6 +255,57 @@ describe("EntityConversationPanel", () => {
     expect(document.activeElement).toBe(target)
   })
 
+  it("activates the answer badge to reply to that message", async () => {
+    mocks.send.mockResolvedValue({})
+    mocks.data = {
+      ...(mocks.data as object),
+      messages: [
+        {
+          id: "answer-1",
+          threadId: "t1",
+          authorId: "user-2",
+          author: { id: "user-2", fullName: "فرزاد نوروزی فرد" },
+          senderType: "USER",
+          type: "ANSWER",
+          body: "تست",
+          parentMessageId: "question-1",
+          parentMessage: {
+            id: "question-1",
+            body: "متن پرسش قبلی",
+            type: "QUESTION",
+            author: { id: "user-1", fullName: "کاربر" },
+          },
+          createdAt: "2026-12-02T08:00:00.000Z",
+          references: [],
+          attachments: [],
+        },
+      ],
+    }
+    const user = userEvent.setup()
+    render(
+      <EntityConversationPanel
+        entityType="COLLABORATION_CHANNEL"
+        entityId="channel-1"
+        embedded
+      />
+    )
+    await user.click(
+      screen.getByRole("button", { name: "پاسخ به این پیام" })
+    )
+    expect(
+      await screen.findByText(/پاسخ به فرزاد نوروزی فرد/)
+    ).toBeInTheDocument()
+    await user.type(screen.getByLabelText("متن پیام"), "پاسخ من")
+    await user.click(screen.getByRole("button", { name: "ارسال" }))
+    expect(mocks.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: "پاسخ من",
+        type: "ANSWER",
+        parentMessageId: "answer-1",
+      })
+    )
+  })
+
   it("shows the sending state for optimistic messages", () => {
     mocks.data = {
       ...(mocks.data as object),

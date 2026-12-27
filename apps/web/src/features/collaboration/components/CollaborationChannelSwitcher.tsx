@@ -118,7 +118,7 @@ export function CollaborationChannelSwitcher({
             className="h-9 rounded-xl pe-8 text-xs"
           />
         </div>
-        <div className="mt-2 max-h-80 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain">
+        <div className="app-scrollbar mt-2 max-h-80 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain">
           {groups.length ? (
             <div className="grid min-w-0 gap-2">
               {groups.map((topic) => (

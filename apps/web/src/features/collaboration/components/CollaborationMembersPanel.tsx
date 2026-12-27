@@ -416,7 +416,7 @@ export function CollaborationMembersPanel({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+      <div className="app-scrollbar min-h-0 flex-1 overflow-y-auto p-2">
         {members.isLoading ? (
           <LoadingState rows={4} />
         ) : members.isError ? (

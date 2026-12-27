@@ -359,7 +359,9 @@ export function CollaborationNavigation({
       <div
         className={cn(
           "min-h-0 flex-1",
-          showControls ? "overflow-y-auto p-2.5" : "overflow-visible p-0"
+          showControls
+            ? "app-scrollbar overflow-y-auto p-2.5"
+            : "overflow-visible p-0"
         )}
       >
         {filteredTopics.length ? (

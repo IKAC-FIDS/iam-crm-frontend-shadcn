@@ -256,7 +256,7 @@ export const ConversationMessageList = memo(function ConversationMessageList({
         aria-relevant="additions"
         aria-label="پیام‌های گفتگو"
         onScroll={handleScroll}
-        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-5 ${bounded ? "max-h-[min(65dvh,560px)]" : ""}`}
+        className={`app-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-5 ${bounded ? "max-h-[min(65dvh,560px)]" : ""}`}
       >
         {hasNextPage ? (
           <div className="mb-3 flex justify-center">

@@ -168,6 +168,37 @@ body {
   background-clip: padding-box;
 }
 
+/* Subtle scrollbar for internal chat/list panes that stay scrollable inside
+   natural page-scroll layouts (where `.ui-contained-scroll` is flattened). */
+.app-scrollbar {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--app-primary) 35%, var(--app-divider))
+    transparent;
+}
+
+.app-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.app-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app-scrollbar::-webkit-scrollbar-thumb {
+  min-height: 40px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-primary) 35%, var(--app-divider));
+  background-clip: padding-box;
+}
+
+.app-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--app-primary) 55%, var(--app-divider));
+  background-clip: padding-box;
+}
+
 /* Natural mode deliberately overrides the desktop-only contained list shell.
    The original classes remain intact so the feature can be restored by the
    central page-layout flag without rewriting individual feature pages. */

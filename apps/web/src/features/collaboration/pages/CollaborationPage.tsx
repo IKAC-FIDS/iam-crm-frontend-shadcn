@@ -896,7 +896,7 @@ export function CollaborationPage() {
                 role="tabpanel"
                 id="collaboration-panel-files"
                 aria-labelledby="collaboration-tab-files"
-                className="min-h-0 flex-1 overflow-y-auto p-0 sm:p-1"
+                className="app-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-0 sm:p-1"
               >
                 <ArtifactPanel
                   key={channel.id}

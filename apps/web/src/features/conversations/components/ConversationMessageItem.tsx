@@ -312,8 +312,24 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
                   {answered ? "پاسخ داده شد" : "نیازمند پاسخ"}
                 </StatusBadge>
               </>
+            ) : canReply ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-6 gap-1.5 rounded-full bg-[var(--info-light)] px-2 py-0.5 text-[0.6875rem] font-semibold text-[var(--info)] ring-1 ring-[var(--info)]/15 ring-inset hover:bg-[var(--info-light)]/80"
+                aria-label="پاسخ به این پیام"
+                title="پاسخ به این پیام"
+                onClick={() => onReply(message)}
+              >
+                <span
+                  className="size-1.5 shrink-0 rounded-full bg-current opacity-75"
+                  aria-hidden="true"
+                />
+                پاسخ
+              </Button>
             ) : (
-              <StatusBadge size="xs" tone="info" dot={false}>
+              <StatusBadge size="xs" tone="info" dot>
                 پاسخ
               </StatusBadge>
             )}

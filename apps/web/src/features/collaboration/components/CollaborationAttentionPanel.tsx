@@ -162,7 +162,7 @@ export function CollaborationAttentionPanel({
           id="collaboration-attention-list"
           role="tabpanel"
           aria-label="موارد نیازمند توجه"
-          className="min-h-0 max-h-72 overflow-y-auto overscroll-contain px-2.5 pb-2"
+          className="app-scrollbar min-h-0 max-h-72 overflow-y-auto overscroll-contain px-2.5 pb-2"
         >
           {isLoading && !items.length ? (
             <div className="grid gap-2 py-1">
