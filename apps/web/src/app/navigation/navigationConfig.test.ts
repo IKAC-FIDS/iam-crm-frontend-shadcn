@@ -57,7 +57,10 @@ describe("portal navigation menu", () => {
         ],
       ],
       ["planning", ["tasks", "meetings", "follow-ups"]],
-      ["technical", ["execution", "technical-library"]],
+      [
+        "technical",
+        ["execution", "technical-library", "technical-collaboration"],
+      ],
       [
         "workforce",
         ["admin-work-schedules", "admin-timesheets", "admin-timesheet-reports"],
@@ -118,6 +121,7 @@ describe("portal navigation menu", () => {
         "follow-ups",
         "execution",
         "technical-library",
+        "technical-collaboration",
         "admin-work-schedules",
         "admin-timesheets",
         "admin-timesheet-reports",
@@ -156,6 +160,30 @@ describe("portal navigation menu", () => {
       "account-security",
       "account-usage",
     ])
+  })
+
+  it("shows technical collaboration under the technical center only with collaboration:view", () => {
+    const menu = getNavigationMenu(
+      authorizedUser(["collaboration:view"])
+    )
+    const technical = menu.sections.find(
+      (section) => section.id === "technical"
+    )
+    expect(technical?.label).toBe("مرکز فنی")
+    expect(
+      technical?.routes.map((route) => [route.id, route.path, route.label])
+    ).toEqual([
+      ["technical-collaboration", "/technical/collaboration", "همکاری فنی"],
+    ])
+
+    const otherTechnicalUser = getNavigationMenu(
+      authorizedUser(["technical-resource:view"])
+    )
+    expect(
+      otherTechnicalUser.sections
+        .find((section) => section.id === "technical")
+        ?.routes.map((route) => route.id)
+    ).toEqual(["technical-library"])
   })
 
   it("keeps notification settings separate from the notifications utility", () => {

@@ -147,6 +147,7 @@ describe("AppSidebar Velora navigation", () => {
       "/follow-ups",
       "/execution",
       "/technical/library",
+      "/technical/collaboration",
       "/admin/users",
       "/admin/teams",
       "/admin/permissions",

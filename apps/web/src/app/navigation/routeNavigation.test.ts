@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest"
 
 import type { AuthUser } from "@/store/authStore"
-import { getVisibleMenuGroups } from "./routeNavigation"
-import { isMenuRouteActive } from "./routeNavigation"
+import {
+  getRoutePresentation,
+  getTopbarBreadcrumbs,
+  getVisibleMenuGroups,
+  isMenuRouteActive,
+} from "./routeNavigation"
 
 function user(permissions: string[]) {
   return { id: "user-1", permissions } as AuthUser
@@ -63,6 +67,19 @@ describe("operations navigation", () => {
 
     expect(ids).toContain("admin-libraries")
     expect(ids).not.toContain("admin-customer-request-types")
+  })
+
+  it("presents technical collaboration under the technical center breadcrumb", () => {
+    const presentation = getRoutePresentation("/technical/collaboration")
+    expect(presentation.title).toBe("همکاری فنی")
+    expect(
+      presentation.breadcrumbs.map((item) => item.label)
+    ).toEqual(["خانه", "مرکز فنی", "همکاری فنی"])
+    expect(
+      getTopbarBreadcrumbs("/technical/collaboration").map(
+        (item) => item.label
+      )
+    ).toEqual(["مرکز فنی", "همکاری فنی"])
   })
 
   it("keeps the unified technical library active on its legacy child routes", () => {

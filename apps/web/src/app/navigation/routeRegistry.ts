@@ -76,6 +76,19 @@ export const technicalCenterRoutes: readonly AppMenuRoute[] = [
     access: technicalAny(["technical-resource:view"]),
   },
   {
+    id: "technical-collaboration",
+    path: "/technical/collaboration",
+    label: uiText.technicalCenter.collaboration.title,
+    group: "operations",
+    order: 152,
+    icon: MessagesSquare,
+    access: {
+      type: "permissions",
+      mode: "all",
+      permissions: ["collaboration:view"],
+    },
+  },
+  {
     id: "technical-releases",
     path: "/technical/releases",
     label: uiText.technicalCenter.releases.title,

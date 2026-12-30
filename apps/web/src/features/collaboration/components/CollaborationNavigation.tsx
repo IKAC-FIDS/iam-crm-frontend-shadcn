@@ -37,6 +37,7 @@ import type {
   CollaborationTopicCategory,
 } from "../types/collaboration.types"
 import {
+  COLLABORATION_CATEGORY_LABELS,
   filterCollaborationTopics,
   formatChannelLastMessageTime,
   type CategoryStats,
@@ -404,8 +405,8 @@ export function CollaborationNavigation({
     [category, search, topics]
   )
   const tabs = [
-    { value: "TENDER" as const, label: "مناقصات" },
-    { value: "INTERNAL" as const, label: "داخلی" },
+    { value: "TENDER" as const, label: COLLABORATION_CATEGORY_LABELS.TENDER },
+    { value: "INTERNAL" as const, label: COLLABORATION_CATEGORY_LABELS.INTERNAL },
   ]
 
   function toggleTopic(id: string) {

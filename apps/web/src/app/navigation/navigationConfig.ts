@@ -73,6 +73,7 @@ const routeDescriptions: Record<string, string> = {
   activities: "تاریخچه تعاملات مشتری",
   reports: "شاخص‌ها و گزارش‌های فروش",
   "technical-library": "نسخه‌ها، اسناد، فایل‌ها و لینک‌های فنی",
+  "technical-collaboration": "گفتگوها و موضوع‌های تخصصی تیم فنی",
   execution: "پرونده‌ها و پایپلاین‌های اجرایی پس از فروش",
   "admin-execution-pipelines": "تعریف پایپلاین‌های نصب، راه‌اندازی و نگهداری",
   "admin-users": "کاربران و وضعیت دسترسی",

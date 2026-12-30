@@ -16,6 +16,7 @@ const {
   useCollaborationChannelSummary,
   useCollaborationArchived,
   joinChannel,
+  createTopicMutateAsync,
 } = vi.hoisted(() => ({
   useCollaborationTopics: vi.fn(),
   useCollaborationOverview: vi.fn(),
@@ -23,6 +24,7 @@ const {
   useCollaborationChannelSummary: vi.fn(),
   useCollaborationArchived: vi.fn(),
   joinChannel: vi.fn(),
+  createTopicMutateAsync: vi.fn(),
 }))
 
 vi.mock("../hooks/useCollaboration", () => ({
@@ -40,13 +42,7 @@ vi.mock("../hooks/useCollaboration", () => ({
   })),
   useCollaborationMutations: vi.fn(() => ({
     createTopic: {
-      mutateAsync: vi
-        .fn()
-        .mockResolvedValue({
-          id: "new-topic",
-          category: "TENDER",
-          channels: [{ id: "new-channel" }],
-        }),
+      mutateAsync: createTopicMutateAsync,
       isPending: false,
     },
     updateTopic: { mutateAsync: vi.fn(), isPending: false },
@@ -124,7 +120,35 @@ vi.mock("../components/CollaborationNavigation", () => ({
   ),
 }))
 vi.mock("../components/CollaborationEntityDialog", () => ({
-  CollaborationEntityDialog: () => null,
+  CollaborationEntityDialog: ({
+    open,
+    mode,
+    lockedCategory,
+    onSubmit,
+  }: {
+    open: boolean
+    mode: "topic" | "channel"
+    lockedCategory?: string
+    onSubmit: (value: {
+      name: string
+      description?: string
+      category?: string
+    }) => void
+  }) =>
+    open ? (
+      <div
+        data-testid="entity-dialog"
+        data-mode={mode}
+        data-locked-category={lockedCategory ?? ""}
+      >
+        <button
+          type="button"
+          onClick={() => onSubmit({ name: "PQC", category: "TENDER" })}
+        >
+          submit-topic
+        </button>
+      </div>
+    ) : null,
 }))
 vi.mock("../components/CollaborationMembersPanel", () => ({
   CollaborationMembersPanel: () => <div data-testid="members-panel" />,
@@ -157,7 +181,10 @@ vi.mock("@/features/artifacts/components/ArtifactPanel", () => ({
   ),
 }))
 
-import { CollaborationPage } from "./CollaborationPage"
+import {
+  CollaborationPage,
+  TechnicalCollaborationPage,
+} from "./CollaborationPage"
 
 function LocationProbe() {
   const location = useLocation()
@@ -172,14 +199,21 @@ function LocationProbe() {
   )
 }
 
-function renderPage(initialEntry = "/collaboration") {
+function renderPage(
+  initialEntry = "/collaboration",
+  variant: "general" | "technical" = "general"
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[initialEntry]}>
-        <CollaborationPage />
+        {variant === "technical" ? (
+          <TechnicalCollaborationPage />
+        ) : (
+          <CollaborationPage />
+        )}
         <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>
@@ -296,6 +330,56 @@ function overviewFixture() {
   }
 }
 
+function technicalTopicsFixture() {
+  return {
+    data: {
+      data: [
+        {
+          id: "topic-tech",
+          name: "PQC",
+          category: "TECHNICAL",
+          unreadCount: 1,
+          channels: [
+            {
+              id: "technical-channel",
+              topicId: "topic-tech",
+              name: "کانال فنی",
+              visibility: "PUBLIC",
+              isMember: true,
+              memberCount: 2,
+              unreadCount: 1,
+              currentUserRole: "MEMBER",
+              lastMessage: null,
+            },
+          ],
+        },
+        {
+          id: "topic-tender",
+          name: "موضوع مناقصه",
+          category: "TENDER",
+          unreadCount: 0,
+          channels: [
+            {
+              id: "tender-channel",
+              topicId: "topic-tender",
+              name: "کانال غیرفنی",
+              visibility: "PUBLIC",
+              isMember: true,
+              memberCount: 2,
+              unreadCount: 0,
+              currentUserRole: "MEMBER",
+              lastMessage: null,
+            },
+          ],
+        },
+      ],
+      totalUnreadCount: 1,
+    },
+    isLoading: false,
+    isError: false,
+  }
+}
+
 function attentionFixture() {
   return {
     data: {
@@ -355,6 +439,11 @@ function attentionFixture() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  createTopicMutateAsync.mockResolvedValue({
+    id: "new-topic",
+    category: "TECHNICAL",
+    channels: [{ id: "new-channel" }],
+  })
   joinChannel.mockResolvedValue({
     channelId: "channel-1",
     userId: "user-1",
@@ -613,6 +702,113 @@ it("renders the attention desk and opens the channel and message on click", asyn
   expect(screen.getByTestId("location-search")).toHaveTextContent(
     "message=q1"
   )
+})
+
+it("renders the technical workspace scoped to the technical category", async () => {
+  useCollaborationTopics.mockReturnValue(technicalTopicsFixture())
+  renderPage("/technical/collaboration", "technical")
+
+  expect(
+    screen.getByRole("heading", { name: "همکاری فنی" })
+  ).toBeInTheDocument()
+  expect(
+    screen.getByText(/از سامانه‌های موجود تا موضوعات جدید مانند PQC/)
+  ).toBeInTheDocument()
+  expect(useCollaborationTopics).toHaveBeenCalledWith("TECHNICAL")
+  expect(useCollaborationOverview).toHaveBeenCalledWith("TECHNICAL")
+  expect(useCollaborationAttention).toHaveBeenCalledWith(
+    20,
+    true,
+    "TECHNICAL"
+  )
+  expect(
+    screen.queryByRole("button", { name: /^مناقصات/ })
+  ).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole("button", { name: "کانال غیرفنی" })
+  ).not.toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole("button", { name: "کانال فنی" }))
+  expect(screen.getByTestId("conversation")).toHaveTextContent(
+    "technical-channel"
+  )
+  expect(screen.getByTestId("location-search")).toHaveTextContent(
+    "category=TECHNICAL"
+  )
+})
+
+it("honors technical channel and message deep links", () => {
+  useCollaborationTopics.mockReturnValue(technicalTopicsFixture())
+  renderPage(
+    "/technical/collaboration?channel=technical-channel&message=message-7",
+    "technical"
+  )
+
+  expect(screen.getByTestId("conversation")).toHaveTextContent(
+    "technical-channel"
+  )
+  expect(screen.getByTestId("focus-message")).toHaveTextContent("message-7")
+  expect(screen.getByTestId("location-search")).toHaveTextContent(
+    "channel=technical-channel"
+  )
+})
+
+it("keeps the new topic form and payload locked to the technical category", async () => {
+  useAuthStore.setState({
+    user: {
+      ...user,
+      permissions: ["collaboration:view", "collaboration:topic:create"],
+    },
+    status: "authenticated",
+  })
+  useCollaborationTopics.mockReturnValue(technicalTopicsFixture())
+  renderPage("/technical/collaboration", "technical")
+
+  await userEvent.click(
+    screen.getByRole("button", { name: /ایجاد موضوع/ })
+  )
+  const dialog = screen.getByTestId("entity-dialog")
+  expect(dialog).toHaveAttribute("data-mode", "topic")
+  expect(dialog).toHaveAttribute("data-locked-category", "TECHNICAL")
+
+  await userEvent.click(screen.getByRole("button", { name: "submit-topic" }))
+  await waitFor(() =>
+    expect(createTopicMutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "PQC", category: "TECHNICAL" })
+    )
+  )
+})
+
+it("keeps technical topics out of the main collaboration workspace", () => {
+  const mixed = chatTopics()
+  mixed.data.data.push({
+    id: "topic-tech",
+    name: "PQC",
+    category: "TECHNICAL",
+    unreadCount: 0,
+    channels: [
+      {
+        id: "technical-channel",
+        topicId: "topic-tech",
+        name: "کانال فنی",
+        visibility: "PUBLIC",
+        isMember: true,
+        memberCount: 2,
+        unreadCount: 0,
+        currentUserRole: "MEMBER",
+        lastMessage: null,
+      },
+    ],
+  })
+  useCollaborationTopics.mockReturnValue(mixed)
+  renderPage("/collaboration")
+
+  expect(
+    screen.queryByRole("button", { name: "کانال فنی" })
+  ).not.toBeInTheDocument()
+  expect(
+    screen.getByRole("button", { name: "کانال نمونه" })
+  ).toBeInTheDocument()
 })
 
 it("shows both AI assistant cards as disabled coming-soon placeholders", () => {

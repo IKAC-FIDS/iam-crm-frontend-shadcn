@@ -3,8 +3,14 @@ import { routeGroup } from "./routeGroup"
 import { Navigate } from "react-router-dom"
 import type { RouteObject } from "react-router-dom"
 const technical = () => import("@/features/technical/pages/TechnicalPages")
+const technicalCollaboration = () =>
+  import("@/features/collaboration/pages/CollaborationPage")
 export const technicalRoutes: RouteObject[] = [
   routeGroup("technical-library", lazyRoute(technical, "TechnicalLibraryPage")),
+  routeGroup(
+    "technical-collaboration",
+    lazyRoute(technicalCollaboration, "TechnicalCollaborationPage")
+  ),
   routeGroup(
     "technical-releases",
     <Navigate to="/technical/library" replace />,

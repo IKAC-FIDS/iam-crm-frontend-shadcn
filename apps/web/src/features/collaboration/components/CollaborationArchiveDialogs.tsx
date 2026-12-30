@@ -24,7 +24,11 @@ import {
   useCollaborationChannelSummary,
   useCollaborationMutations,
 } from "../hooks/useCollaboration"
-import type { CollaborationChannel } from "../types/collaboration.types"
+import type {
+  CollaborationChannel,
+  CollaborationTopicCategory,
+} from "../types/collaboration.types"
+import { getCollaborationCategoryLabel } from "../utils/collaborationModel"
 
 const numberFormatter = new Intl.NumberFormat("fa-IR", {
   maximumFractionDigits: 0,
@@ -120,9 +124,11 @@ export function ChannelArchiveConfirmDialog({
 
 export function ArchivedChannelsDialog({
   open,
+  category,
   onClose,
 }: {
   open: boolean
+  category?: CollaborationTopicCategory
   onClose: () => void
 }) {
   const archived = useCollaborationArchived(open)
@@ -141,7 +147,9 @@ export function ArchivedChannelsDialog({
     }
   }
 
-  const channels = archived.data ?? []
+  const channels = (archived.data ?? []).filter(
+    (channel) => !category || channel.topic.category === category
+  )
 
   return (
     <ResponsiveModal
@@ -198,9 +206,9 @@ export function ArchivedChannelsDialog({
                       </div>
                       <p className="mt-0.5 text-[11px] text-[var(--app-text-secondary)]">
                         {channel.topic.name} ·{" "}
-                        {channel.topic.category === "TENDER"
-                          ? "مناقصات"
-                          : "داخلی"}
+                        {getCollaborationCategoryLabel(
+                          channel.topic.category
+                        )}
                       </p>
                       {channel.description ? (
                         <p className="mt-1 line-clamp-2 text-[11px] text-[var(--app-text-secondary)]">

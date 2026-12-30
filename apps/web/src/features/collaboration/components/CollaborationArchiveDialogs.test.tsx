@@ -122,6 +122,42 @@ describe("Collaboration archive dialogs", () => {
     expect(mocks.success).toHaveBeenCalledWith("کانال بازیابی شد.")
   })
 
+  it("filters archived channels by the selected topic category", async () => {
+    mocks.archived.mockReturnValue({
+      data: [
+        {
+          id: "archived-tender",
+          name: "کانال مناقصه",
+          description: null,
+          visibility: "PUBLIC",
+          archivedAt: "2026-12-20T09:00:00.000Z",
+          topic: { id: "topic-1", name: "موضوع مناقصه", category: "TENDER" },
+        },
+        {
+          id: "archived-technical",
+          name: "کانال فنی",
+          description: null,
+          visibility: "PUBLIC",
+          archivedAt: "2026-12-21T09:00:00.000Z",
+          topic: { id: "topic-2", name: "PQC", category: "TECHNICAL" },
+        },
+      ],
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    })
+    render(
+      <ArchivedChannelsDialog
+        open
+        category="TECHNICAL"
+        onClose={vi.fn()}
+      />
+    )
+    expect(await screen.findByText("کانال فنی")).toBeInTheDocument()
+    expect(screen.queryByText("کانال مناقصه")).not.toBeInTheDocument()
+    expect(screen.getByText(/تیم فنی/)).toBeInTheDocument()
+  })
+
   it("shows an error toast when restore fails", async () => {
     const user = userEvent.setup()
     mocks.restoreChannel.mockRejectedValueOnce(new Error("failed"))

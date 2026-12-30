@@ -20,6 +20,7 @@ import type {
   CollaborationChannel,
   CollaborationTopic,
 } from "../types/collaboration.types"
+import { getCollaborationCategoryLabel } from "../utils/collaborationModel"
 
 const numberFormatter = new Intl.NumberFormat("fa-IR", {
   maximumFractionDigits: 0,
@@ -30,6 +31,7 @@ export function CollaborationChannelSwitcher({
   selectedChannelId,
   onSelectChannel,
   onBackToOverview,
+  overviewLabel = "مرکز همکاری",
   className,
 }: {
   topics: CollaborationTopic[]
@@ -39,6 +41,7 @@ export function CollaborationChannelSwitcher({
     topic: CollaborationTopic
   ) => void
   onBackToOverview: () => void
+  overviewLabel?: string
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -103,7 +106,7 @@ export function CollaborationChannelSwitcher({
           }}
         >
           <LayoutGrid className="size-3.5" aria-hidden="true" />
-          همه کانال‌ها · مرکز همکاری
+          همه کانال‌ها · {overviewLabel}
         </Button>
         <div className="relative mt-1">
           <Search
@@ -125,10 +128,10 @@ export function CollaborationChannelSwitcher({
                 <div key={topic.id} className="min-w-0">
                   <p
                     className="truncate px-2 py-1 text-[10px] font-semibold text-[var(--app-text-secondary)]"
-                    title={`${topic.name} · ${topic.category === "TENDER" ? "مناقصات" : "داخلی"}`}
+                    title={`${topic.name} · ${getCollaborationCategoryLabel(topic.category)}`}
                   >
                     {topic.name} ·{" "}
-                    {topic.category === "TENDER" ? "مناقصات" : "داخلی"}
+                    {getCollaborationCategoryLabel(topic.category)}
                   </p>
                   <div className="grid min-w-0 gap-0.5">
                     {topic.channels.map((channel) => {

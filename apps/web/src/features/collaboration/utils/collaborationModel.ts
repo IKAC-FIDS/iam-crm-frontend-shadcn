@@ -22,12 +22,28 @@ export const EMPTY_CATEGORY_STATS: CategoryStats = {
   unreadCount: 0,
 }
 
+export const COLLABORATION_CATEGORY_LABELS: Record<
+  CollaborationTopicCategory,
+  string
+> = {
+  TENDER: "مناقصات",
+  INTERNAL: "داخلی",
+  TECHNICAL: "تیم فنی",
+}
+
+export function getCollaborationCategoryLabel(
+  category: CollaborationTopicCategory
+) {
+  return COLLABORATION_CATEGORY_LABELS[category] ?? category
+}
+
 export function getCollaborationCategoryStats(
   topics: readonly CollaborationTopic[]
 ): Record<CollaborationTopicCategory, CategoryStats> {
   const stats: Record<CollaborationTopicCategory, CategoryStats> = {
     TENDER: { ...EMPTY_CATEGORY_STATS },
     INTERNAL: { ...EMPTY_CATEGORY_STATS },
+    TECHNICAL: { ...EMPTY_CATEGORY_STATS },
   }
   for (const topic of topics) {
     const categoryStats = stats[topic.category]
@@ -49,6 +65,7 @@ export function getCategoryStatsFromOverview(
   const stats: Record<CollaborationTopicCategory, CategoryStats> = {
     TENDER: { ...EMPTY_CATEGORY_STATS },
     INTERNAL: { ...EMPTY_CATEGORY_STATS },
+    TECHNICAL: { ...EMPTY_CATEGORY_STATS },
   }
   for (const category of overview.categories) {
     if (!stats[category.category]) continue
@@ -168,21 +185,28 @@ export function parseCollaborationTab(
 export function parseCollaborationCategory(
   value: string | null | undefined
 ): CollaborationTopicCategory | null {
-  return value === "TENDER" || value === "INTERNAL" ? value : null
+  return value === "TENDER" || value === "INTERNAL" || value === "TECHNICAL"
+    ? value
+    : null
 }
 
 export function resolveCollaborationSelection(
   topics: readonly CollaborationTopic[],
-  params: URLSearchParams
+  params: URLSearchParams,
+  options?: { lockedCategory?: CollaborationTopicCategory }
 ) {
   const requestedChannelId = params.get("channel")?.trim() ?? ""
   const found = findChannelInTopics(topics, requestedChannelId)
+  const requestedFound =
+    options?.lockedCategory && found?.topic.category !== options.lockedCategory
+      ? null
+      : found
   const category =
-    found?.topic.category ??
+    options?.lockedCategory ??
+    requestedFound?.topic.category ??
     parseCollaborationCategory(params.get("category")) ??
     "TENDER"
-  const selected =
-    found ?? firstChannelInCategory(topics, category)
+  const selected = requestedFound ?? firstChannelInCategory(topics, category)
   return {
     category,
     selected,

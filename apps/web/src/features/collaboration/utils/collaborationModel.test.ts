@@ -98,6 +98,7 @@ describe("collaboration model", () => {
     expect(getCollaborationCategoryStats(topics)).toEqual({
       TENDER: { topicCount: 1, channelCount: 3, unreadCount: 5 },
       INTERNAL: { topicCount: 1, channelCount: 1, unreadCount: 4 },
+      TECHNICAL: { topicCount: 0, channelCount: 0, unreadCount: 0 },
     })
     expect(getCollaborationOverviewStats(topics, 12)).toEqual({
       topicCount: 2,
@@ -140,6 +141,33 @@ describe("collaboration model", () => {
     expect(resolved.tab).toBe("files")
     expect(parseCollaborationTab("conversation")).toBe("conversation")
     expect(parseCollaborationTab("bad")).toBe("conversation")
+  })
+
+  it("keeps a locked technical category even when the URL requests another one", () => {
+    const technicalTopics: CollaborationTopic[] = [
+      {
+        id: "topic-tech",
+        name: "PQC",
+        description: null,
+        category: "TECHNICAL",
+        unreadCount: 1,
+        channels: [
+          channel("c-tech", {
+            topicId: "topic-tech",
+            name: "رمزنگاری پساکوانتومی",
+            unreadCount: 1,
+          }),
+        ],
+      },
+    ]
+    const resolved = resolveCollaborationSelection(
+      technicalTopics,
+      new URLSearchParams("category=TENDER&channel=c-internal"),
+      { lockedCategory: "TECHNICAL" }
+    )
+    expect(resolved.category).toBe("TECHNICAL")
+    expect(resolved.selected?.channel.id).toBe("c-tech")
+    expect(resolved.selectedChannelId).toBe("c-tech")
   })
 
   it("falls back to the first channel in the requested category", () => {
@@ -263,6 +291,13 @@ describe("collaboration model", () => {
             unreadCount: 2,
             openQuestionCount: 0,
           },
+          {
+            category: "TECHNICAL",
+            topicCount: 0,
+            channelCount: 0,
+            unreadCount: 0,
+            openQuestionCount: 0,
+          },
         ],
         activity24h: [],
         peakUnanswered: null,
@@ -278,6 +313,12 @@ describe("collaboration model", () => {
         topicCount: 1,
         channelCount: 1,
         unreadCount: 2,
+        openQuestionCount: 0,
+      },
+      TECHNICAL: {
+        topicCount: 0,
+        channelCount: 0,
+        unreadCount: 0,
         openQuestionCount: 0,
       },
     })

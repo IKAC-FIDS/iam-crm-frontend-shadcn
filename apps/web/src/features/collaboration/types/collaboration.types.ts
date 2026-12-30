@@ -1,6 +1,6 @@
 export type CollaborationVisibility = "PUBLIC" | "PRIVATE"
 export type CollaborationRole = "OWNER" | "ADMIN" | "MEMBER"
-export type CollaborationTopicCategory = "TENDER" | "INTERNAL"
+export type CollaborationTopicCategory = "TENDER" | "INTERNAL" | "TECHNICAL"
 export type PresenceStatus = "ONLINE" | "AWAY" | "OFFLINE"
 
 export type CollaborationLastMessage = {

@@ -41,7 +41,11 @@ export const portalSectionDefinitions: readonly PortalSectionDefinition[] = [
     id: "technical",
     label: uiText.navigation.groups.technical,
     icon: FolderOpen,
-    routeIds: ["execution", "technical-library"],
+    routeIds: [
+      "execution",
+      "technical-library",
+      "technical-collaboration",
+    ],
   },
   {
     id: "workforce",

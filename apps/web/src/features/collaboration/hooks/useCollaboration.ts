@@ -57,33 +57,39 @@ export const collaborationKeys = {
     ["collaboration", "channels", id, "members"] as const,
 }
 
-export function useCollaborationTopics() {
+export function useCollaborationTopics(category?: CollaborationTopicCategory) {
   const scope = useQueryScope()
   return useQuery({
-    queryKey: [...collaborationKeys.topics, scope],
-    queryFn: () => getCollaborationTopics(),
+    queryKey: [...collaborationKeys.topics, scope, category ?? "ALL"],
+    queryFn: () => getCollaborationTopics(category),
     refetchInterval: () =>
       document.visibilityState === "visible" ? 60_000 : false,
     refetchIntervalInBackground: false,
   })
 }
 
-export function useCollaborationOverview() {
+export function useCollaborationOverview(
+  category?: CollaborationTopicCategory
+) {
   const scope = useQueryScope()
   return useQuery({
-    queryKey: [...collaborationKeys.overview, scope],
-    queryFn: getCollaborationOverview,
+    queryKey: [...collaborationKeys.overview, scope, category ?? "ALL"],
+    queryFn: () => getCollaborationOverview(category),
     refetchInterval: () =>
       document.visibilityState === "visible" ? 60_000 : false,
     refetchIntervalInBackground: false,
   })
 }
 
-export function useCollaborationAttention(limit = 20, enabled = true) {
+export function useCollaborationAttention(
+  limit = 20,
+  enabled = true,
+  category?: CollaborationTopicCategory
+) {
   const scope = useQueryScope()
   return useQuery({
-    queryKey: [...collaborationKeys.attention, scope, limit],
-    queryFn: () => getCollaborationAttention(limit),
+    queryKey: [...collaborationKeys.attention, scope, limit, category ?? "ALL"],
+    queryFn: () => getCollaborationAttention(limit, category),
     enabled,
     refetchInterval: () =>
       document.visibilityState === "visible" ? 60_000 : false,

@@ -40,6 +40,31 @@ describe("CollaborationEntityDialog", () => {
     )
   })
 
+  it("creates a topic inside the locked technical category", async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    render(
+      <CollaborationEntityDialog
+        open
+        mode="topic"
+        lockedCategory="TECHNICAL"
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />
+    )
+    expect(screen.queryByRole("button", { name: "مناقصات" })).not.toBeInTheDocument()
+    expect(screen.getByText("تیم فنی")).toBeInTheDocument()
+    expect(screen.getByLabelText("نام")).toHaveAttribute(
+      "placeholder",
+      expect.stringContaining("PQC")
+    )
+    await user.type(screen.getByLabelText("نام"), "PQC")
+    await user.click(screen.getByRole("button", { name: "ایجاد" }))
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "PQC", category: "TECHNICAL" })
+    )
+  })
+
   it("uses the default topic for a newly created channel", async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn()

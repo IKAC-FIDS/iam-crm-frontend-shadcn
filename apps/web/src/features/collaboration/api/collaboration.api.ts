@@ -23,14 +23,21 @@ export async function getCollaborationTopics(category?: CollaborationTopicCatego
   return unwrapApiResponse<CollaborationTopicsResponse>(response.data)
 }
 
-export async function getCollaborationOverview() {
-  const response = await api.get("/collaboration/overview")
+export async function getCollaborationOverview(
+  category?: CollaborationTopicCategory
+) {
+  const response = await api.get("/collaboration/overview", {
+    params: category ? { category } : undefined,
+  })
   return unwrapApiResponse<CollaborationOverview>(response.data)
 }
 
-export async function getCollaborationAttention(limit = 20) {
+export async function getCollaborationAttention(
+  limit = 20,
+  category?: CollaborationTopicCategory
+) {
   const response = await api.get("/collaboration/attention", {
-    params: { limit },
+    params: { limit, ...(category ? { category } : {}) },
   })
   return unwrapApiResponse<CollaborationAttentionResponse>(response.data)
 }

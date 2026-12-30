@@ -82,6 +82,7 @@ import type {
   CollaborationTopicCategory,
 } from "../types/collaboration.types"
 import {
+  COLLABORATION_CATEGORY_LABELS,
   findChannelInTopics,
   getCategoryStatsFromOverview,
   resolveCollaborationSelection,
@@ -131,14 +132,23 @@ function useMediaQuery(query: string) {
   return matches
 }
 
-export function CollaborationPage() {
+export type CollaborationPageVariant = "general" | "technical"
+
+export function CollaborationPage({
+  variant = "general",
+}: {
+  variant?: CollaborationPageVariant
+} = {}) {
   usePresenceHeartbeat()
+  const isTechnical = variant === "technical"
+  const lockedCategory = isTechnical ? ("TECHNICAL" as const) : undefined
+  const pageTitle = isTechnical ? "همکاری فنی" : "مرکز همکاری"
   const user = useAuthStore((state) => state.user)
   const permissions = user?.permissions
   const [searchParams, setSearchParams] = useSearchParams()
-  const topics = useCollaborationTopics()
-  const overview = useCollaborationOverview()
-  const attention = useCollaborationAttention(20)
+  const topics = useCollaborationTopics(lockedCategory)
+  const overview = useCollaborationOverview(lockedCategory)
+  const attention = useCollaborationAttention(20, true, lockedCategory)
   const mutations = useCollaborationMutations()
   const isWide = useMediaQuery("(min-width: 1536px)")
   const [dialog, setDialog] = useState<DialogState>(null)
@@ -151,10 +161,20 @@ export function CollaborationPage() {
   const [attentionOnly, setAttentionOnly] = useState(false)
   const joinRequestedRef = useRef<Set<string>>(new Set())
 
-  const topicList = useMemo(() => topics.data?.data ?? [], [topics.data])
+  const topicList = useMemo(() => {
+    const data = topics.data?.data ?? []
+    return lockedCategory
+      ? data.filter((topic) => topic.category === lockedCategory)
+      : data.filter((topic) => topic.category !== "TECHNICAL")
+  }, [lockedCategory, topics.data])
   const selectedState = useMemo(
-    () => resolveCollaborationSelection(topicList, searchParams),
-    [searchParams, topicList]
+    () =>
+      resolveCollaborationSelection(
+        topicList,
+        searchParams,
+        lockedCategory ? { lockedCategory } : undefined
+      ),
+    [lockedCategory, searchParams, topicList]
   )
   const { category, tab, requestedChannelId } = selectedState
   const requestedChannel = requestedChannelId
@@ -174,10 +194,12 @@ export function CollaborationPage() {
     [overview.data]
   )
   const today = overview.data?.today
-  const attentionItems = useMemo(
-    () => attention.data?.items ?? [],
-    [attention.data?.items]
-  )
+  const attentionItems = useMemo(() => {
+    const items = attention.data?.items ?? []
+    return lockedCategory
+      ? items.filter((item) => item.category === lockedCategory)
+      : items.filter((item) => item.category !== "TECHNICAL")
+  }, [attention.data?.items, lockedCategory])
   const attentionChannelIds = useMemo(
     () => new Set(attentionItems.map((item) => item.channelId)),
     [attentionItems]
@@ -245,6 +267,7 @@ export function CollaborationPage() {
   }
 
   function handleCategoryChange(nextCategory: CollaborationTopicCategory) {
+    if (lockedCategory) return
     updateParams({
       category: nextCategory,
       channel: "",
@@ -326,23 +349,26 @@ export function CollaborationPage() {
     if (!dialog) return
     try {
       if (dialog.mode === "topic") {
+        const resolvedCategory =
+          lockedCategory ?? value.category ?? category
         if (dialog.topic)
           await mutations.updateTopic.mutateAsync({
             id: dialog.topic.id,
             name: value.name,
             description: value.description,
-            category: value.category,
+            category: resolvedCategory,
           })
         else {
           const created = await mutations.createTopic.mutateAsync({
             name: value.name,
             description: value.description,
-            category: value.category ?? category,
+            category: resolvedCategory,
           })
           const createdChannelId = created.channels?.[0]?.id
           if (createdChannelId) {
             updateParams({
-              category: created.category ?? category,
+              category:
+                lockedCategory ?? created.category ?? resolvedCategory,
               channel: createdChannelId,
               tab: "conversation",
               message: "",
@@ -390,7 +416,11 @@ export function CollaborationPage() {
           message: "",
         })
       }
-      toast.success("تغییرات مرکز همکاری ذخیره شد")
+      toast.success(
+        isTechnical
+          ? "تغییرات همکاری فنی ذخیره شد"
+          : "تغییرات مرکز همکاری ذخیره شد"
+      )
       setDialog(null)
     } catch (error) {
       toast.error(getApiErrorMessage(error, "ذخیره تغییرات انجام نشد"))
@@ -449,14 +479,16 @@ export function CollaborationPage() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl leading-8 font-extrabold tracking-tight text-[var(--app-heading)]">
-                مرکز همکاری
+                {pageTitle}
               </h1>
               <StatusBadge size="xs" tone="primary" dot={false}>
-                همکاری سازمانی
+                {isTechnical ? "تیم فنی" : "همکاری سازمانی"}
               </StatusBadge>
             </div>
             <p className="mt-1 text-[11px] text-[var(--app-text-secondary)]">
-              موضوع‌ها، کانال‌ها و گفتگوهای سازمان در یک فضای یکپارچه
+              {isTechnical
+                ? "موضوع‌های تخصصی تیم فنی؛ از سامانه‌های موجود تا موضوعات جدید مانند PQC"
+                : "موضوع‌ها، کانال‌ها و گفتگوهای سازمان در یک فضای یکپارچه"}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -465,7 +497,7 @@ export function CollaborationPage() {
               variant="outline"
               size="icon"
               className="h-10 w-10 rounded-xl md:hidden"
-              aria-label="جست‌وجو در مرکز همکاری"
+              aria-label={`جست‌وجو در ${pageTitle}`}
               onClick={focusSearch}
             >
               <Search className="size-4" aria-hidden="true" />
@@ -496,12 +528,22 @@ export function CollaborationPage() {
         </div>
 
         <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-center">
-          <div className="grid grid-cols-2 gap-2">
+          <div
+            className={cn(
+              "grid gap-2",
+              isTechnical ? "grid-cols-1" : "grid-cols-2"
+            )}
+          >
             {(
-              [
-                ["TENDER", "مناقصات"],
-                ["INTERNAL", "داخلی"],
-              ] as const
+              isTechnical
+                ? [[
+                    "TECHNICAL",
+                    COLLABORATION_CATEGORY_LABELS.TECHNICAL,
+                  ] as const]
+                : ([
+                    ["TENDER", COLLABORATION_CATEGORY_LABELS.TENDER],
+                    ["INTERNAL", COLLABORATION_CATEGORY_LABELS.INTERNAL],
+                  ] as const)
             ).map(([value, label]) => {
               const active = category === value
               const stats = categoryStats?.[value]
@@ -670,7 +712,7 @@ export function CollaborationPage() {
                 size="icon-sm"
                 className="mt-0.5 size-8 shrink-0 rounded-xl md:hidden"
                 aria-label="همه کانال‌ها"
-                title="بازگشت به مرکز همکاری"
+                title={`بازگشت به ${pageTitle}`}
                 onClick={handleBackToOverview}
               >
                 <ArrowRight className="size-4" aria-hidden="true" />
@@ -714,6 +756,7 @@ export function CollaborationPage() {
                 selectedChannelId={channel.id}
                 onSelectChannel={handleSelectChannel}
                 onBackToOverview={handleBackToOverview}
+                overviewLabel={pageTitle}
               />
               {membersPreview.length ? (
                 <div className="hidden items-center sm:flex">
@@ -1002,6 +1045,7 @@ export function CollaborationPage() {
 
       <ArchivedChannelsDialog
         open={archivedOpen}
+        category={lockedCategory}
         onClose={() => setArchivedOpen(false)}
       />
 
@@ -1030,6 +1074,7 @@ export function CollaborationPage() {
               : undefined
         }
         defaultTopicId={dialog?.topic?.id}
+        lockedCategory={lockedCategory}
         topicOptions={topicOptions}
         pending={
           mutations.createTopic.isPending ||
@@ -1042,4 +1087,8 @@ export function CollaborationPage() {
       />
     </EntityListPage>
   )
+}
+
+export function TechnicalCollaborationPage() {
+  return <CollaborationPage variant="technical" />
 }
